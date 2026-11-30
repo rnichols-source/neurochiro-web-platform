@@ -18,7 +18,6 @@ A tier or add-on whose env var is empty shows "Coming soon" on `/seminars/host`.
 
 ## How it works
 - **Pro discount:** separate member prices (not coupons). Pro = `doctors.membership_tier` resolves to pro or neuros, or a founding member (same rule as the portal). Checkout leaves promotion codes off.
-- **Founding free listing:** a logged-in host with no prior `host_packages` row can claim one free Listed credit through Mar 31, 2027, 11:59 PM ET. No Stripe charge; the row is saved with `source = founding_free`.
 - **Full Launch cap:** checkout counts `host_packages` rows with `package_id = full_launch` created in the current ET month (not refunded or cancelled). At 2 the card shows "Sold out this month" and checkout refuses. Admin can override.
 - **Credits:** each paid tier writes a `host_packages` row (`seminars_total`, `boosts_total`). Admin's New listing form can spend a credit; Host Partner Boosts are tracked in `boosts_used`.
 - **Webhook:** `seminar_package` and the new `seminar_addon` checkout types are fulfilled in `src/lib/seminars/fulfill*.ts`. Host Partner now stores `stripe_subscription_id`, so a canceled subscription expires the package.

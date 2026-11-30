@@ -96,7 +96,6 @@ export default function AdminNewSeminarPage() {
               <select id="payment_status" name="payment_status" className={field} defaultValue="pending">
                 <option value="pending">Not paid yet</option>
                 <option value="paid">Paid (outside checkout)</option>
-                <option value="founding_free">Founding free listing</option>
                 <option value="host_partner_credit">Host Partner credit</option>
                 <option value="exempt">Exempt</option>
               </select>

@@ -1,4 +1,4 @@
-import { SEMINAR_CONFIG, SEMINAR_HOST_ADDONS, SEMINAR_HOST_TIERS, seminarPriceId, type SeminarAddonId, type SeminarTierId } from "../../config/seminars.ts";
+import { SEMINAR_HOST_ADDONS, SEMINAR_HOST_TIERS, seminarPriceId, type SeminarAddonId, type SeminarTierId } from "../../config/seminars.ts";
 
 export const TIER_IDS = Object.keys(SEMINAR_HOST_TIERS) as SeminarTierId[];
 export const ADDON_IDS = Object.keys(SEMINAR_HOST_ADDONS) as SeminarAddonId[];
@@ -35,19 +35,6 @@ export function tierPrice(tierId: SeminarTierId, isPro: boolean, env: (name: str
 export function addonPrice(addonId: SeminarAddonId, env: (name: string) => string | undefined = seminarPriceId) {
   const addon = SEMINAR_HOST_ADDONS[addonId];
   return { addonId, amountUsd: addon.priceUsd, envName: addon.stripePriceEnv, priceId: env(addon.stripePriceEnv) };
-}
-
-/** True through Mar 31, 2027, 11:59 PM ET. */
-export function foundingWindowOpen(now: number = Date.now()): boolean {
-  return now <= new Date(SEMINAR_CONFIG.foundingFreeUntil).getTime();
-}
-
-/**
- * A host qualifies for the founding free listing when the window is open
- * and they have never had a host package (paid, free, or set up by an admin).
- */
-export function foundingEligible(input: { priorPackages: number; now?: number }): boolean {
-  return foundingWindowOpen(input.now) && input.priorPackages === 0;
 }
 
 function etParts(at: number) {

@@ -200,7 +200,7 @@ function SeminarsPageInner({
         })}
       </div>
       <p className="text-sm text-portal-ink-2">
-        Founding hosts list their first seminar free through March 31, 2027. <Link className="font-bold underline" href="/seminars/host">See packages and add-ons</Link>
+        <Link className="font-bold underline" href="/seminars/host">See packages and add-ons</Link>
       </p>
 
       <details className="group bg-white border border-portal-border rounded-xl">

@@ -109,7 +109,7 @@ export async function createSeminarForHost(formData: FormData): Promise<{ ok: tr
   }
   input.hostSlug = hostSlug
 
-  // Credits: use a host package the host already has, or record one so caps and founding offers stay accurate.
+  // Credits: use a host package the host already has, or record one so the Full Launch cap stays accurate.
   let pkg: { id: string; seminars_total: number; seminars_used: number; boosts_total: number | null; boosts_used: number | null; package_id: string } | null = null
   if (packageId) {
     const { data } = await db().from('host_packages').select('*').eq('id', packageId).maybeSingle()
@@ -145,16 +145,16 @@ export async function createSeminarForHost(formData: FormData): Promise<{ ok: tr
     if (input.tier === 'boost' && pkg.package_id === 'host_partner') patch.boosts_used = Number(pkg.boosts_used || 0) + 1
     const updated = await db().from('host_packages').update(patch).eq('id', pkg.id)
     if (updated.error) warnings.push(`Listing saved, but the package credit was not updated: ${updated.error.message}`)
-  } else if (input.tier === 'full_launch' || input.paymentStatus === 'founding_free' || input.paymentStatus === 'paid') {
-    // Record what the host got, so the Full Launch cap and the founding offer count it.
-    const grant = packageGrant(input.paymentStatus === 'founding_free' ? 'listed' : (input.tier as 'listed' | 'boost' | 'full_launch'))
+  } else if (input.tier === 'full_launch' || input.paymentStatus === 'paid') {
+    // Record what the host got, so the Full Launch cap counts it.
+    const grant = packageGrant(input.tier as 'listed' | 'boost' | 'full_launch')
     const saved = await insertFlexible('host_packages', {
       user_id: hostId,
       ...grant,
       seminars_used: 1,
       boosts_used: grant.boosts_total,
       status: 'active',
-      source: input.paymentStatus === 'founding_free' ? 'founding_free' : 'admin',
+      source: 'admin',
       seminar_id: seminarId,
       notes: `Set up by admin for ${row.title}`,
     })

@@ -6,8 +6,8 @@ import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { buildAddonCheckoutSession, buildFeaturedCheckoutSession, buildPackageCheckoutSession, buildTicketCheckoutSession } from "@/lib/seminars/checkout-params";
-import { foundingEligible, fullLaunchSoldOut, isAddonId, isTierId, packageGrant } from "@/lib/seminars/host-pricing";
-import { fullLaunchSoldThisMonth, isProHost, priorPackageCount } from "@/lib/seminars/host-access";
+import { fullLaunchSoldOut, isAddonId, isTierId } from "@/lib/seminars/host-pricing";
+import { fullLaunchSoldThisMonth, isProHost } from "@/lib/seminars/host-access";
 import { hostApplicationReceived, rsvpConfirmed, seminarsFrom } from "@/lib/seminars/emails";
 import { formatDateRange } from "@/lib/seminars/format";
 import { memberTicketPrice } from "@/lib/seminars/utm";
@@ -172,39 +172,6 @@ export async function createHostPackageCheckout(packageId: SeminarTierId): Promi
   const { subscription_data, ...rest } = built;
   const session = await stripe.checkout.sessions.create(subscription_data ? built : rest);
   return { url: session.url };
-}
-
-/** Founding hosts: first Listed seminar free through Mar 31, 2027 (ET). No Stripe charge. */
-export async function claimFoundingListing(): Promise<{ success: true } | { error: string; loginUrl?: string }> {
-  const supabase = createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user?.email) {
-    return { error: "Log in to claim your free listing.", loginUrl: `/login?redirect=${encodeURIComponent("/seminars/host?pkg=founding")}` };
-  }
-  if (!foundingEligible({ priorPackages: await priorPackageCount(user.id) })) {
-    return { error: "The free founding listing is for a host's first listing only, through March 31, 2027." };
-  }
-  const grant = packageGrant("listed");
-  const saved = await insertFlexible("host_packages", {
-    user_id: user.id,
-    ...grant,
-    seminars_used: 0,
-    boosts_used: 0,
-    status: "active",
-    source: "founding_free",
-    amount_cents: 0,
-    currency: "usd",
-  });
-  if (saved.error) return { error: "Could not save your free listing. Try again or reply to our email." };
-  const discordUrl = process.env.DISCORD_WEBHOOK_URL;
-  if (discordUrl) {
-    await fetch(discordUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: `Founding host claimed a free Listed seminar: ${user.email}` }),
-    }).catch(() => {});
-  }
-  return { success: true };
 }
 
 export async function createAddonCheckout(addonId: SeminarAddonId, slug?: string | null): Promise<{ url: string | null } | { error: string; loginUrl?: string }> {

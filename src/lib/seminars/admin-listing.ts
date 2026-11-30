@@ -32,7 +32,7 @@ export type AdminListingInput = {
   publish: boolean;
 };
 
-export const ADMIN_PAYMENT_STATUSES = ["paid", "founding_free", "host_partner_credit", "exempt", "pending"] as const;
+export const ADMIN_PAYMENT_STATUSES = ["paid", "host_partner_credit", "exempt", "pending"] as const;
 
 export function validateAdminListing(input: AdminListingInput): string | null {
   if (!input.title?.trim()) return "Title is required.";

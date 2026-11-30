@@ -140,14 +140,10 @@ export const SEMINAR_HOST_ADDONS = {
   },
 } as const;
 
-/** Founding hosts get their first listing free through Mar 31, 2027, 11:59 PM ET (EDT, UTC-4). */
-export const SEMINAR_FOUNDING_FREE_UNTIL = "2027-04-01T03:59:59.999Z";
-
 export const SEMINAR_CONFIG = {
   tiers: SEMINAR_HOST_TIERS,
   addons: SEMINAR_HOST_ADDONS,
   recommendedTier: "boost" as const,
-  foundingFreeUntil: SEMINAR_FOUNDING_FREE_UNTIL,
   // Kept so the "featured" rail logic and old references keep a single source of truth.
   featuredAddon: SEMINAR_HOST_ADDONS.featured,
   proFreeSeminarsPerYear: 0,

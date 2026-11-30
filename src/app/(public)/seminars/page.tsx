@@ -236,7 +236,7 @@ export default async function SeminarsPage({ searchParams }: { searchParams: Pro
 
       <section className="mx-auto mb-10 max-w-6xl rounded-3xl bg-neuro-navy px-6 py-8 text-white">
         <h2 className="text-2xl font-black text-white">Host a seminar</h2>
-        <p className="mt-2 text-sm text-white/70">Founding hosts list their first seminar free through March 31, 2027. Pro members save on Listed and Boost.</p>
+        <p className="mt-2 text-sm text-white/70">Every seminar is reviewed. Pro members save on Listed and Boost.</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {(["listed", "boost", "full_launch", "host_partner"] as const).map((tierId) => {
             const tier = SEMINAR_CONFIG.tiers[tierId];

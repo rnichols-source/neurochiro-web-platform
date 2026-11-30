@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { etMonthBounds, foundingEligible, foundingWindowOpen, fullLaunchSoldOut, normalizePackageId, packageGrant, tierPrice } from "./host-pricing.ts";
+import { etMonthBounds, fullLaunchSoldOut, normalizePackageId, packageGrant, tierPrice } from "./host-pricing.ts";
 import { buildAddonCheckoutSession, buildPackageCheckoutSession } from "./checkout-params.ts";
 import { buildAdminSeminarRow, validateAdminListing } from "./admin-listing.ts";
 import { fulfillSeminarSession, type SeminarStore } from "./fulfill.ts";
@@ -16,13 +16,6 @@ describe("seminar host tiers", () => {
     assert.equal(tierPrice("boost", false, prices).amountUsd, 399);
     assert.equal(tierPrice("full_launch", true, prices).amountUsd, 999);
     assert.equal(tierPrice("full_launch", true, prices).priceId, "p_f");
-  });
-
-  it("opens the founding window through Mar 31, 2027 ET", () => {
-    assert.equal(foundingWindowOpen(Date.parse("2027-03-31T23:30:00-04:00")), true);
-    assert.equal(foundingWindowOpen(Date.parse("2027-04-01T00:00:01-04:00")), false);
-    assert.equal(foundingEligible({ priorPackages: 0, now: Date.parse("2026-12-01T12:00:00Z") }), true);
-    assert.equal(foundingEligible({ priorPackages: 1, now: Date.parse("2026-12-01T12:00:00Z") }), false);
   });
 
   it("bounds the Full Launch cap by the ET calendar month", () => {

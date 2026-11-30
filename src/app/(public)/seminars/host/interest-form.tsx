@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { claimFoundingListing, createAddonCheckout, createHostPackageCheckout, submitHostInterest } from "../register-actions";
+import { createAddonCheckout, createHostPackageCheckout, submitHostInterest } from "../register-actions";
 import type { SeminarAddonId, SeminarTierId } from "@/config/seminars";
 
 export function HostInterestForm() {
@@ -97,51 +97,6 @@ export function ResumeCheckout({ packageId }: { packageId: SeminarTierId }) {
     };
   }, [packageId]);
   return <p className="mt-4 text-sm font-bold text-neuro-navy">{message}</p>;
-}
-
-export function FoundingClaim({ eligible, loggedIn, autoStart }: { eligible: boolean; loggedIn: boolean; autoStart: boolean }) {
-  const [message, setMessage] = useState("");
-  const [done, setDone] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const claim = async () => {
-    setBusy(true);
-    const result = await claimFoundingListing();
-    setBusy(false);
-    if ("error" in result) {
-      if (result.loginUrl) {
-        window.location.href = result.loginUrl;
-        return;
-      }
-      setMessage(result.error);
-      return;
-    }
-    setDone(true);
-    setMessage("Your free listing is saved. Next, add your seminar from your dashboard and we will review it.");
-  };
-  useEffect(() => {
-    if (autoStart && loggedIn && eligible) void claim();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  if (!loggedIn) {
-    return (
-      <Link href={`/login?redirect=${encodeURIComponent("/seminars/host?pkg=founding")}`} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-neuro-orange-ink px-5 text-sm font-bold text-white">
-        Log in to claim your free listing
-      </Link>
-    );
-  }
-  if (!eligible && !done) return <p className="mt-4 text-sm text-gray-600">You already have a host package, so the free first listing does not apply to this account.</p>;
-  return (
-    <div className="mt-4">
-      {done ? (
-        <Link href="/doctor/seminars" className="inline-flex min-h-11 items-center rounded-xl bg-neuro-navy px-5 text-sm font-bold text-white">Add your seminar</Link>
-      ) : (
-        <button type="button" disabled={busy} onClick={claim} className="inline-flex min-h-11 items-center rounded-xl bg-neuro-orange-ink px-5 text-sm font-bold text-white disabled:opacity-60">
-          {busy ? "Saving..." : "Claim your free listing"}
-        </button>
-      )}
-      {message ? <p className="mt-2 text-sm text-gray-600">{message}</p> : null}
-    </div>
-  );
 }
 
 export function AddonButton({ addonId, enabled, loggedIn }: { addonId: SeminarAddonId; enabled: boolean; loggedIn: boolean }) {

@@ -8,7 +8,7 @@ begin;
 alter table public.host_packages add column if not exists boosts_total integer not null default 0;
 alter table public.host_packages add column if not exists boosts_used integer not null default 0;
 alter table public.host_packages add column if not exists featured_days integer not null default 0;
--- stripe | stripe_member_price | founding_free | admin
+-- stripe | stripe_member_price | admin
 alter table public.host_packages add column if not exists source text;
 alter table public.host_packages add column if not exists amount_cents integer;
 alter table public.host_packages add column if not exists currency text;
