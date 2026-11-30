@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { X, Calendar, Loader2, Pencil, Trash2, ChevronDown } from "lucide-react";
 import {
   getDoctorSeminars,
@@ -185,23 +186,22 @@ function SeminarsPageInner({
         primary={{ label: "Create seminar", href: "/doctor/seminars?create=1" }}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <article className="bg-white border border-portal-border rounded-xl p-4">
-          <h2 className="text-lg font-bold text-portal-ink">{SEMINAR_CONFIG.packages.single.name}</h2>
-          <p className="mt-1 text-2xl font-bold text-portal-ink">${SEMINAR_CONFIG.packages.single.priceUsd}</p>
-          <p className="mt-1 text-sm text-portal-ink-2">One seminar.</p>
-        </article>
-        <article className="bg-white border border-portal-border rounded-xl p-4">
-          <h2 className="text-lg font-bold text-portal-ink">{SEMINAR_CONFIG.packages.annual.name}</h2>
-          <p className="mt-1 text-2xl font-bold text-portal-ink">${SEMINAR_CONFIG.packages.annual.priceUsd}</p>
-          <p className="mt-1 text-sm text-portal-ink-2">Up to {SEMINAR_CONFIG.packages.annual.seminars} seminars a year.</p>
-        </article>
-        <article className="bg-white border border-portal-border rounded-xl p-4">
-          <h2 className="text-lg font-bold text-portal-ink">{SEMINAR_CONFIG.featuredAddon.name}</h2>
-          <p className="mt-1 text-2xl font-bold text-portal-ink">${SEMINAR_CONFIG.featuredAddon.priceUsd}</p>
-          <p className="mt-1 text-sm text-portal-ink-2">{SEMINAR_CONFIG.featuredAddon.days} days of featured placement.</p>
-        </article>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+        {(["listed", "boost", "full_launch", "host_partner"] as const).map((tierId) => {
+          const tier = SEMINAR_CONFIG.tiers[tierId];
+          return (
+            <article key={tierId} className={`bg-white border rounded-xl p-4 ${tierId === SEMINAR_CONFIG.recommendedTier ? "border-portal-ink" : "border-portal-border"}`}>
+              <h2 className="text-lg font-bold text-portal-ink">{tier.name}{tierId === SEMINAR_CONFIG.recommendedTier ? " (recommended)" : ""}</h2>
+              <p className="mt-1 text-2xl font-bold text-portal-ink">${tier.priceUsd.toLocaleString("en-US")}{tier.mode === "subscription" ? " / year" : ""}</p>
+              <p className="mt-1 text-sm text-portal-ink-2">{tier.blurb}</p>
+              {tier.memberPriceUsd != null ? <p className="mt-1 text-xs text-portal-ink-2">Pro members: ${tier.memberPriceUsd}</p> : null}
+            </article>
+          );
+        })}
       </div>
+      <p className="text-sm text-portal-ink-2">
+        Founding hosts list their first seminar free through March 31, 2027. <Link className="font-bold underline" href="/seminars/host">See packages and add-ons</Link>
+      </p>
 
       <details className="group bg-white border border-portal-border rounded-xl">
         <summary className="flex w-full min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-portal-ink [&::-webkit-details-marker]:hidden">
@@ -211,9 +211,7 @@ function SeminarsPageInner({
         <ol className="list-decimal space-y-2 px-8 pb-4 text-sm text-portal-ink-2">
           <li>Create your seminar (title, dates, city, price, CE hours).</li>
           <li>
-            Pick a package. {SEMINAR_CONFIG.packages.single.name} is ${SEMINAR_CONFIG.packages.single.priceUsd}.{" "}
-            {SEMINAR_CONFIG.packages.annual.name} is ${SEMINAR_CONFIG.packages.annual.priceUsd} for up to {SEMINAR_CONFIG.packages.annual.seminars} seminars a year.{" "}
-            {SEMINAR_CONFIG.featuredAddon.name} is ${SEMINAR_CONFIG.featuredAddon.priceUsd}.
+            Pick a package: Listed ${SEMINAR_CONFIG.tiers.listed.priceUsd}, Boost ${SEMINAR_CONFIG.tiers.boost.priceUsd}, Full Launch ${SEMINAR_CONFIG.tiers.full_launch.priceUsd}, or Host Partner ${SEMINAR_CONFIG.tiers.host_partner.priceUsd.toLocaleString("en-US")} a year for {SEMINAR_CONFIG.tiers.host_partner.listings} listings and {SEMINAR_CONFIG.tiers.host_partner.boosts} Boosts.
           </li>
           <li>We review it and email you when it&apos;s live.</li>
           <li>Share your link and see who registered, with CSV export.</li>

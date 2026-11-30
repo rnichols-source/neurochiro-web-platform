@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase-admin";
-import { SEMINAR_CONFIG } from "@/config/seminars";
+import { SEMINAR_CONFIG, SEMINAR_HOST_ADDONS, SEMINAR_HOST_TIERS, type SeminarTierId } from "@/config/seminars";
+import { isAddonId, normalizePackageId, packageGrant } from "./host-pricing";
 import type { SeminarStore } from "./fulfill";
 import { missingColumn, insertFlexible } from "./write";
 
@@ -7,6 +8,12 @@ function admin() {
   return createAdminClient() as unknown as {
     from: (table: string) => any;
   };
+}
+
+async function notifyDiscord(content: string) {
+  const url = process.env.DISCORD_WEBHOOK_URL;
+  if (!url) return;
+  await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }) }).catch(() => {});
 }
 
 function missingTable(error: { message?: string; code?: string } | null): boolean {
@@ -110,20 +117,27 @@ export function supabaseSeminarStore(): SeminarStore {
     },
 
     async savePackage(input) {
-      const pack = input.packageId === "annual"
-        ? { seminars: SEMINAR_CONFIG.packages.annual.seminars, months: SEMINAR_CONFIG.packages.annual.months }
-        : { seminars: SEMINAR_CONFIG.packages.single.seminars, months: null as number | null };
-      const starts = new Date();
-      const expires = pack.months ? new Date(starts.getTime() + pack.months * 30 * 24 * 60 * 60 * 1000) : null;
+      const tierId = normalizePackageId(input.packageId);
+      if (!tierId || tierId.startsWith("addon_")) {
+        console.error("[seminars] unknown package id", input.packageId);
+        return;
+      }
+      const grant = packageGrant(tierId as SeminarTierId);
       const saved = await insertFlexible("host_packages", {
         user_id: input.userId || null,
-        package_id: input.packageId,
+        package_id: grant.package_id,
         stripe_checkout_session_id: input.sessionId,
-        seminars_total: pack.seminars,
+        stripe_subscription_id: input.subscriptionId || null,
+        seminars_total: grant.seminars_total,
         seminars_used: 0,
-        starts_at: starts.toISOString(),
-        expires_at: expires ? expires.toISOString() : null,
+        boosts_total: grant.boosts_total,
+        boosts_used: 0,
+        starts_at: grant.starts_at,
+        expires_at: grant.expires_at,
         status: "active",
+        source: input.memberPrice ? "stripe_member_price" : "stripe",
+        amount_cents: input.amountTotal ?? null,
+        currency: input.currency || null,
       });
       if (saved.error && missingTable(saved.error)) {
         await insertFlexible("leads", {
@@ -132,11 +146,41 @@ export function supabaseSeminarStore(): SeminarStore {
           metadata: { session_id: input.sessionId, package_id: input.packageId, user_id: input.userId },
         });
       }
+      await notifyDiscord(`Seminar host package paid: ${SEMINAR_HOST_TIERS[tierId as SeminarTierId].name}${input.memberPrice ? " (member price)" : ""}. ${input.email || "no email"}`);
+    },
+
+    async saveAddon(input) {
+      const addonId = isAddonId(input.addonId) ? input.addonId : null;
+      if (!addonId) {
+        console.error("[seminars] unknown add-on id", input.addonId);
+        return;
+      }
+      const saved = await insertFlexible("host_packages", {
+        user_id: input.userId || null,
+        package_id: `addon_${addonId}`,
+        stripe_checkout_session_id: input.sessionId,
+        seminars_total: 0,
+        seminars_used: 0,
+        seminar_id: input.seminarId || null,
+        starts_at: new Date().toISOString(),
+        status: "active",
+        source: "stripe",
+        amount_cents: input.amountTotal ?? null,
+        currency: input.currency || null,
+      });
+      if (saved.error && missingTable(saved.error)) {
+        await insertFlexible("leads", {
+          email: input.email || "unknown@neurochiro.co",
+          source: "seminar_addon_paid",
+          metadata: { session_id: input.sessionId, addon_id: addonId, user_id: input.userId, seminar_id: input.seminarId },
+        });
+      }
+      await notifyDiscord(`Seminar add-on paid: ${SEMINAR_HOST_ADDONS[addonId].name}. ${input.email || "no email"}`);
     },
 
     async saveFeatured(input) {
       const starts = new Date();
-      const ends = new Date(starts.getTime() + SEMINAR_CONFIG.featuredAddon.days * 24 * 60 * 60 * 1000);
+      const ends = new Date(starts.getTime() + SEMINAR_CONFIG.featuredAddon.featuredDays * 24 * 60 * 60 * 1000);
       const saved = await insertFlexible("seminar_featured_purchases", {
         seminar_id: input.seminarId,
         user_id: input.userId || null,
