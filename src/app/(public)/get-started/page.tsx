@@ -7,6 +7,7 @@ import { ensureSignupDoctor } from '@/lib/applications/signup-doctor'
 import { loadApplicationGate } from '@/lib/applications/gate'
 import { referrerLabelForSlug } from '@/lib/member-referrals/db'
 import { MEMBER_REF_COOKIE, persistedRef, withReferralQuery } from '@/lib/member-referrals/logic'
+import { activeUsdDoctorPlan } from '@/lib/pricing'
 import GetStartedClient from './GetStartedClient'
 
 export default async function GetStartedPage({
@@ -50,5 +51,14 @@ export default async function GetStartedPage({
   } catch {
     referredBy = null
   }
-  return <GetStartedClient applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} />
+  const plan = activeUsdDoctorPlan()
+  return (
+    <GetStartedClient
+      applicationFlow={applicationFlow}
+      referralSlug={referralSlug}
+      referredBy={referredBy}
+      monthlyLabel={plan.perMonth}
+      annualLabel={plan.perYear}
+    />
+  )
 }

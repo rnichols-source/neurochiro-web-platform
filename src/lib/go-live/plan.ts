@@ -1,10 +1,12 @@
 import { toApplicationE164 } from '../applications/phone.ts'
 import { resolveStateCode } from '../resolve-state.ts'
 import { toE164 } from '../sms/phone.ts'
+import { NEW_USD_MONTHLY_URL } from '../pricing.ts'
 import { GO_LIVE_STEPS, type GoLiveStep } from './steps.ts'
 import { isDoctorMembershipProduct, isStudentProduct, type ProductHint } from './products.ts'
 
-export const DOCTOR_PAY_URL = 'https://buy.stripe.com/4gM14p3EHeEs8qyfas7wA0q'
+/** $199/month Payment Link for a new US member. */
+export const DOCTOR_PAY_URL = NEW_USD_MONTHLY_URL
 export const PORTAL_LOGIN_URL = 'https://neurochiro.co/login?next=%2Fdoctor%2Fdashboard'
 export const PORTAL_HOME_URL = 'https://neurochiro.co/doctor/dashboard'
 export const REQUESTS_URL = 'https://neurochiro.co/doctor/leads'
@@ -30,7 +32,8 @@ const NON_MEMBERSHIP = new Set([
 
 /** Recurring list prices, Dec 1 USD prices, founding currencies, and multi-office totals. */
 const KNOWN_AMOUNTS: Record<string, number[]> = {
-  usd: [9900, 99000, 19900, 199000, 16800, 168000, 30600, 306000],
+  // Dec 1, 2026 multi-office totals: $199 + $99 per extra office (2 to 6 offices), $1,990 + $990 per extra office.
+  usd: [9900, 99000, 19900, 199000, 16800, 168000, 30600, 306000, 29800, 39700, 49600, 59500, 69400, 298000, 397000, 496000, 595000, 694000],
   cad: [13900, 139000],
   aud: [12900, 129000],
   gbp: [7900, 79000],

@@ -136,21 +136,21 @@ export function withReferralQuery(path: string, ref: string | null | undefined):
 
 export function inviteMessage(url: string, now: Date): string {
   if (foundingRateOpen(now)) {
-    return `Hey, I thought of you for NeuroChiro — it's a network of nervous-system chiropractors that actually matches patients to doctors. If you want to take a look, you can still join at the founding rate before December 1. Here's my link: ${url}`
+    return `Hey, I thought of you for NeuroChiro. It's a network of nervous-system chiropractors that actually matches patients to doctors. If you want to take a look, you can still join at the founding rate before December 1. Here's my link: ${url}`
   }
-  return `Hey, I thought of you for NeuroChiro — it's a network of nervous-system chiropractors that actually matches patients to doctors. Here's my link: ${url}`
+  return `Hey, I thought of you for NeuroChiro. It's a network of nervous-system chiropractors that actually matches patients to doctors. Here's my link: ${url}`
 }
 
 export function bannerCopy(now: Date): { title: string; body: string } {
   if (foundingRateOpen(now)) {
     return {
       title: 'Introduce a doctor. Your next month is free.',
-      body: 'New memberships go to $199/month on December 1. Your rate does not change. If a doctor you introduce is approved and pays, your next month is free — or your paid year is extended by a month. The founding rate is still open for them until December 1.',
+      body: 'New memberships go to $199/month on December 1. Your rate does not change. If a doctor you introduce is approved and pays, your next month is free, or your paid year is extended by a month. The founding rate is still open for them until December 1.',
     }
   }
   return {
     title: 'Introduce a doctor. Your next month is free.',
-    body: 'When a doctor you introduce is approved and pays, your next month is free — or your paid year is extended by a month. New members join at $199/month. Your rate does not change.',
+    body: 'When a doctor you introduce is approved and pays, your next month is free, or your paid year is extended by a month. New members join at $199/month. Your rate does not change.',
   }
 }
 

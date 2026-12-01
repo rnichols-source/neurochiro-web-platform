@@ -10,6 +10,7 @@ import { APPLICATION_COUNTRIES } from "@/lib/applications/countries";
 import { LISTING_PASSWORD_EMAIL } from "@/lib/applications/existing-listing";
 import { toApplicationE164 } from "@/lib/applications/phone";
 import { currencyForCountry, knownPlanLabel } from "@/lib/applications/prices";
+import { extraOfficeCopy } from "@/lib/pricing";
 import { continueAfterAccount } from "@/lib/applications/resume-path";
 import { defaultSignupCountry } from "@/lib/applications/signup-country";
 import { withReferralQuery } from "@/lib/member-referrals/logic";
@@ -22,10 +23,14 @@ function GetStartedInner({
   applicationFlow,
   referralSlug,
   referredBy,
+  monthlyLabel,
+  annualLabel,
 }: {
   applicationFlow: boolean
   referralSlug: string
   referredBy: string | null
+  monthlyLabel: string
+  annualLabel: string
 }) {
   const searchParams = useSearchParams();
   const paramRole = searchParams.get("role") as Role | null;
@@ -233,7 +238,7 @@ function GetStartedInner({
         {doctorFlow ? (
           <>
             <p className="text-base text-neuro-navy/70 mb-4">
-              Prices in {currency}. {knownPlanLabel(currency, "monthly")} or {knownPlanLabel(currency, "annual")}, per office.
+              Prices in {currency}. {knownPlanLabel(currency, "monthly")} or {knownPlanLabel(currency, "annual")}{currency === "USD" && extraOfficeCopy() ? ` for your first office. ${extraOfficeCopy()}` : ", per office."}
             </p>
             <ul className="mb-6 space-y-2 text-base text-neuro-navy">
               <li>Patients searching for nervous system chiropractors near them find you.</li>
@@ -255,7 +260,7 @@ function GetStartedInner({
               ))}
             </div>
             <p className="text-xs text-gray-400 mt-3">
-              {role === "doctor" ? "$99/mo or $990/yr. Cancel anytime." : "$33/month or $333/year. Cancel anytime."}
+              {role === "doctor" ? `${monthlyLabel} or ${annualLabel}. Cancel anytime.` : "$33/month or $333/year. Cancel anytime."}
             </p>
           </div>
         )}
@@ -335,7 +340,7 @@ function GetStartedInner({
           <button type="submit" disabled={loading}
             className="mx-auto flex min-h-11 w-full max-w-md py-4 bg-neuro-orange text-white text-base font-bold rounded-xl items-center justify-center gap-2 hover:bg-neuro-orange/90 transition-colors disabled:opacity-50">
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
-            {loading ? "Saving…" : doctorFlow ? "Continue" : role === "doctor" ? "Join — $99/mo" : "Join Free"}
+            {loading ? "Saving…" : doctorFlow ? "Continue" : role === "doctor" ? `Join, ${monthlyLabel}` : "Join Free"}
           </button>
           </div>
 
@@ -361,14 +366,18 @@ export default function GetStartedClient({
   applicationFlow,
   referralSlug = "",
   referredBy = null,
+  monthlyLabel,
+  annualLabel,
 }: {
   applicationFlow: boolean
   referralSlug?: string
   referredBy?: string | null
+  monthlyLabel: string
+  annualLabel: string
 }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-neuro-cream flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-neuro-orange" /></div>}>
-      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} />
+      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} monthlyLabel={monthlyLabel} annualLabel={annualLabel} />
     </Suspense>
   );
 }
