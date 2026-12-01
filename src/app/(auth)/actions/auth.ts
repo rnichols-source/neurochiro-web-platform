@@ -133,6 +133,16 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
     'patient': '/portal',
   }
 
+  // A team login (front desk, associate, office manager) lands on the first
+  // area the doctor turned on for them. A doctor with their own listing never lands here.
+  if (role === 'office_staff' || role === 'patient') {
+    const { teamAccessForUser } = await import('@/lib/team/access')
+    const { teamHomePath } = await import('@/lib/team/permissions')
+    const team = await teamAccessForUser(data.user.id)
+    if (team && !team.isOwner) return redirect(teamHomePath(team.permissions))
+    if (role === 'office_staff') return redirect('/doctor/team/no-access')
+  }
+
   // Route to the correct dashboard based on role
   let destination = '/doctor/dashboard'; // Default
   if (dashboardMap[role]) {
@@ -142,10 +152,10 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
   } else if (role.startsWith('student')) {
     destination = '/student/dashboard';
   } else {
-    const { createAdminClient } = await import('@/lib/supabase-admin')
-    const admin = createAdminClient() as any
-    const staff = await admin.from('kpi_office_members').select('id').eq('member_user_id', data.user.id).eq('status', 'active').limit(1)
-    destination = !staff.error && staff.data?.length ? '/doctor/people' : '/'
+    const { teamAccessForUser } = await import('@/lib/team/access')
+    const { teamHomePath } = await import('@/lib/team/permissions')
+    const team = await teamAccessForUser(data.user.id)
+    destination = team && !team.isOwner ? teamHomePath(team.permissions) : '/'
   }
 
   return redirect(destination)
