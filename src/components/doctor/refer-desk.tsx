@@ -63,7 +63,7 @@ export function ReferDesk({
   return (
     <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
       <div>
-        <section className="rounded-[24px] bg-[#7A4A94] p-5 text-white">
+        <section id="refer" className="rounded-[24px] bg-[#7A4A94] p-5 text-white">
           <h2 className="dp-ui text-[22px] font-extrabold tracking-[-0.02em]">Refer a community member</h2>
           <p className="mt-1 text-[14px] leading-snug text-white">You can refer anywhere in the world. Type a doctor's name, a city, a state, a country, or a postal code. London, Sydney, Toronto, or 90210 all work. The nearest NeuroChiro doctors come up. Their phone is shared only after that doctor accepts.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -135,7 +135,7 @@ export function ReferDesk({
           <button type="button" onClick={() => setTab('sent')} className={`dp-ui min-h-11 flex-1 rounded-xl text-[14px] font-extrabold ${tab === 'sent' ? 'bg-[#7A4A94] text-white' : 'text-[#5b6773]'}`}>Sent {sent.length}</button>
           <button type="button" onClick={() => setTab('received')} className={`dp-ui min-h-11 flex-1 rounded-xl text-[14px] font-extrabold ${tab === 'received' ? 'bg-[#7A4A94] text-white' : 'text-[#5b6773]'}`}>Received {received.length}</button>
         </div>
-        {rows.length === 0 ? <EmptyNote title={tab === 'sent' ? 'No intros sent' : 'No intros received'} sentence="When you send or receive a referral, it stays in this list." actionHref="/doctor/network" action="Refer someone" /> : null}
+        {rows.length === 0 ? <EmptyNote title={tab === 'sent' ? 'No intros sent' : 'No intros received'} sentence="When you send or receive a referral, it stays in this list." /> : null}
         <ul className="space-y-2">
           {rows.map((row) => (
             <li key={row.id} className="rounded-[18px] bg-white px-3 py-3">
@@ -148,14 +148,13 @@ export function ReferDesk({
             </li>
           ))}
         </ul>
-        <Link prefetch href="/doctor/referral-network" className="flex items-center justify-between rounded-2xl bg-[#EFE5F5] px-4 py-3 text-[#5C3473]">
+        <Link prefetch href="/doctor/referrals" className="flex items-center justify-between rounded-2xl bg-[#EFE5F5] px-4 py-3 text-[#5C3473]">
           <span>
-            <span className="dp-ui block text-[15px] font-extrabold">Your referral network</span>
-            <span className="text-[13px]">{trusted} {trusted === 1 ? 'doctor' : 'doctors'} you trust</span>
+            <span className="dp-ui block text-[15px] font-extrabold">All referrals</span>
+            <span className="text-[13px]">Accept new ones and see every referral · {trusted} {trusted === 1 ? 'doctor' : 'doctors'} you trust</span>
           </span>
           <span aria-hidden="true">›</span>
         </Link>
-        <Link prefetch href="/doctor/referrals" className="dp-ui inline-flex min-h-11 items-center text-[14px] font-extrabold text-[#5C3473]">Full referral history</Link>
       </aside>
     </div>
   )

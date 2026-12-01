@@ -40,11 +40,11 @@ export const DOCTOR_TOOL_GROUPS: { id: DoctorToolGroup; label: string; place: Do
 export const DOCTOR_TOOL_LINKS: DoctorToolLink[] = [
   { href: '/doctor/visit-requests', label: 'Visit requests', detail: 'People asking to see you', place: 'people', group: 'people' },
   { href: '/doctor/introductions', label: 'Introductions', detail: 'When someone travels with their care', place: 'people', group: 'people' },
-  { href: '/doctor/referrals', label: 'Referral network', detail: 'Referrals you have sent and received', place: 'network', group: 'network' },
-  { href: '/doctor/students', label: 'Students', chipLabel: 'Browse students', detail: 'Browse students looking for a practice', place: 'network', group: 'network' },
+  { href: '/doctor/referrals', label: 'All referrals', detail: 'Every referral you have sent and received', place: 'network', group: 'network' },
+  { href: '/doctor/network/students', label: 'Students', chipLabel: 'Browse students', detail: 'Browse students looking for a practice', place: 'network', group: 'network' },
   { href: '/doctor/coming-soon#chiromatch', label: 'ChiroMatch', chipLabel: 'ChiroMatch, coming soon', detail: 'Not open yet. Tap to ask for a note when it is.', place: 'network', group: 'network' },
   { href: '/doctor/coming-soon#community', label: 'Community', chipLabel: 'Community, coming soon', detail: 'The feed is not open yet. Tap to ask for a note when it is.', place: 'network', group: 'network' },
-  { href: '/doctor/community-interest', label: 'Community interest', detail: 'People near you raising a hand', place: 'network', group: 'network' },
+  { href: '/doctor/network/job-seekers', label: 'Job seekers', detail: 'People near you who want to work in an office', place: 'network', group: 'network' },
   { href: '/doctor/profile', label: 'Profile', detail: 'Edit what community members see', place: 'practice', group: 'account' },
   { href: '/doctor/analytics', label: 'Analytics', detail: 'Views and where they came from', place: 'practice', group: 'account' },
   { href: '/doctor/billing', label: 'Billing', detail: 'Plan, invoices, and payment', place: 'practice', group: 'account' },
@@ -84,11 +84,24 @@ export const PARKED_TOOL_PREFIXES = [
   '/doctor/marketplace',
 ] as const
 
+/** Where the desktop sidebar and Today send a doctor who wants to refer someone. */
+export const REFER_HREF = '/doctor/network'
+
+/** The three Network tabs, in order. Plain labels so a doctor knows what each one is for. */
+export const NETWORK_TABS = [
+  { href: '/doctor/network', label: 'Refer', detail: 'Send someone to a NeuroChiro doctor near where they live, travel, or move.' },
+  { href: '/doctor/network/students', label: 'Students', detail: 'Chiropractic students looking for a mentor, a shadow day, or an associate job.' },
+  { href: '/doctor/network/job-seekers', label: 'Job seekers', detail: 'People near your office who want to work as a CA, at the front desk, or start a student path.' },
+] as const
+
 const PRIMARY_DESKTOP = new Set<string>([
   '/doctor',
   '/doctor/dashboard',
   '/doctor/people',
   '/doctor/care-sets',
+  '/doctor/network',
+  '/doctor/network/students',
+  '/doctor/network/job-seekers',
   '/doctor/profile',
   '/doctor/help',
 ])
@@ -186,8 +199,8 @@ const LEGACY_TITLES: [string, string][] = [
   ['/doctor/chiromatch', 'ChiroMatch'],
   ['/doctor/marketplace', 'Synapse'],
   ['/doctor/lives', 'The Weekly Adjustment'],
-  ['/doctor/referrals', 'Referrals'],
-  ['/doctor/referral-network', 'Referral network'],
+  ['/doctor/referrals', 'All referrals'],
+  ['/doctor/referral-network', 'All referrals'],
   ['/doctor/introductions', 'Introductions'],
   ['/doctor/community', 'The Network feed'],
   ['/doctor/content-library', 'Content library'],
