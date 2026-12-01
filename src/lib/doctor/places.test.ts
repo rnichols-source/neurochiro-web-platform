@@ -9,6 +9,8 @@ import {
   doctorNavId,
   DOCTOR_TOOL_LINKS,
   mobileClicks,
+  NETWORK_TABS,
+  REFER_HREF,
   billingGuideCopy,
   profileChecklist,
   usesOwnChrome,
@@ -83,8 +85,8 @@ test('profile checklist counts six sections and names what is left', () => {
   assert.equal(done.percent, 100)
 })
 
-test('desktop sidebar leads with today, people, home plans, profile, and help', () => {
-  const primary = ['/doctor/dashboard', '/doctor/people', '/doctor/care-sets', '/doctor/profile', '/doctor/help']
+test('desktop sidebar leads with today, people, home plans, network, profile, and help', () => {
+  const primary = ['/doctor/dashboard', '/doctor/people', '/doctor/care-sets', '/doctor/network', '/doctor/network/students', '/doctor/network/job-seekers', '/doctor/profile', '/doctor/help']
   const more = [
     '/doctor/messages',
     '/doctor/referral-network',
@@ -117,6 +119,20 @@ test('desktop sidebar leads with today, people, home plans, profile, and help', 
   assert.equal(DOCTOR_TOOL_LINKS.find((link) => link.label === 'Community')?.href, '/doctor/coming-soon#community')
   assert.equal(DOCTOR_TOOL_LINKS.some((link) => link.href === '/doctor/lives'), false)
   assert.equal(mobileClicks('/doctor/messages'), 1)
+  assert.equal(desktopClicks(REFER_HREF), 1)
+  assert.equal(mobileClicks(REFER_HREF), 1)
+})
+
+test('network tabs are refer, students, and job seekers with a plain line each', () => {
+  assert.deepEqual(NETWORK_TABS.map((tab) => tab.label), ['Refer', 'Students', 'Job seekers'])
+  assert.equal(NETWORK_TABS[0].href, REFER_HREF)
+  for (const tab of NETWORK_TABS) {
+    assert.equal(doctorNavId(tab.href), 'network', tab.href)
+    assert.equal(usesOwnChrome(tab.href), true, tab.href)
+    assert.ok(tab.detail.length > 20, tab.href)
+    assert.equal(/[\u2013\u2014]/.test(tab.detail), false, tab.href)
+  }
+  assert.equal(NETWORK_TABS.some((tab) => (tab.label as string) === 'Grow'), false)
 })
 
 test('this month reads requests and booked', () => {

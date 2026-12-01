@@ -13,6 +13,7 @@ import {
   doctorNavId,
   legacyTitle,
   usesOwnChrome,
+  REFER_HREF,
   type DoctorPlaceId,
 } from '@/lib/doctor/places'
 import '@/styles/doctor-portal.css'
@@ -31,13 +32,13 @@ export default function DoctorShell({ children, waiting }: { children: React.Rea
   const placeLine = [ctx.doctor?.clinic_name, ctx.doctor?.city].filter(Boolean).join(' · ')
   const messageBadge = badge(ctx.unreadMessages)
   const peopleBadge = badge(waiting)
+  const networkBadge = badge(ctx.unreadReferrals || 0)
   const path = pathname.split('?')[0].replace(/\/$/, '') || '/'
-  const primary = path === '/doctor' || path === '/doctor/dashboard' || path.startsWith('/doctor/people') || path.startsWith('/doctor/care-sets') || path.startsWith('/doctor/profile') || path === '/doctor/help'
+  const primary = nav === 'today' || nav === 'people' || nav === 'care' || nav === 'network' || path.startsWith('/doctor/profile') || path === '/doctor/help'
   const [moreManual, setMoreManual] = useState(false)
   const moreOpen = !primary || moreManual
   const moreLinks = [
     { href: '/doctor/messages', label: 'Messages' },
-    { href: '/doctor/network', label: 'Network' },
     { href: '/doctor/practice', label: 'Practice' },
     { href: '/doctor/billing', label: 'Billing' },
     { href: '/doctor/settings', label: 'Settings' },
@@ -64,7 +65,7 @@ export default function DoctorShell({ children, waiting }: { children: React.Rea
         </Link>
         <nav className="flex min-h-0 flex-1 flex-col" aria-label="Doctor portal">
           <div className="flex shrink-0 flex-col gap-1.5">
-            {(['today', 'people', 'care'] as const).map((id) => {
+            {(['today', 'people', 'care', 'network'] as const).map((id) => {
               const item = DOCTOR_PLACES[id]
               const on = nav === item.id
               return (
@@ -86,9 +87,19 @@ export default function DoctorShell({ children, waiting }: { children: React.Rea
                   {item.id === 'people' && peopleBadge ? (
                     <span className="dp-ui grid h-6 min-w-6 place-items-center rounded-full bg-[#2C6BB4] px-1.5 text-[12px] font-extrabold text-white">{peopleBadge}</span>
                   ) : null}
+                  {item.id === 'network' && networkBadge ? (
+                    <span className="dp-ui grid h-6 min-w-6 place-items-center rounded-full bg-[#7A4A94] px-1.5 text-[12px] font-extrabold text-white" aria-label={`${networkBadge} new referrals`}>{networkBadge}</span>
+                  ) : null}
                 </Link>
               )
             })}
+            <Link prefetch
+              href={REFER_HREF}
+              className="dp-ui my-1 flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-[#7A4A94] px-3 text-[15px] font-extrabold text-white"
+            >
+              <span aria-hidden="true" className="text-[18px] leading-none">+</span>
+              Refer to a doctor
+            </Link>
             <Link prefetch
               href="/doctor/profile"
               aria-current={pathname.startsWith('/doctor/profile') ? 'page' : undefined}

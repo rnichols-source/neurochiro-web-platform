@@ -52,6 +52,7 @@ function refresh() {
     '/doctor/care-sets',
     '/doctor/introductions',
     '/doctor/community-interest',
+    '/doctor/network/job-seekers',
     '/doctor/lives',
   ]) revalidatePath(path)
 }
