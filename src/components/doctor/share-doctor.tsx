@@ -33,7 +33,7 @@ function noSubscribe() {
 function ShareButtons({
   message,
   onShared,
-  copyLabel = 'Copy message',
+  copyLabel = 'Copy',
 }: {
   message: (channel: ShareChannel) => string
   onShared: (channel: ShareChannel) => void
@@ -60,7 +60,7 @@ function ShareButtons({
     }
   }
 
-  const button = 'dp-ui inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 text-[14px] font-extrabold'
+  const button = 'dp-ui inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl px-2 text-[14px] font-extrabold'
   return (
     <div className="mt-3 flex gap-2">
       <a href={smsHref(message('sms'), agent)} onClick={() => onShared('sms')} className={`${button} bg-[#7A4A94] text-white`}>
