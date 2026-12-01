@@ -44,12 +44,14 @@ export async function toggleSeminarApproval(seminarId: string, isApproved: boole
 
   const { error } = await supabase
     .from('seminars')
-    .update({ is_approved: isApproved })
+    // Approving also publishes: /seminars only shows is_approved AND a live status.
+    .update(isApproved ? { is_approved: true, status: 'published' } : { is_approved: false, status: 'submitted' })
     .eq('id', seminarId)
 
   if (error) throw new Error(error.message)
 
   revalidatePath('/admin/seminars')
+  revalidatePath('/seminars')
   return { success: true }
 }
 

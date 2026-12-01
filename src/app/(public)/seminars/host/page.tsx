@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SEMINAR_CONFIG, seminarPriceId } from "@/config/seminars";
+import { SEMINAR_CONFIG, SEMINAR_HOST_ADDONS, SEMINAR_HOST_TIERS } from "@/config/seminars";
 import { formatMoney } from "@/lib/seminars/format";
 import { listSeminars } from "@/lib/seminars/queries";
+import { addonPrice, ADDON_IDS, fullLaunchSoldOut, isTierId, TIER_IDS, tierPrice } from "@/lib/seminars/host-pricing";
+import { fullLaunchSoldThisMonth, isProHost } from "@/lib/seminars/host-access";
 import { createServerSupabase } from "@/lib/supabase-server";
-import { FeaturedPackage, HostInterestForm, PackageButton, ResumeCheckout } from "./interest-form";
+import { AddonButton, HostInterestForm, PackageButton, ResumeCheckout } from "./interest-form";
 
 export const metadata: Metadata = {
   title: "Host a seminar | NeuroChiro",
-  description: "List a chiropractic seminar on NeuroChiro. Single seminar, annual host, and featured placement.",
+  description: "List a chiropractic seminar on NeuroChiro. Listed $99, Boost $399, Full Launch $999, or Host Partner $1,490 a year.",
   alternates: { canonical: "https://www.neurochiro.co/seminars/host" },
 };
+
+export const dynamic = "force-dynamic";
+
+const usd = (amount: number) => formatMoney(amount, "USD");
 
 export default async function HostPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams;
@@ -18,43 +24,90 @@ export default async function HostPage({ searchParams }: { searchParams: Promise
   const example = upcoming[0];
   const supabase = createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
-  const single = formatMoney(SEMINAR_CONFIG.packages.single.priceUsd, "USD");
-  const annual = formatMoney(SEMINAR_CONFIG.packages.annual.priceUsd, "USD");
-  const featured = formatMoney(SEMINAR_CONFIG.featuredAddon.priceUsd, "USD");
-  const singleReady = Boolean(seminarPriceId(SEMINAR_CONFIG.packages.single.stripePriceEnv));
-  const annualReady = Boolean(seminarPriceId(SEMINAR_CONFIG.packages.annual.stripePriceEnv));
-  const featuredReady = Boolean(seminarPriceId(SEMINAR_CONFIG.featuredAddon.stripePriceEnv));
-  const resumePackage = query.pkg === "single" || query.pkg === "annual" ? query.pkg : null;
+  const [isPro, fullLaunchSold] = await Promise.all([
+    user ? isProHost(user.id) : Promise.resolve(false),
+    fullLaunchSoldThisMonth(),
+  ]);
+  const soldOut = fullLaunchSoldOut(fullLaunchSold);
+  const resumePackage = isTierId(query.pkg) ? query.pkg : null;
+  const resumeReady = resumePackage ? Boolean(tierPrice(resumePackage, isPro).priceId) && !(resumePackage === "full_launch" && soldOut) : false;
 
   return (
     <main data-nc-seminars="ready" className="min-h-dvh bg-neuro-cream px-5 pb-20 pt-28">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-6xl">
         <p className="text-xs font-black uppercase tracking-widest text-neuro-orange-ink">Host</p>
         <h1 className="mt-2 text-4xl font-black text-neuro-navy">Put your seminar in front of nervous system chiropractors</h1>
-        <p className="mt-3 max-w-2xl text-gray-600">Members and approved organizations can host. Every seminar is reviewed. There is no free listing, including for Pro members. {upcoming.length} upcoming events are on the board now.</p>
+        <p className="mt-3 max-w-2xl text-gray-600">A listing gets you on the board. Promotion puts you in front of our Instagram audience, our member emails, and our student channels. Every seminar is reviewed before it goes live. {upcoming.length} upcoming events are on the board now.</p>
         {query.canceled ? <p className="mt-4 text-sm font-bold text-neuro-navy">Checkout canceled.</p> : null}
-        {user && resumePackage && (resumePackage === "single" ? singleReady : annualReady) ? <ResumeCheckout packageId={resumePackage} /> : null}
+        {user && resumePackage && resumeReady ? <ResumeCheckout packageId={resumePackage} /> : null}
 
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          <article className="rounded-3xl bg-white p-5">
-            <h2 className="text-xl font-black text-neuro-navy">{SEMINAR_CONFIG.packages.single.name}</h2>
-            <p className="mt-2 text-3xl font-black text-neuro-orange-ink">{single}</p>
-            <p className="mt-2 text-sm text-gray-600">One seminar. One-time.</p>
-            <div className="mt-4"><PackageButton packageId="single" label="Buy single" enabled={singleReady} loggedIn={Boolean(user)} /></div>
-          </article>
-          <article className="rounded-3xl bg-white p-5">
-            <h2 className="text-xl font-black text-neuro-navy">{SEMINAR_CONFIG.packages.annual.name}</h2>
-            <p className="mt-2 text-3xl font-black text-neuro-orange-ink">{annual}</p>
-            <p className="mt-2 text-sm text-gray-600">Up to {SEMINAR_CONFIG.packages.annual.seminars} seminars a year.</p>
-            <div className="mt-4"><PackageButton packageId="annual" label="Buy annual" enabled={annualReady} loggedIn={Boolean(user)} /></div>
-          </article>
-          <article className="rounded-3xl bg-white p-5">
-            <h2 className="text-xl font-black text-neuro-navy">Featured</h2>
-            <p className="mt-2 text-3xl font-black text-neuro-orange-ink">{featured}</p>
-            <p className="mt-2 text-sm text-gray-600">{SEMINAR_CONFIG.featuredAddon.days} days on the featured rail, after the seminar is approved.</p>
-            <FeaturedPackage enabled={featuredReady} loggedIn={Boolean(user)} />
-          </article>
+        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {TIER_IDS.map((tierId) => {
+            const tier = SEMINAR_HOST_TIERS[tierId];
+            const price = tierPrice(tierId, isPro);
+            const recommended = tierId === SEMINAR_CONFIG.recommendedTier;
+            const tierSoldOut = tierId === "full_launch" && soldOut;
+            const per = tier.mode === "subscription" ? " / year" : " per seminar";
+            return (
+              <article
+                key={tierId}
+                className={`relative flex flex-col rounded-3xl bg-white p-5 ${recommended ? "ring-4 ring-neuro-orange-ink shadow-lg" : "border border-black/5"}`}
+              >
+                {recommended ? (
+                  <span className="absolute -top-3 left-5 rounded-full bg-neuro-orange-ink px-3 py-1 text-[11px] font-black uppercase tracking-widest text-white">Recommended</span>
+                ) : null}
+                <h2 className="text-xl font-black text-neuro-navy">{tier.name}</h2>
+                <p className="mt-1 text-sm text-gray-600">{tier.blurb}</p>
+                <p className="mt-3 text-3xl font-black text-neuro-orange-ink">
+                  {usd(price.amountUsd)}
+                  <span className="text-sm font-bold text-gray-500">{per}</span>
+                </p>
+                {price.memberPrice ? (
+                  <p className="text-xs font-bold text-neuro-navy">Pro member price. Regular {usd(tier.priceUsd)}.</p>
+                ) : tier.memberPriceUsd != null ? (
+                  <p className="text-xs text-gray-500">Pro members pay {usd(tier.memberPriceUsd)}.</p>
+                ) : null}
+                {tierId === "full_launch" ? (
+                  <p className="mt-1 text-xs font-bold text-neuro-navy">{tierSoldOut ? "Sold out this month." : `Only ${SEMINAR_HOST_TIERS.full_launch.monthlyCap} a month.`}</p>
+                ) : null}
+                <ul className="mt-4 flex-1 space-y-2 text-sm text-gray-700">
+                  {tier.includes.map((item) => (
+                    <li key={item} className="flex gap-2"><span aria-hidden className="font-black text-neuro-orange-ink">+</span><span>{item}</span></li>
+                  ))}
+                </ul>
+                <div className="mt-5">
+                  <PackageButton
+                    packageId={tierId}
+                    label={tierSoldOut ? "Sold out this month" : `Choose ${tier.name}`}
+                    enabled={Boolean(price.priceId) && !tierSoldOut}
+                    soldOut={tierSoldOut}
+                    loggedIn={Boolean(user)}
+                    primary={recommended}
+                  />
+                </div>
+              </article>
+            );
+          })}
         </div>
+
+        <section id="add-ons" className="mt-10 rounded-3xl bg-white p-6">
+          <h2 className="text-2xl font-black text-neuro-navy">Add-ons</h2>
+          <p className="mt-1 text-sm text-gray-600">Add to any listing. We will match it to your seminar.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {ADDON_IDS.map((addonId) => {
+              const addon = SEMINAR_HOST_ADDONS[addonId];
+              const price = addonPrice(addonId);
+              return (
+                <div key={addonId} className="flex flex-col rounded-2xl border border-black/5 p-4">
+                  <p className="font-black text-neuro-navy">{addon.name}</p>
+                  <p className="mt-1 text-2xl font-black text-neuro-orange-ink">{usd(addon.priceUsd)}</p>
+                  <div className="mt-3 flex-1" />
+                  <AddonButton addonId={addonId} enabled={Boolean(price.priceId)} loggedIn={Boolean(user)} />
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
         {example ? (
           <p className="mt-8 text-sm text-gray-600">A live page looks like <Link className="font-bold text-neuro-orange-ink" href={`/seminars/${example.slug}`}>{example.title}</Link>.</p>
@@ -63,7 +116,7 @@ export default async function HostPage({ searchParams }: { searchParams: Promise
         <section className="mt-10 grid gap-8 rounded-3xl bg-white p-6 md:grid-cols-2">
           <div>
             <h2 className="text-2xl font-black text-neuro-navy">Apply to host</h2>
-            <p className="mt-2 text-sm text-gray-600">Logged-in doctors can also start a draft from the seminar dashboard. New drafts stay in review until an admin approves them.</p>
+            <p className="mt-2 text-sm text-gray-600">Not ready to pay yet? Apply and we will set your listing up with you. Logged-in doctors can also start a draft from the seminar dashboard. Drafts stay in review until we approve them.</p>
             {user ? <Link href="/doctor/seminars" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-neuro-navy px-4 text-sm font-bold text-white">Open your seminars</Link> : null}
           </div>
           <HostInterestForm />
@@ -71,9 +124,10 @@ export default async function HostPage({ searchParams }: { searchParams: Promise
 
         <section className="mt-8">
           <h2 className="text-xl font-black text-neuro-navy">FAQ</h2>
-          <p className="mt-3 text-sm text-gray-700">Who can host? NeuroChiro members and approved organizations such as MLS, Dynamic Essentials, and IN8.</p>
-          <p className="mt-2 text-sm text-gray-700">Do Pro members host free? No. Everyone pays to host.</p>
-          <p className="mt-2 text-sm text-gray-700">Member ticket payouts through Stripe Connect are off.</p>
+          <p className="mt-3 text-sm text-gray-700"><b>Who can host?</b> NeuroChiro members and approved organizations such as MLS, Dynamic Essentials, and IN8.</p>
+          <p className="mt-2 text-sm text-gray-700"><b>Do Pro members host free?</b> No. Pro members get 50% off Listed ({usd(SEMINAR_HOST_TIERS.listed.memberPriceUsd)}) and {usd(SEMINAR_HOST_TIERS.boost.priceUsd - SEMINAR_HOST_TIERS.boost.memberPriceUsd)} off Boost. Members also keep {SEMINAR_CONFIG.defaultMemberDiscountPct}% off registration when they attend.</p>
+          <p className="mt-2 text-sm text-gray-700"><b>Why is Full Launch capped?</b> Each one gets a Reel, an Instagram Live or interview, and a dedicated email. We only take 2 a month so each one gets real attention.</p>
+          <p className="mt-2 text-sm text-gray-700"><b>What does Host Partner cover?</b> Up to {SEMINAR_HOST_TIERS.host_partner.listings} Listed seminars and {SEMINAR_HOST_TIERS.host_partner.boosts} Boosts in 12 months, billed yearly.</p>
         </section>
       </div>
     </main>
