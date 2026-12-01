@@ -89,7 +89,7 @@ export const REFER_HREF = '/doctor/network'
 
 /** The three Network tabs, in order. Plain labels so a doctor knows what each one is for. */
 export const NETWORK_TABS = [
-  { href: '/doctor/network', label: 'Refer', detail: 'Send someone to a NeuroChiro doctor near where they live, travel, or move.' },
+  { href: '/doctor/network', label: 'Refer', detail: 'Text someone a NeuroChiro doctor near them in a few taps, or send a full referral when you have their details.' },
   { href: '/doctor/network/students', label: 'Students', detail: 'Chiropractic students looking for a mentor, a shadow day, or an associate job.' },
   { href: '/doctor/network/job-seekers', label: 'Job seekers', detail: 'People near your office who want to work as a CA, at the front desk, or start a student path.' },
 ] as const

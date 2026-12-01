@@ -277,6 +277,23 @@ export async function searchForCurrentDoctor(input: {
   });
 }
 
+/**
+ * Share a doctor search. Same search as referrals, but test doctors never show,
+ * even for test accounts, because the result goes to a real person.
+ */
+export async function searchShareableForCurrentDoctor(query: string): Promise<{ referrerSlug: string | null; referrerDoctorId: string; result: ReferralSearchResult } | null> {
+  const me = await currentDoctor();
+  if (!me) return null;
+  const result = await searchReferableDoctors({
+    query,
+    country: referralCountry(me.country || 'US'),
+    selfDoctorId: me.doctorId,
+    acceptingOnly: false,
+    allowTestDoctors: false,
+  });
+  return { referrerSlug: me.slug, referrerDoctorId: me.doctorId, result };
+}
+
 export async function loadDoctorCard(doctorId: string): Promise<ReferableDoctor | null> {
   const me = await currentDoctor();
   if (!me || !doctorId) return null;
