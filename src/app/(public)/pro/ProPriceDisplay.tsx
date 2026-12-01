@@ -79,7 +79,7 @@ export function HeroMathBlock({ monthly, yearAtMonthly }: { monthly: number; yea
 }
 
 /**
- * Inline price reference — "$1,188 USD" always. No conversion estimates.
+ * Inline price reference in USD (for example "$2,388 USD"). No conversion estimates.
  */
 export function PriceRef({ amount }: { amount: number }) {
   return <>${amount.toLocaleString()} USD</>;
