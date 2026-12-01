@@ -93,10 +93,10 @@ const ADDONS = [
 const NOT_INCLUDED = [
   "No doctor contact lists or emails shared",
   "No ad blasts to our doctors",
-  "All packages are non-exclusive",
+  "Packages are non-exclusive unless you add a category lane.",
 ];
 
-function CallButton({ primary }: { primary?: boolean }) {
+function CallButton({ primary, label = CTA }: { primary?: boolean; label?: string }) {
   return (
     <a
       href={CALL_URL}
@@ -106,7 +106,7 @@ function CallButton({ primary }: { primary?: boolean }) {
         primary ? "bg-neuro-orange-ink text-white" : "bg-neuro-navy text-white"
       }`}
     >
-      {CTA}
+      {label}
     </a>
   );
 }
@@ -164,7 +164,6 @@ export default function MarketplacePricingPage() {
             </article>
           ))}
         </div>
-        <p className="mt-4 text-sm text-gray-600">Category exclusivity is available by conversation.</p>
 
         <section id="add-ons" className="mt-12 rounded-3xl bg-white p-6">
           <h2 className="text-2xl font-black text-neuro-navy">Add-ons</h2>
@@ -178,6 +177,43 @@ export default function MarketplacePricingPage() {
                 <CallButton />
               </div>
             ))}
+          </div>
+        </section>
+
+
+        <section id="category-exclusivity" className="mt-12">
+          <h2 className="text-3xl font-black text-neuro-navy">Category exclusivity</h2>
+          <p className="mt-2 max-w-2xl text-gray-600">Own your lane. One partner per product category, for 12 months.</p>
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <article className="relative flex flex-col rounded-3xl border border-black/5 bg-white p-6">
+              <h3 className="text-2xl font-black text-neuro-navy">Exclusive Founding Partner</h3>
+              <p className="mt-3 text-4xl font-black text-neuro-orange-ink">
+                from $15,000
+                <span className="text-sm font-bold text-gray-500"> / year</span>
+              </p>
+              <p className="mt-1 text-sm font-bold text-neuro-navy">Paid annually up front.</p>
+              <p className="mt-5 text-xs font-black uppercase tracking-widest text-neuro-navy">What&apos;s included</p>
+              <ul className="mt-3 flex-1 space-y-2 text-sm text-gray-700">
+                <li className="flex gap-2"><span aria-hidden className="font-black text-neuro-orange-ink">+</span><span>Everything in Founding Partner</span></li>
+                <li className="flex gap-2"><span aria-hidden className="font-black text-neuro-orange-ink">+</span><span>Your product lane locked for 12 months</span></li>
+                <li className="flex gap-2"><span aria-hidden className="font-black text-neuro-orange-ink">+</span><span>Renewal can rise no more than 25%</span></li>
+              </ul>
+              <div className="mt-6">
+                <CallButton primary label="Talk to us about a lane" />
+              </div>
+            </article>
+            <div className="flex flex-col justify-center rounded-3xl border border-black/5 bg-white p-6">
+              <h3 className="text-xl font-black text-neuro-navy">Lanes that can be locked</h3>
+              <ul className="mt-3 space-y-2 text-sm text-gray-700">
+                <li className="flex gap-2"><span aria-hidden className="font-black text-neuro-orange-ink">+</span><span>Adjusting tables</span></li>
+                <li className="flex gap-2"><span aria-hidden className="font-black text-neuro-orange-ink">+</span><span>Nervous system scanning and assessment technology</span></li>
+                <li className="flex gap-2"><span aria-hidden className="font-black text-neuro-orange-ink">+</span><span>AI reception and front-desk software</span></li>
+              </ul>
+              <p className="mt-3 text-sm font-bold text-neuro-navy">Supplements: open for now.</p>
+              <h3 className="mt-6 text-xl font-black text-neuro-navy">Always open (never exclusive)</h3>
+              <p className="mt-2 text-sm text-gray-700">Coaching, education and seminars. Doctors value hearing from more than one voice.</p>
+              <p className="mt-6 text-sm text-gray-600">Lanes are specific products, not broad categories. Availability is confirmed on a call.</p>
+            </div>
           </div>
         </section>
 
