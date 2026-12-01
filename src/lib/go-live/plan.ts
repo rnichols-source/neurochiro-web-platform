@@ -32,7 +32,8 @@ const NON_MEMBERSHIP = new Set([
 
 /** Recurring list prices, Dec 1 USD prices, founding currencies, and multi-office totals. */
 const KNOWN_AMOUNTS: Record<string, number[]> = {
-  usd: [9900, 99000, 19900, 199000, 16800, 168000, 30600, 306000],
+  // Dec 1, 2026 multi-office totals: $199 + $99 per extra office (2 to 6 offices), $1,990 + $990 per extra office.
+  usd: [9900, 99000, 19900, 199000, 16800, 168000, 30600, 306000, 29800, 39700, 49600, 59500, 69400, 298000, 397000, 496000, 595000, 694000],
   cad: [13900, 139000],
   aud: [12900, 129000],
   gbp: [7900, 79000],

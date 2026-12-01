@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { FlowProgress } from '@/components/applications/FlowProgress'
+import { extraOfficeCopy } from '@/lib/pricing'
 import { applyStepPath } from '@/lib/applications/apply-nav'
 import {
   composeHeardAbout,
@@ -384,7 +385,7 @@ export function ApplyForm({
       {step === 3 ? (
         <>
           <fieldset>
-            <legend className="text-base font-bold">Membership in {currency}. Per office.</legend>
+            <legend className="text-base font-bold">Membership in {currency}. {currency === 'USD' && extraOfficeCopy() ? `Price for your first office. ${extraOfficeCopy()}` : 'Per office.'}</legend>
             {plans.length === 0 ? (
               <p className="mt-2 text-base text-neuro-navy">Membership prices for {currency} are not available yet.</p>
             ) : (

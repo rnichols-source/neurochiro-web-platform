@@ -38,13 +38,18 @@ export type UsdDoctorPlan = {
   annualSaves: string
   monthlyCents: number
   annualCents: number
+  /** Each office after the first. */
+  extraOfficeMonthly: number
+  extraOfficeAnnual: number
+  /** "Each additional office is $99/month or $990/year." */
+  extraOfficeLine: string
 }
 
 function dollars(amount: number): string {
   return `$${amount.toLocaleString('en-US')}`
 }
 
-function plan(monthly: number, annual: number): UsdDoctorPlan {
+function plan(monthly: number, annual: number, extraOfficeMonthly: number, extraOfficeAnnual: number): UsdDoctorPlan {
   const annualSavings = monthly * 12 - annual
   const yearAtMonthlyRate = monthly * 12
   const monthlyDollars = dollars(monthly)
@@ -69,13 +74,44 @@ function plan(monthly: number, annual: number): UsdDoctorPlan {
     annualSaves: `${annualDollars}/year, saves ${savingsDollars}`,
     monthlyCents: monthly * 100,
     annualCents: annual * 100,
+    extraOfficeMonthly,
+    extraOfficeAnnual,
+    extraOfficeLine: `Each additional office is ${dollars(extraOfficeMonthly)}/month or ${dollars(extraOfficeAnnual)}/year.`,
   }
 }
 
 export const USD_DOCTOR_PLANS: { legacy: UsdDoctorPlan; next: UsdDoctorPlan } = {
-  legacy: plan(99, 990),
-  next: plan(199, 1990),
+  legacy: plan(99, 990, 69, 690),
+  next: plan(199, 1990, 99, 990),
 }
+
+/**
+ * Multi-office total for a new member: first office at the plan price, each extra office at the add-on price.
+ * From Dec 1, 2026: $199 + $99 per extra office monthly, $1,990 + $990 per extra office annually.
+ * Existing multi-office members keep the price on their own subscription.
+ */
+export function multiOfficeTotal(
+  offices: number,
+  cycle: 'monthly' | 'annual',
+  now: number = Date.now(),
+): number {
+  const p = activeUsdDoctorPlan(now)
+  const count = Math.max(1, Math.floor(offices))
+  return cycle === 'monthly'
+    ? p.monthly + (count - 1) * p.extraOfficeMonthly
+    : p.annual + (count - 1) * p.extraOfficeAnnual
+}
+
+/** Extra-office sentence for new-member copy. Empty before Dec 1, 2026, when copy stays "per office". */
+export function extraOfficeCopy(now: number = Date.now()): string {
+  return isNewPricing(now) ? USD_DOCTOR_PLANS.next.extraOfficeLine : ''
+}
+
+/** Live Stripe add-on prices for each extra office (new members from Dec 1, 2026). Product prod_Vj8ImlyuAnAHdB. */
+export const EXTRA_OFFICE_PRICE_IDS = {
+  monthly: 'price_1Uhg20Q4WJOENoxrVWk2IFva',
+  annual: 'price_1Uhg22Q4WJOENoxrSpe8MZDZ',
+} as const
 
 export function activeUsdDoctorPlan(now: number = Date.now()): UsdDoctorPlan {
   return isNewPricing(now) ? USD_DOCTOR_PLANS.next : USD_DOCTOR_PLANS.legacy

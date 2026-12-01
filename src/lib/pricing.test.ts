@@ -120,3 +120,15 @@ test('new payment links and labels are used only after the cutoff', () => {
     annual: NEW_USD_ANNUAL_URL,
   })
 })
+
+test('multi-office: $199 + $99 per extra office from Dec 1, 2026', async () => {
+  const { multiOfficeTotal, extraOfficeCopy, NEW_PRICING_START } = await import('./pricing.ts')
+  const after = NEW_PRICING_START + 1000
+  assert.equal(multiOfficeTotal(1, 'monthly', after), 199)
+  assert.equal(multiOfficeTotal(2, 'monthly', after), 298)
+  assert.equal(multiOfficeTotal(4, 'monthly', after), 496)
+  assert.equal(multiOfficeTotal(2, 'annual', after), 2980)
+  assert.equal(multiOfficeTotal(4, 'annual', after), 4960)
+  assert.equal(extraOfficeCopy(after), 'Each additional office is $99/month or $990/year.')
+  assert.equal(extraOfficeCopy(NEW_PRICING_START - 1000), '')
+})

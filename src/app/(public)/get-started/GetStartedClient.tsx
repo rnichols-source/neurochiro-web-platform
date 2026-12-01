@@ -10,6 +10,7 @@ import { APPLICATION_COUNTRIES } from "@/lib/applications/countries";
 import { LISTING_PASSWORD_EMAIL } from "@/lib/applications/existing-listing";
 import { toApplicationE164 } from "@/lib/applications/phone";
 import { currencyForCountry, knownPlanLabel } from "@/lib/applications/prices";
+import { extraOfficeCopy } from "@/lib/pricing";
 import { continueAfterAccount } from "@/lib/applications/resume-path";
 import { defaultSignupCountry } from "@/lib/applications/signup-country";
 import { withReferralQuery } from "@/lib/member-referrals/logic";
@@ -237,7 +238,7 @@ function GetStartedInner({
         {doctorFlow ? (
           <>
             <p className="text-base text-neuro-navy/70 mb-4">
-              Prices in {currency}. {knownPlanLabel(currency, "monthly")} or {knownPlanLabel(currency, "annual")}, per office.
+              Prices in {currency}. {knownPlanLabel(currency, "monthly")} or {knownPlanLabel(currency, "annual")}{currency === "USD" && extraOfficeCopy() ? ` for your first office. ${extraOfficeCopy()}` : ", per office."}
             </p>
             <ul className="mb-6 space-y-2 text-base text-neuro-navy">
               <li>Patients searching for nervous system chiropractors near them find you.</li>
