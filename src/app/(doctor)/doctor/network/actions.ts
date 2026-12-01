@@ -78,6 +78,9 @@ export async function setOpenToStudents(open: boolean): Promise<{ ok: boolean }>
   return { ok: true }
 }
 
+/** Farthest a doctor can be and still be called near the person. */
+const SHARE_RADIUS_MILES = 100
+
 export type ShareHit = {
   id: string
   name: string
@@ -100,7 +103,11 @@ export async function findDoctorsToShare(query: string): Promise<{
   const found = await searchShareableForCurrentDoctor(area)
   if (!found) return { label: '', note: 'Sign in to search.', choices: [], doctors: [], referrerSlug: null }
   const { result, referrerSlug } = found
-  const top = result.doctors.filter((doctor) => !doctor.unavailableReason).slice(0, 12)
+  // "Near you" has to be true. Farther doctors are left out and the card offers the area search instead.
+  const top = result.doctors
+    .filter((doctor) => !doctor.unavailableReason)
+    .filter((doctor) => doctor.distanceMiles == null || doctor.distanceMiles <= SHARE_RADIUS_MILES)
+    .slice(0, 12)
   const ids = top.map((doctor) => doctor.id)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any

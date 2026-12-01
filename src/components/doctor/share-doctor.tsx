@@ -83,7 +83,6 @@ export function ShareDoctor() {
   const [searched, setSearched] = useState('')
   const [doctors, setDoctors] = useState<ShareHit[]>([])
   const [choices, setChoices] = useState<string[]>([])
-  const [note, setNote] = useState('')
   const [referrer, setReferrer] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
@@ -94,7 +93,6 @@ export function ShareDoctor() {
       const result = await findDoctorsToShare(place)
       setDoctors(result.doctors)
       setChoices(result.choices)
-      setNote(result.doctors.length ? '' : [result.label, result.note].filter(Boolean).join(' '))
       setReferrer(result.referrerSlug)
       setSearched(place)
     })
@@ -165,7 +163,7 @@ export function ShareDoctor() {
       {searched && !pending && doctors.length === 0 && choices.length === 0 ? (
         <div className="mt-3 rounded-[18px] bg-[#F7F4F9] px-3 py-3">
           <p className="dp-ui text-[15px] font-extrabold text-[#15202B]">No NeuroChiro doctor near {searched} yet</p>
-          <p className="mt-1 text-[13px] text-[#5b6773]">{note || 'Send them the search for that area instead. New doctors join every week.'}</p>
+          <p className="mt-1 text-[13px] text-[#5b6773]">None within 100 miles. Send them the neurochiro.co search for that area instead, so they see whoever is closest.</p>
           <ShareButtons message={(channel) => areaShareMessage(searched, channel, referrer)} onShared={logged(null)} copyLabel="Copy link" />
         </div>
       ) : null}
