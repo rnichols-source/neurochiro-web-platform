@@ -9,7 +9,7 @@ export function NetworkFrame({ active, children }: { active: string; children: R
       <DoctorBand
         place="network"
         title="Network"
-        subtitle="Refer to other doctors, meet students, and find people who want to work near you."
+        subtitle="Refer to other doctors, meet students, and find staff near you."
         footer={<SubTabs tabs={NETWORK_TABS.map(({ href, label }) => ({ href, label }))} active={active} />}
       />
       <p className="mt-4 text-[15px] leading-snug text-[#3d4a57]">{tab.detail}</p>
