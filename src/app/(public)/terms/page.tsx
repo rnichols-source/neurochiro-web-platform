@@ -8,12 +8,12 @@ export default function TermsPage() {
         <div className="max-w-3xl mx-auto space-y-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <h1 className="text-4xl font-heading font-black text-neuro-navy">Terms of Service</h1>
-            <p className="text-neuro-orange font-bold text-sm uppercase tracking-widest pb-2">Last Updated: April 8, 2026</p>
+            <p className="text-neuro-orange font-bold text-sm uppercase tracking-widest pb-2">Last Updated: December 1, 2026</p>
           </div>
 
           <div className="prose prose-slate max-w-none bg-white p-8 md:p-12 rounded-2xl shadow-sm border border-gray-100 space-y-8">
             <p className="text-lg text-gray-600">
-              By using the NeuroChiro platform, you agree to the following terms and conditions. Please read them carefully.
+              NeuroChiro is operated by Aligned Ventures, LLC, a South Carolina limited liability company doing business as NeuroChiro (&quot;NeuroChiro,&quot; &quot;we,&quot; or &quot;us&quot;). By using the NeuroChiro platform, you agree to the following terms and conditions. Please read them carefully.
             </p>
 
             <div>
@@ -65,8 +65,8 @@ export default function TermsPage() {
             <div>
               <h2 className="text-xl font-bold text-neuro-navy mb-3">6. Reporting Concerns</h2>
               <p className="text-gray-600">
-                If you have a concern about a doctor listed on NeuroChiro &mdash; including suspected fraud, credential issues, or patient safety concerns &mdash; please contact us immediately at{" "}
-                <a href="mailto:safety@neurochiro.com" className="text-neuro-orange font-bold hover:underline">safety@neurochiro.com</a>.
+                If you have a concern about a doctor listed on NeuroChiro, including suspected fraud, credential issues, or patient safety concerns, please contact us immediately at{" "}
+                <a href="mailto:support@neurochiro.co" className="text-neuro-orange font-bold hover:underline">support@neurochiro.co</a>.
                 We investigate all reports and will take action including profile suspension or removal where warranted.
               </p>
             </div>
@@ -116,8 +116,8 @@ export default function TermsPage() {
             <div>
               <h2 className="text-xl font-bold text-neuro-navy mb-3">13. Contact</h2>
               <p className="text-gray-600">
-                Questions about these terms? Contact us at{" "}
-                <a href="mailto:legal@neurochiro.com" className="text-neuro-orange font-bold hover:underline">legal@neurochiro.com</a>.
+                Questions about these terms? Contact Aligned Ventures, LLC d/b/a NeuroChiro at{" "}
+                <a href="mailto:support@neurochiro.co" className="text-neuro-orange font-bold hover:underline">support@neurochiro.co</a>.
               </p>
             </div>
           </div>

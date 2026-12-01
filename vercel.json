@@ -3,6 +3,10 @@
   "installCommand": "npm install --legacy-peer-deps",
   "crons": [
     {
+      "path": "/api/cron/patient-import",
+      "schedule": "0 15 * * *"
+    },
+    {
       "path": "/api/cron/process-automation",
       "schedule": "* * * * *"
     },

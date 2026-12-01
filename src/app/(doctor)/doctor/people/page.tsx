@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { DoctorBand } from '@/components/doctor/chrome'
 import { PeopleDesk } from '@/components/doctor/people-desk'
@@ -45,6 +46,10 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <DoctorBand place="people" title="People" subtitle={practice.staff ? 'Open a name, call or text them, then move the stage.' : 'Open a name, call them, then move the stage. Send a home plan in one tap.'} />
+      {!practice.staff ? (
+        // TODO(GB-51): show this to staff who hold the patient_import permission.
+        <Link href="/doctor/patient-import" className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-[#2C6BB4] bg-white px-4 text-[14px] font-bold text-[#1F4F8C]">Import your patients from a spreadsheet</Link>
+      ) : null}
       <PeopleDesk people={data.people} ready={data.ready} timeZone={timeZone} plans={plans} customSets={choices.customSets} remedies={remedies} followRows={follow.rows} nowIso={nowIso} canSendPlans={staffMaySendHomePlan(practice.staff)} openId={openId} plansOpen={plansOpen} />
     </div>
   )
