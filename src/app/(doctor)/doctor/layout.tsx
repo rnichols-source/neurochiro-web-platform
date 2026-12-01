@@ -15,7 +15,8 @@ import { SmsPromptBanner } from '@/components/doctor/SmsPromptBanner';
 import type { ApplicationGate } from '@/lib/applications/gate';
 import StaffScorecardFrame from './StaffScorecardFrame';
 import '@/styles/doctor-portal.css';
-import { practiceAccessForUser } from '@/lib/doctor/practice-access';
+import { teamAccessForUser } from '@/lib/team/access';
+import { teamHomePath, teamMayOpenPath } from '@/lib/team/permissions';
 
 export const dynamic = 'force-dynamic'
 export const preferredRegion = 'pdx1'
@@ -42,12 +43,16 @@ export default async function DoctorLayout({ children }: { children: React.React
 
   const staffOnly = !ctx.doctor && ctx.staffOffice;
   if (staffOnly) {
-    const practice = await practiceAccessForUser(ctx.userId);
+    // A team login. Every area is checked on the server here, on each page,
+    // in each server action, and in the database policies.
+    const team = await teamAccessForUser(ctx.userId);
+    if (!team) redirect('/login');
+    if (path && !teamMayOpenPath(path, team.permissions)) redirect(teamHomePath(team.permissions));
     return (
       <AuthProvider>
         <div className="portal doctor-portal min-h-dvh" style={{ fontFamily: 'var(--font-montserrat), Montserrat, sans-serif' }}>
           <PortalProvider value={ctx}>
-            <StaffScorecardFrame clinic={practice?.clinicName || null}>{children}</StaffScorecardFrame>
+            <StaffScorecardFrame clinic={team.clinicName} permissions={team.permissions}>{children}</StaffScorecardFrame>
           </PortalProvider>
         </div>
       </AuthProvider>

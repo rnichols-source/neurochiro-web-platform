@@ -31,8 +31,6 @@ export default function KpiSettings({
   onSaveWeekdays,
   onAddClosed,
   onRemoveClosed,
-  onInvite,
-  onRemoveMember,
 }: {
   definitions: KpiDefinition[]
   currency: string
@@ -43,8 +41,6 @@ export default function KpiSettings({
   onSaveWeekdays: (days: number[]) => Promise<{ ok: boolean; error?: string }>
   onAddClosed: (date: string, note: string) => Promise<{ ok: boolean; error?: string }>
   onRemoveClosed: (date: string) => Promise<{ ok: boolean; error?: string }>
-  onInvite: (email: string, role: 'associate' | 'front_desk', canViewPl: boolean) => Promise<{ ok: boolean; error?: string }>
-  onRemoveMember: (id: string) => Promise<{ ok: boolean; error?: string }>
   onToggle: (id: string, enabled: boolean) => Promise<{ ok: boolean; error?: string }>
   onMove: (id: string, direction: 'up' | 'down') => Promise<{ ok: boolean; error?: string }>
   onGoal: (id: string, goalValue: number | null, goalPeriod: GoalPeriod | null) => Promise<GoalResult>
@@ -63,8 +59,6 @@ export default function KpiSettings({
         onSaveWeekdays={onSaveWeekdays}
         onAddClosed={onAddClosed}
         onRemoveClosed={onRemoveClosed}
-        onInvite={onInvite}
-        onRemoveMember={onRemoveMember}
       />
       <p className="text-sm text-portal-ink-2">
         Turn measures on or off, change the order, and set a goal. Hiding one keeps every number you already saved. You can turn it back on.
