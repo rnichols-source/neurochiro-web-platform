@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { rateLimit, getIP } from '@/lib/rate-limit'
 import { createLead } from '@/lib/leads/create-lead'
+import { cleanUtm } from '@/lib/founder/format'
+import { requiredPhoneError } from '@/lib/leads/validate'
 
 export const maxDuration = 30
 
@@ -25,11 +27,10 @@ export async function POST(req: NextRequest) {
   }
 
   const { doctorId, name, phone, email, note, consent, consentText, source, joinList, _hp } = body
-  if (_hp) {
-    return NextResponse.json({ ok: true, doctorName: '', practiceName: '', withdrawUrl: '' })
-  }
   if (!consent) return NextResponse.json({ error: 'You must agree to be contacted.' }, { status: 400 })
   if (!consentText) return NextResponse.json({ error: 'Missing consent text.' }, { status: 400 })
+  const phoneError = requiredPhoneError(phone)
+  if (phoneError) return NextResponse.json({ error: phoneError }, { status: 400 })
 
   const validSource = VALID_SOURCES.includes(source) ? source : 'doctor_joined'
   const smsConsent = body.smsConsent === true
@@ -44,6 +45,11 @@ export async function POST(req: NextRequest) {
     ip,
     smsConsent,
     smsPhone: smsConsent && typeof body.smsPhone === 'string' ? body.smsPhone : null,
+    utmSource: cleanUtm(body.utm_source),
+    utmCampaign: cleanUtm(body.utm_campaign),
+    utmContent: cleanUtm(body.utm_content),
+    honeypot: typeof _hp === 'string' ? _hp : '',
+    startedAt: body.startedAt,
   })
 
   if (!result.ok) {
@@ -51,7 +57,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: result.error || 'Something went wrong. Please try again.' }, { status })
   }
 
-  if (joinList && result.ok && email && typeof email === 'string' && email.trim()) {
+  if (joinList && result.ok && !result.quarantined && email && typeof email === 'string' && email.trim()) {
     try {
       const supabase = createAdminClient() as any
       const normalizedEmail = email.trim().toLowerCase()

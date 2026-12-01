@@ -100,6 +100,9 @@ export interface Database {
           average_case_value: number | null
           referral_code: string | null
           referred_by: string | null
+          listing_format: string
+          co_owners: Json
+          co_owner_search: string | null
         }
         Insert: {
           id?: string
@@ -140,6 +143,9 @@ export interface Database {
           average_case_value?: number | null
           referral_code?: string | null
           referred_by?: string | null
+          listing_format?: string
+          co_owners?: Json
+          co_owner_search?: string | null
         }
         Update: {
           id?: string
@@ -180,6 +186,8 @@ export interface Database {
           average_case_value?: number | null
           referral_code?: string | null
           referred_by?: string | null
+          listing_format?: string
+          co_owners?: Json
         }
         Relationships: []
       }
@@ -809,18 +817,27 @@ export interface Database {
           id: string
           doctor_id: string
           event_type: string
+          source: string | null
+          metadata: Json | null
+          visitor_key: string | null
           created_at: string
         }
         Insert: {
           id?: string
           doctor_id: string
           event_type: string
+          source?: string | null
+          metadata?: Json | null
+          visitor_key?: string | null
           created_at?: string
         }
         Update: {
           id?: string
           doctor_id?: string
           event_type?: string
+          source?: string | null
+          metadata?: Json | null
+          visitor_key?: string | null
           created_at?: string
         }
         Relationships: []
@@ -1018,14 +1035,23 @@ export interface Database {
         Row: {
           id: string
           created_at: string
+          status: string | null
+          event_type: string | null
+          updated_at: string | null
         }
         Insert: {
           id: string
           created_at?: string
+          status?: string | null
+          event_type?: string | null
+          updated_at?: string | null
         }
         Update: {
           id?: string
           created_at?: string
+          status?: string | null
+          event_type?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }

@@ -1,18 +1,27 @@
+import { Suspense } from 'react';
 import PageHeader from '@/components/portal/PageHeader';
 import StatusPill from '@/components/portal/StatusPill';
-import { getBillingData } from './actions';
+import { getBillingData, invalidateCurrentDoctorStripe } from './actions';
 import { ActivateProButtons, ManageBillingButton } from './BillingButtons';
 import { getPortalContext } from '@/lib/portal/context';
-import { PRO_PRICE_LABEL } from '@/lib/portal/membership';
+import { PRO_PRICE_LABEL, type Membership } from '@/lib/portal/membership';
 import { activeUsdDoctorPlan } from '@/lib/pricing';
 import { billingView } from '@/lib/portal/billing-view';
 import { redirect } from 'next/navigation';
 import { portalTimer } from '@/lib/portal/timing';
 
-export default async function BillingPage() {
-  const ctx = await getPortalContext();
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {
+  const [ctx, params] = await Promise.all([getPortalContext(), searchParams]);
   if (!ctx) redirect('/login');
-  const membership = ctx.membership;
+  if (params.billing === 'refresh') await invalidateCurrentDoctorStripe();
+  return (
+    <Suspense fallback={<BillingSkeleton />}>
+      <BillingLoaded membership={ctx.membership} />
+    </Suspense>
+  );
+}
+
+async function BillingLoaded({ membership }: { membership: Membership }) {
   const done = portalTimer('billing');
   const billing = await getBillingData();
   done();
@@ -20,12 +29,14 @@ export default async function BillingPage() {
   const renews = billing && 'subscription' in billing ? billing.subscription?.nextBilling : null;
   const description =
     view === 'included' || view === 'included_with_stripe'
-      ? 'Your plan: Founding member. Pro is included.'
+      ? membership.isFounder
+        ? 'Your plan: Founding member. Pro is included.'
+        : 'Your plan: Pro is on this account. There is no card on file yet.'
       : view === 'stripe'
         ? `Your plan: Pro ${membership.priceLabel || PRO_PRICE_LABEL}. ${membership.status === 'canceled' ? 'Ends' : 'Renews'} ${renews || 'on your Stripe date'}.`
         : view === 'error'
           ? "We couldn't load your billing details right now."
-          : 'Your plan: Free. Activate Pro when you want patients to reach you.';
+          : 'Your plan: Free. Activate Pro when you want community members to reach you.';
   const showStripe = view === 'stripe' || view === 'included_with_stripe';
   const newMember = activeUsdDoctorPlan();
 
@@ -42,10 +53,13 @@ export default async function BillingPage() {
       ) : null}
       {view === 'included' ? (
         <section className="bg-white border border-portal-border rounded-xl p-6">
-          <h2 className="text-lg font-bold text-portal-ink">Founding member: Pro is included. There&apos;s nothing to pay and no card on file.</h2>
+          <h2 className="text-lg font-bold text-portal-ink">{membership.isFounder ? 'Founding member: Pro is included. There is nothing to pay and no card on file.' : 'Pro is on this account. There is no card on file yet.'}</h2>
           <p className="mt-2 text-sm text-portal-ink-2">
-            Questions about your plan? <a className="font-bold text-portal-accent" href="mailto:support@neurochirodirectory.com">Email support@neurochirodirectory.com</a>.
+            {membership.isFounder
+              ? 'Card updates and receipts appear here after a Stripe customer is on the account.'
+              : 'Update card and receipts appear here after Stripe has a customer for this login. Activate Pro below if you still need to pay.'}
           </p>
+          {membership.isFounder ? null : <div className="mt-4"><ActivateProButtons /></div>}
         </section>
       ) : null}
       {showStripe && billing && !('error' in billing) && !billing.noCustomer ? (
@@ -85,6 +99,15 @@ export default async function BillingPage() {
           </ul>
         </section>
       ) : null}
+    </div>
+  );
+}
+
+function BillingSkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden="true">
+      <div className="h-8 w-40 animate-pulse rounded-lg bg-portal-surface" />
+      <div className="h-36 animate-pulse rounded-xl border border-portal-border bg-white" />
     </div>
   );
 }

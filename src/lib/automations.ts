@@ -6,6 +6,8 @@ import { createAdminClient } from '@/lib/supabase-admin';
 import { messageThreadUrl, settingsUrl, shouldSendUnreadEmail, unreadEmailHtml } from '@/lib/messaging/email';
 import { getNotificationPrefs } from '@/lib/messaging/prefs';
 import { recordThreadNotification } from '@/lib/messaging/thread-notification';
+import { communityWelcome } from '@/lib/community/logic';
+import { shouldQueueSignupWelcome, signupWelcomeKind } from '@/lib/signup-welcome';
 
 /**
  * LAZY RESEND LOADER
@@ -233,6 +235,54 @@ const insertNotification = async (userId: string, title: string, body: string, t
   }
 };
 
+type WelcomeQueuePayload = {
+  role?: unknown
+  userId?: unknown
+  user_id?: unknown
+  email?: unknown
+}
+
+function welcomeText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+/**
+ * Profile role, or the auth metadata role when the queue row was written
+ * before the profile upsert. Doctor accounts must not receive the community welcome.
+ */
+async function lookupWelcomeAccountRole(payload: WelcomeQueuePayload): Promise<string | null> {
+  try {
+    const supabaseAdmin = getSupabaseAdmin();
+    if (!supabaseAdmin) return null;
+    const userId = welcomeText(payload.userId || payload.user_id);
+    if (userId) {
+      const { data } = await supabaseAdmin.from('profiles').select('role').eq('id', userId).maybeSingle();
+      const profileRole = typeof data?.role === 'string' ? data.role : null;
+      if (signupWelcomeKind({ accountRole: profileRole }) === 'skip') return profileRole;
+      const { data: userData } = await supabaseAdmin.auth.admin.getUserById(userId);
+      const appRole = userData?.user?.app_metadata?.role;
+      const metaRole = userData?.user?.user_metadata?.role;
+      if (typeof appRole === 'string' && signupWelcomeKind({ accountRole: appRole }) === 'skip') return appRole;
+      if (typeof metaRole === 'string' && signupWelcomeKind({ accountRole: metaRole }) === 'skip') return metaRole;
+      return profileRole;
+    }
+    const email = welcomeText(payload.email);
+    if (!email) return null;
+    const { data } = await supabaseAdmin.from('profiles').select('role').ilike('email', email).limit(5);
+    const roles: string[] = (data || [])
+      .map((row: { role?: string }) => row.role)
+      .filter((role: unknown): role is string => typeof role === 'string');
+    return roles.find((role) => signupWelcomeKind({ accountRole: role }) === 'skip') || roles[0] || null;
+  } catch {
+    return null;
+  }
+}
+
+async function signupWelcomeBlocked(payload: WelcomeQueuePayload): Promise<boolean> {
+  const accountRole = await lookupWelcomeAccountRole(payload);
+  return signupWelcomeKind({ queuedRole: welcomeText(payload.role), accountRole }) === 'skip';
+}
+
 export const executeAutomation = async (queueId: string, eventType: string, payload: Record<string, any>) => {
   try {
     const supabaseAdmin = getSupabaseAdmin();
@@ -304,22 +354,33 @@ export const executeAutomation = async (queueId: string, eventType: string, payl
         break;
 
       case 'welcome_email':
+        // Doctors wait for the approval welcome. A membership-checkout user is
+        // queued with role patient when the trigger cannot see app_metadata.
+        if (await signupWelcomeBlocked(payload)) break;
+
         // 🛡️ PHASE 2: In-App Notification
         if (payload.userId) {
+          const community = payload.role === 'patient';
           await insertNotification(
             payload.userId, 
-            'Welcome to NeuroChiro! 🧠', 
-            'Your account is active. Complete your profile to get the most out of the platform.',
+            community ? 'Your NeuroChiro is ready' : 'Welcome to NeuroChiro! 🧠', 
+            community
+              ? 'Community membership is free. You decide what is shared.'
+              : 'Your account is active. Complete your profile to get the most out of the platform.',
             'system',
-            '/settings'
+            community ? '/portal' : '/settings'
           );
         }
 
         // Notify Admins via Discord
-        await sendDiscordNotification(`🆕 New ${payload.role} joined the network: **${payload.name || payload.full_name || 'Anonymous'}** (${payload.email})`);
+        {
+          const joinedAs = payload.role === 'patient' ? 'community member' : payload.role;
+          await sendDiscordNotification(`🆕 New ${joinedAs} joined the network: **${payload.name || payload.full_name || 'Anonymous'}** (${payload.email})`);
+        }
 
         if (emailEnabled && payload.email) {
           if (payload.role === 'doctor') {
+            // Doctor accounts return above, before this branch. Their welcome is the approval email.
             await sendPremiumEmail({ 
               to: payload.email, 
               subject: 'Welcome to the NeuroChiro Network 🌍', 
@@ -379,27 +440,16 @@ export const executeAutomation = async (queueId: string, eventType: string, payl
             await enqueue('vendor_profile_reminder', payload, 24 * 60); // 24 hours later
             await enqueue('vendor_optimization_tips', payload, 3 * 24 * 60); // 3 days later
           } else if (payload.role === 'patient') {
-            // Patient only — NOT the default fallback for unknown roles
+            // Community member only — stored role stays `patient`. Not the fallback for unknown roles.
+            const welcome = communityWelcome(payload.name || payload.full_name);
             await sendPremiumEmail({
               to: payload.email,
-              subject: 'Your Journey to True Healing Starts Here 🌱',
-              title: 'Account Activated',
-              body: `<h1>Welcome to NeuroChiro, ${payload.name || payload.full_name || 'there'}.</h1>
-                    <p>Understanding your nervous system is the first step to true healing. You now have access to a global network of elite, nervous-system-first chiropractors.</p>
-                    <p>Inside your patient portal, you can:</p>
-                    <ul>
-                      <li>Search the global network for verified specialists near you.</li>
-                      <li>Access educational resources about nervous system regulation.</li>
-                      <li>Track your health journey and clinical progress.</li>
-                    </ul>
-                    <p>Your next step is to find a practitioner who can help you reach your goals.</p>`,
-              ctaText: 'Find a Doctor Now',
-              ctaUrl: 'https://neurochiro.co/directory'
+              subject: welcome.subject,
+              title: welcome.title,
+              body: welcome.html,
+              ctaText: welcome.ctaText,
+              ctaUrl: welcome.ctaUrl,
             });
-
-            // Enqueue Patient Onboarding Sequence
-            await enqueue('patient_education_1', { ...payload, role: 'patient' }, 24 * 60);
-            await enqueue('patient_directory_reminder', { ...payload, role: 'patient' }, 3 * 24 * 60);
           } else {
             // Unknown role — send a generic welcome, no follow-up sequence
             await sendPremiumEmail({
@@ -537,49 +587,24 @@ export const executeAutomation = async (queueId: string, eventType: string, payl
         break;
 
       case 'patient_education_1':
-        // Only send to actual patients — not doctors or students
-        if (emailEnabled && payload.email && payload.role === 'patient') {
-          await sendPremiumEmail({
-            to: payload.email,
-            subject: 'Why the Nervous System Matters 🧠',
-            title: 'NeuroChiro Education',
-            body: `<h1>Hi ${payload.name || payload.full_name || 'there'}, let's talk about the master controller.</h1>
-                   <p>Most people think chiropractic is just for back pain. But your spine protects your nervous system—the system that controls every cell, organ, and function in your body.</p>
-                   <p>We've put together a quick guide to help you understand how nervous-system-focused care can unlock true health.</p>`,
-            ctaText: 'Read the Guide',
-            ctaUrl: 'https://neurochiro.co/learn'
-          });
-        }
-        break;
-
       case 'patient_directory_reminder':
-        // Only send to actual patients — not doctors or students
-        if (emailEnabled && payload.email && payload.role === 'patient') {
-          await sendPremiumEmail({
-            to: payload.email,
-            subject: 'Find your clinical partner today 📍',
-            title: 'Directory Match',
-            body: `<h1>${payload.name || payload.full_name || 'Hi'}, are you ready to take the next step?</h1>
-                   <p>Our global network is filled with rigorously vetted, nervous-system-first practitioners.</p>
-                   <p>You can search by city, condition, or clinical specialty. Don't wait to start your healing journey.</p>`,
-            ctaText: 'Find a Doctor',
-            ctaUrl: 'https://neurochiro.co/directory'
-          });
-        }
+        // Retired. Close anything still queued without sending.
         break;
 
       case 'doctor_profile_reminder':
         if (supabaseAdmin && emailEnabled && payload.email && payload.userId) {
            // Check if they already paid/completed
            const { data: profile } = await supabaseAdmin.from('profiles').select('tier').eq('id', payload.userId).single();
-           if (!profile || profile.tier !== 'pro' && profile.tier !== 'student_paid') {
+           const { data: doctor } = await supabaseAdmin.from('doctors').select('is_approved, verification_status, paid_at').eq('user_id', payload.userId).maybeSingle();
+           const alreadyLive = doctor?.is_approved === true || doctor?.verification_status === 'verified' || Boolean(doctor?.paid_at);
+           if (!alreadyLive && (!profile || profile.tier !== 'pro' && profile.tier !== 'student_paid')) {
               await sendPremiumEmail({
                 to: payload.email,
                 subject: 'Did you forget something? 🌍',
                 title: 'Incomplete Registration',
                 body: `<h1>Dr. ${payload.name || payload.full_name || ''}, your clinic is missing from the map.</h1>
                        <p>You started setting up your NeuroChiro profile, but haven't finalized your membership yet.</p>
-                       <p>Patients and students are actively searching your area. Complete your setup now to secure your spot.</p>`,
+                       <p>Community members and students are actively searching your area. Complete your setup now to secure your spot.</p>`,
                 ctaText: 'Complete Your Profile',
                 ctaUrl: 'https://neurochiro.co/doctor/profile'
               });
@@ -599,7 +624,7 @@ export const executeAutomation = async (queueId: string, eventType: string, payl
                 body: `<h1>Dr. ${payload.name || payload.full_name || ''}, level up your practice.</h1>
                        <p>Your profile gets you on the map, but Pro (${activeUsdDoctorPlan().perMonth}) unlocks your full contact info, patient messaging, analytics, and the complete practice toolkit.</p>
                        <p>One new patient pays for a full year. Upgrade today.</p>`,
-                ctaText: `Upgrade to Pro — ${activeUsdDoctorPlan().perMonth}`,
+                ctaText: `Upgrade to Pro, ${activeUsdDoctorPlan().perMonth}`,
                 ctaUrl: 'https://neurochiro.co/doctor/billing'
               });
            }
@@ -1124,6 +1149,7 @@ export const executeAutomation = async (queueId: string, eventType: string, payl
 
 export const Automations = {
   onSignup: async (userId: string, email: string, name: string, role: string, phone?: string) => {
+    if (!shouldQueueSignupWelcome(role)) return;
     await enqueue('welcome_email', { userId, email, name, role, phone });
   },
   onMembershipUpgrade: async (userId: string, email: string, tierName: string) => {

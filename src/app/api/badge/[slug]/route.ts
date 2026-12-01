@@ -8,14 +8,14 @@ export async function GET(
   const { slug } = await params;
 
   // Verify the doctor exists and has Pro tier
-  const supabase = createAdminClient();
+  const supabase = createAdminClient() as any;
   const { data: doctor } = await supabase
     .from('doctors')
-    .select('first_name, last_name, membership_tier, verification_status')
+    .select('first_name, last_name, membership_tier, verification_status, is_test')
     .eq('slug', slug)
-    .single();
+    .maybeSingle();
 
-  if (!doctor || doctor.verification_status !== 'verified') {
+  if (!doctor || (doctor as { is_test?: boolean }).is_test === true) {
     return new NextResponse('Doctor not found', { status: 404 });
   }
 

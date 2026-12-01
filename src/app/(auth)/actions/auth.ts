@@ -8,6 +8,7 @@ import { isFounderEmail } from '@/lib/founder'
 import { assertSelfServeRole } from '@/lib/auth/roles'
 import { canAutoCorrectToDoctor } from '@/lib/security/role-transition'
 import { isApplicationFlowEnabled } from '@/lib/applications/flag'
+import { ACCOUNT_CONTINUE_PATH } from '@/lib/applications/resume-path'
 import { ensureDraftApplication } from '@/lib/applications/store'
 import { safeReturnPath } from '@/lib/auth/safe-return-path'
 import { activeUsdDoctorPlan } from '@/lib/pricing'
@@ -62,6 +63,9 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
     return loginErrorRedirect('auth_failed', next)
   }
 
+  const { claimPendingCareInvites } = await import('@/lib/community/data')
+  await claimPendingCareInvites(data.user.id, data.user.email || email).catch(() => undefined)
+
   const { data: profile } = await supabase
     .from('profiles')
     .select('role, full_name, tier, stripe_customer_id')
@@ -71,7 +75,10 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
   const storedRole = ((profile as { role?: string | null } | null)?.role ?? '') as string
   let role = storedRole || 'doctor'
 
-  // Patient or a blank role becomes doctor only when this user already has a doctors row.
+  // A community member stays a community member. The stored role is `patient`.
+  // An email that looks like a clinic is not a reason to become a doctor.
+  // A blank role, or a patient row that already owns a doctors record, is the
+  // existing correction for a claimed doctor profile.
   if (storedRole === 'patient' || storedRole === '') {
     const { createAdminClient } = await import('@/lib/supabase-admin')
     const admin = createAdminClient()
@@ -96,8 +103,19 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
     cookieStore.delete('nc_demo_role');
   }
 
-  // Same-site return path only. An unfinished application comes back to /doctor/apply.
+  // Same-site return path only. An unfinished application comes back to its current step.
   if (next) return redirect(next);
+
+  if (isApplicationFlowEnabled() && (role === 'doctor' || role.startsWith('doctor'))) {
+    const { createAdminClient } = await import('@/lib/supabase-admin')
+    const { loadApplicationGate } = await import('@/lib/applications/gate')
+    const admin = createAdminClient()
+    const { data: doctor } = await admin.from('doctors').select('id').eq('user_id', data.user.id).maybeSingle()
+    if (doctor?.id) {
+      const gate = await loadApplicationGate(doctor.id)
+      if (gate === 'finish') return redirect('/doctor/apply')
+    }
+  }
 
   // Check if first-time user (name not set)
   if (!(profile as any)?.full_name && ['doctor', 'student'].includes(role)) {
@@ -112,7 +130,7 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
     'regional_admin': '/admin/dashboard',
     'doctor': '/doctor/dashboard',
     'student': '/student/dashboard',
-    'patient': '/portal/dashboard',
+    'patient': '/portal',
   }
 
   // Route to the correct dashboard based on role
@@ -124,7 +142,10 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
   } else if (role.startsWith('student')) {
     destination = '/student/dashboard';
   } else {
-    destination = '/';
+    const { createAdminClient } = await import('@/lib/supabase-admin')
+    const admin = createAdminClient() as any
+    const staff = await admin.from('kpi_office_members').select('id').eq('member_user_id', data.user.id).eq('status', 'active').limit(1)
+    destination = !staff.error && staff.data?.length ? '/doctor/people' : '/'
   }
 
   return redirect(destination)
@@ -203,6 +224,8 @@ export async function createAccountAction(formData: FormData, role: string, _tie
 
   if (data?.user) {
     Automations.onSignup(data.user.id, email, name, role, phone);
+    const { claimPendingCareInvites } = await import('@/lib/community/data')
+    await claimPendingCareInvites(data.user.id, email).catch(() => undefined)
 
     // Create doctors row with is_approved = false (approval gate)
     if (role === 'doctor') {
@@ -251,7 +274,7 @@ export async function createAccountAction(formData: FormData, role: string, _tie
     try {
       const discordUrl = process.env.DISCORD_WEBHOOK_URL;
       if (discordUrl) {
-        const roleLabel = role === 'doctor' ? 'DOCTOR' : role === 'student' ? 'STUDENT' : 'PATIENT';
+        const roleLabel = role === 'doctor' ? 'DOCTOR' : role === 'student' ? 'STUDENT' : 'COMMUNITY MEMBER';
         const approachLabels: Record<string, string> = {
           nervous_system: '🧠 Nervous System Focused',
           structural: '🦴 Structural / Manual',
@@ -261,11 +284,20 @@ export async function createAccountAction(formData: FormData, role: string, _tie
           other: '❓ Other',
         };
         const approachLine = chiropracticApproach ? `\n**Approach:** ${approachLabels[chiropracticApproach] || chiropracticApproach}` : '';
+        const who = cleanDoctorName(name).firstName || (role === 'patient' ? 'New community member' : 'New doctor');
+        const headline = role === 'patient'
+          ? `🆕 **NEW COMMUNITY MEMBER**`
+          : `🆕 **NEW ${roleLabel} SIGNUP${flow ? ' — APPLICATION' : ' — PENDING APPROVAL'}**`;
+        const footer = role === 'patient'
+          ? 'Free community membership. No approval step.'
+          : flow
+            ? 'Review at: https://neurochiro.co/admin/applications'
+            : '⏳ Approve at: https://neurochiro.co/admin/moderation';
         await fetch(discordUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            content: `🆕 **NEW ${roleLabel} SIGNUP${flow ? ' — APPLICATION' : ' — PENDING APPROVAL'}**\n\n**Name:** ${cleanDoctorName(name).firstName || 'New doctor'}${approachLine}\n\n${flow ? 'Review at: https://neurochiro.co/admin/applications' : '⏳ Approve at: https://neurochiro.co/admin/moderation'}`,
+            content: `${headline}\n\n**Name:** ${who}${approachLine}\n\n${footer}`,
           }),
         }).catch(() => {});
       }
@@ -275,7 +307,7 @@ export async function createAccountAction(formData: FormData, role: string, _tie
       success: true,
       user: data.user,
       sessionActive: !!data.session,
-      nextPath: flow ? '/doctor/apply' : null,
+      nextPath: flow ? ACCOUNT_CONTINUE_PATH : null,
     };
   }
 

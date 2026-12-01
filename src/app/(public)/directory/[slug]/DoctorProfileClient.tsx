@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import PublicBadges from "./public-badges";
 import {
   MapPin, ShieldCheck, CheckCircle2, Mail, ExternalLink, MessageSquare,
@@ -16,20 +16,12 @@ import { isProfileGated } from "@/lib/profile-gating";
 import ContactGateCTA from "@/components/directory/ContactGateCTA";
 import Image from "next/image";
 import { getEpisodeByDoctorSlug } from "../../spotlight/spotlight-data";
+import { doctorCheckoutPrice } from "@/lib/portal/checkout-price";
 import { displayAddress, nameInitials, uniqueLabels } from "@/lib/profile-display";
-import { containsHealthWords } from "@/lib/leads/validate";
+import { credentialedName, doctorFormalName, isPracticeListing, listingCardCopy, listingDisplayName, listingPhotos, parseCoOwners, sameListingPerson, type CoOwner } from "@/lib/listing-display";
+import { containsHealthWords, isPlausibleEmail, requiredPhoneError } from "@/lib/leads/validate";
 import { PatientSmsConsentLabel } from "@/components/sms/SmsConsentLabel";
-
-function parseContact(value: string): { email: string; phone: string; valid: boolean } {
-  const trimmed = value.trim();
-  if (!trimmed) return { email: "", phone: "", valid: false };
-  if (trimmed.includes("@")) {
-    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
-    return { email: valid ? trimmed : "", phone: "", valid };
-  }
-  const digits = trimmed.replace(/\D/g, "");
-  return { email: "", phone: trimmed, valid: digits.length >= 7 };
-}
+import { trackCommunityRequest, trackDoctorClick, trackProfileView } from "@/lib/analytics/browser";
 
 function formatUrl(url: string | null | undefined): string | null {
   if (!url || !url.trim()) return null;
@@ -52,7 +44,29 @@ function Section({ bg = "white", children, id, style: extra }: { bg?: "white" | 
   );
 }
 
-export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs = [], cityDoctorCount = 0, nearbyDoctors = [], citySearchVolume = 0, stories = [], badgeIds = [], upgradePriceLabel }: { doctor: any; slug: string; seminars?: any[]; jobs?: any[]; cityDoctorCount?: number; nearbyDoctors?: any[]; citySearchVolume?: number; stories?: { id: string; patient_first_name?: string | null; condition_before?: string | null; outcome_after?: string | null; story_text?: string | null }[]; badgeIds?: string[]; upgradePriceLabel: string }) {
+function CoOwnerRow({ owners }: { owners: CoOwner[] }) {
+  if (owners.length === 0) return null;
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: owners.length > 1 ? "repeat(auto-fit, minmax(180px, 1fr))" : "220px", gap: 28, width: "100%", maxWidth: 760, margin: "8px auto 28px", justifyContent: "center" }}>
+      {owners.map((owner) => (
+        <div key={owner.name} style={{ textAlign: "center" }}>
+          <div style={{ width: 132, height: 132, borderRadius: "50%", border: "4px solid rgba(214,104,41,0.45)", overflow: "hidden", background: "#1E2D3B", margin: "0 auto 12px", boxShadow: "0 18px 40px rgba(0,0,0,0.35)" }}>
+            {owner.photo_url ? (
+              <img src={owner.photo_url} alt={credentialedName(owner)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            ) : (
+              <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#D66829", fontWeight: 900, fontSize: 32 }}>{nameInitials(owner.name) || "N"}</div>
+            )}
+          </div>
+          <p style={{ margin: 0, color: "white", fontWeight: 800, fontSize: 18, fontFamily: "Lato, sans-serif" }}>{owner.name}</p>
+          {owner.credentials ? <p style={{ margin: "4px 0 0", color: "#D66829", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>{owner.credentials}</p> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs = [], cityDoctorCount = 0, nearbyDoctors = [], citySearchVolume = 0, stories = [], badgeIds = [] }: { doctor: any; slug: string; seminars?: any[]; jobs?: any[]; cityDoctorCount?: number; nearbyDoctors?: any[]; citySearchVolume?: number; stories?: { id: string; patient_first_name?: string | null; condition_before?: string | null; outcome_after?: string | null; story_text?: string | null }[]; badgeIds?: string[] }) {
+  const checkoutPrice = doctorCheckoutPrice();
   const { toggleSave, isSaved } = useUserPreferences();
   const [copied, setCopied] = useState(false);
   const [session, setSession] = useState<any>(null);
@@ -63,7 +77,9 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
   const [submittingStory, setSubmittingStory] = useState(false);
   const [appointmentSubmitted, setAppointmentSubmitted] = useState(false);
   const [submittingAppointment, setSubmittingAppointment] = useState(false);
-  const [appointmentForm, setAppointmentForm] = useState({ name: '', contact: '', bestTime: '', message: '', smsConsent: false, smsPhone: '' });
+  const [appointmentForm, setAppointmentForm] = useState({ name: '', phone: '', email: '', bestTime: '', message: '', smsConsent: false, _hp: '' });
+  const appointmentStartedAt = useRef(Date.now());
+  const [appointmentErrors, setAppointmentErrors] = useState<{ name?: string; phone?: string; email?: string }>({});
   const [showReportForm, setShowReportForm] = useState(false);
   const [reportSubmitted, setReportSubmitted] = useState(false);
   const supabase = createClient();
@@ -72,8 +88,10 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
   const gated = isProfileGated(doctor);
   const saved = isSaved('doctors', doctor.id?.toString());
   const isPracticeProfile = (doctor as any).profile_style === 'practice';
-  const doctorName = `Dr. ${doctor.first_name || ''} ${doctor.last_name || ''}`.trim();
-  const name = isPracticeProfile ? (doctor.clinic_name || doctorName) : doctorName;
+  const practiceFacing = isPracticeListing(doctor);
+  const coOwners = parseCoOwners((doctor as { co_owners?: unknown }).co_owners);
+  const doctorName = doctorFormalName(doctor);
+  const name = practiceFacing ? listingDisplayName(doctor) : (isPracticeProfile ? (doctor.clinic_name || doctorName) : doctorName);
   const spotlightEpisode = getEpisodeByDoctorSlug(slug);
   const location = [doctor.city, doctor.state].filter(Boolean).join(", ");
   // Filter specialties: split concatenated entries, drop free-text sentences
@@ -117,6 +135,9 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
   const yearsInPractice = d.years_in_practice as number | null;
   const insuranceNetworks = d.insurance_networks as string[] | null;
   const teamMembersList = d.team_members as { name: string; role: string; photo_url?: string }[] | null;
+  const visibleTeam = (teamMembersList || []).filter((member) => (
+    practiceFacing ? !coOwners.some((owner) => sameListingPerson(owner.name, member.name)) : true
+  ));
   // Certifications: dedupe and filter out marketing claims, awards, and sentences
   const certificationsList = d.certifications
     ? [...new Set(d.certifications as string[])].filter((c: string) =>
@@ -130,8 +151,6 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
     : doctor.city
       ? encodeURIComponent([doctor.city, doctor.state].filter(Boolean).join(", "))
       : null;
-  const parsedContact = parseContact(appointmentForm.contact);
-  const canSendRequest = Boolean(appointmentForm.name.trim()) && parsedContact.valid;
   const hasCostData = d.first_visit_price || d.payment_model || d.insurance_networks?.length > 0 || d.files_insurance || d.payment_plans || d.free_consultation;
   const hasAvailData = hours || d.accepts_walkins || d.offers_telehealth || d.has_evening_hours || d.has_weekend_hours;
 
@@ -149,9 +168,14 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
   const firstSentence = pullEnd > 0 ? pullQuote.trim() : "";
   const restOfBio = firstSentence ? doctor.bio?.slice(doctor.bio.indexOf(firstSentence) + firstSentence.length).trim() || "" : doctor.bio || "";
 
-  const trackEvent = (eventType: string) => {
-    fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ doctorId: doctor.id, eventType }) }).catch(() => {});
+  const trackEvent = (eventType: 'phone_tap' | 'booking_click' | 'website_click' | 'contact_click') => {
+    trackDoctorClick(eventType, { doctorId: doctor.id, slug });
   };
+
+  useEffect(() => {
+    if (!doctor?.id) return;
+    trackProfileView(doctor.id);
+  }, [doctor?.id]);
 
   // Conversion tracking for the conversion_events table
   const trackConversion = (eventType: string) => {
@@ -190,7 +214,16 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
   };
 
   const sendAppointmentRequest = async () => {
-    if (!canSendRequest || submittingAppointment) return;
+    if (submittingAppointment) return;
+    const emailTrimmed = appointmentForm.email.trim();
+    const nextErrors: { name?: string; phone?: string; email?: string } = {};
+    if (!appointmentForm.name.trim()) nextErrors.name = "Please enter your name.";
+    const phoneMessage = requiredPhoneError(appointmentForm.phone);
+    if (phoneMessage) nextErrors.phone = phoneMessage;
+    if (emailTrimmed && !isPlausibleEmail(emailTrimmed)) nextErrors.email = "Please enter a valid email address.";
+    setAppointmentErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     setSubmittingAppointment(true);
     try {
       const res = await fetch('/api/appointment', {
@@ -198,21 +231,22 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           patientName: appointmentForm.name.trim(),
-          patientEmail: parsedContact.email,
-          patientPhone: parsedContact.phone,
+          patientEmail: emailTrimmed,
+          patientPhone: appointmentForm.phone.trim(),
           preferredDate: appointmentForm.bestTime,
           message: appointmentForm.message,
           doctorId: doctor.id,
           smsConsent: appointmentForm.smsConsent === true,
-          smsPhone: appointmentForm.smsConsent
-            ? (parsedContact.phone || appointmentForm.smsPhone.trim() || null)
-            : null,
+          smsPhone: appointmentForm.smsConsent ? appointmentForm.phone.trim() : null,
+          _hp: appointmentForm._hp,
+          startedAt: appointmentStartedAt.current,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Something went wrong.');
       setAppointmentSubmitted(true);
       trackConversion('inquiry');
+      trackCommunityRequest(slug);
     } catch (err) {
       const message = err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again or call the office directly.';
       alert(message);
@@ -221,9 +255,50 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
   };
 
   const requestFields = (idPrefix: string) => (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <input type="text" placeholder="Your name *" autoComplete="name" value={appointmentForm.name} onChange={e => setAppointmentForm(f => ({ ...f, name: e.target.value }))} style={{ padding: "14px 16px", border: "1px solid #e5e7eb", borderRadius: 12, fontSize: 14, outline: "none", width: "100%" }} />
-      <input type="text" placeholder="Phone or email *" autoComplete="tel" value={appointmentForm.contact} onChange={e => setAppointmentForm(f => ({ ...f, contact: e.target.value }))} style={{ padding: "14px 16px", border: "1px solid #e5e7eb", borderRadius: 12, fontSize: 14, outline: "none", width: "100%" }} />
+    <form onSubmit={(e) => { e.preventDefault(); void sendAppointmentRequest(); }} style={{ display: "flex", flexDirection: "column", gap: 10, position: "relative" }}>
+      <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}>
+        <label htmlFor={`${idPrefix}-hp`}>Website</label>
+        <input id={`${idPrefix}-hp`} type="text" name="_hp" tabIndex={-1} autoComplete="off" value={appointmentForm._hp} onChange={(e) => setAppointmentForm((f) => ({ ...f, _hp: e.target.value }))} />
+      </div>
+      <label htmlFor={`${idPrefix}-name`} style={{ fontSize: 13, fontWeight: 800, color: "#1E2D3B" }}>
+        Your name <span style={{ color: "#dc2626" }} aria-hidden="true">*</span>
+      </label>
+      <input id={`${idPrefix}-name`} type="text" name="name" required aria-required="true" placeholder="First and last name" autoComplete="name" value={appointmentForm.name} aria-invalid={appointmentErrors.name ? true : undefined} onInvalid={() => setAppointmentErrors(prev => ({ ...prev, name: "Please enter your name." }))} onChange={e => { setAppointmentForm(f => ({ ...f, name: e.target.value })); setAppointmentErrors(prev => ({ ...prev, name: undefined })); }} style={{ padding: "14px 16px", border: `1px solid ${appointmentErrors.name ? "#f87171" : "#e5e7eb"}`, borderRadius: 12, fontSize: 14, outline: "none", width: "100%" }} />
+      {appointmentErrors.name ? <p role="alert" style={{ color: "#dc2626", fontSize: 12, margin: 0 }}>{appointmentErrors.name}</p> : null}
+      <label htmlFor={`${idPrefix}-phone`} style={{ fontSize: 13, fontWeight: 800, color: "#1E2D3B" }}>
+        Phone <span style={{ color: "#dc2626" }} aria-hidden="true">*</span>
+      </label>
+      <input
+        id={`${idPrefix}-phone`}
+        type="tel"
+        name="phone"
+        inputMode="tel"
+        required
+        aria-required="true"
+        autoComplete="tel"
+        placeholder="(555) 123-4567"
+        aria-invalid={appointmentErrors.phone ? true : undefined}
+        aria-describedby={`${idPrefix}-phone-hint`}
+        value={appointmentForm.phone}
+        ref={(node) => {
+          if (node) node.setCustomValidity(requiredPhoneError(appointmentForm.phone) ?? "");
+        }}
+        onInvalid={(e) => {
+          const input = e.currentTarget;
+          const message = requiredPhoneError(input.value) || "Please enter your phone number so the office can call you.";
+          setAppointmentErrors(prev => ({ ...prev, phone: message }));
+          requestAnimationFrame(() => input.scrollIntoView({ block: "center", inline: "nearest" }));
+        }}
+        onChange={e => { setAppointmentForm(f => ({ ...f, phone: e.target.value })); setAppointmentErrors(prev => ({ ...prev, phone: undefined })); }}
+        style={{ padding: "14px 16px", border: `1px solid ${appointmentErrors.phone ? "#f87171" : "#e5e7eb"}`, borderRadius: 12, fontSize: 14, outline: "none", width: "100%" }}
+      />
+      <p id={`${idPrefix}-phone-hint`} style={{ fontSize: 11, color: "#9ca3af", margin: 0 }}>Required so the office can call you. US, Canada, and international numbers are fine.</p>
+      {appointmentErrors.phone ? <p id={`${idPrefix}-phone-error`} role="alert" style={{ color: "#dc2626", fontSize: 12, margin: 0 }}>{appointmentErrors.phone}</p> : null}
+      <label htmlFor={`${idPrefix}-email`} style={{ fontSize: 13, fontWeight: 800, color: "#1E2D3B" }}>
+        Email <span style={{ fontWeight: 500, color: "#9ca3af" }}>(optional)</span>
+      </label>
+      <input id={`${idPrefix}-email`} type="email" name="email" inputMode="email" autoComplete="email" placeholder="you@email.com" value={appointmentForm.email} aria-invalid={appointmentErrors.email ? true : undefined} onInvalid={(e) => { if (e.currentTarget.validity.typeMismatch) setAppointmentErrors(prev => ({ ...prev, email: "Please enter a valid email address." })); }} onChange={e => { setAppointmentForm(f => ({ ...f, email: e.target.value })); setAppointmentErrors(prev => ({ ...prev, email: undefined })); }} style={{ padding: "14px 16px", border: `1px solid ${appointmentErrors.email ? "#f87171" : "#e5e7eb"}`, borderRadius: 12, fontSize: 14, outline: "none", width: "100%" }} />
+      {appointmentErrors.email ? <p role="alert" style={{ color: "#dc2626", fontSize: 12, margin: 0 }}>{appointmentErrors.email}</p> : null}
       <input type="text" placeholder="Best time to reach you" value={appointmentForm.bestTime} onChange={e => setAppointmentForm(f => ({ ...f, bestTime: e.target.value }))} style={{ padding: "14px 16px", border: "1px solid #e5e7eb", borderRadius: 12, fontSize: 14, outline: "none", width: "100%" }} />
       <textarea placeholder="Message (optional)" value={appointmentForm.message} onChange={e => setAppointmentForm(f => ({ ...f, message: e.target.value }))} style={{ padding: "14px 16px", border: "1px solid #e5e7eb", borderRadius: 12, fontSize: 14, height: 72, resize: "none", outline: "none", width: "100%" }} />
       <p style={{ fontSize: 11, color: "#b0b8c4", margin: 0 }}>Please do not include symptoms, diagnoses, or medical details. This is not a clinical form.</p>
@@ -232,16 +307,10 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
         <input id={`${idPrefix}-sms`} type="checkbox" checked={appointmentForm.smsConsent} onChange={e => setAppointmentForm(f => ({ ...f, smsConsent: e.target.checked }))} style={{ marginTop: 2, width: 18, height: 18, flexShrink: 0 }} />
         <span><PatientSmsConsentLabel /></span>
       </label>
-      {appointmentForm.smsConsent && parsedContact.email ? (
-        <label htmlFor={`${idPrefix}-sms-phone`} style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12, color: "#4b5563" }}>
-          Mobile number for text updates
-          <input id={`${idPrefix}-sms-phone`} type="tel" inputMode="tel" autoComplete="tel" placeholder="Mobile number for text updates" value={appointmentForm.smsPhone} onChange={e => setAppointmentForm(f => ({ ...f, smsPhone: e.target.value }))} style={{ padding: "14px 16px", border: "1px solid #e5e7eb", borderRadius: 12, fontSize: 14, width: "100%" }} />
-        </label>
-      ) : null}
-      <button type="button" disabled={submittingAppointment || !canSendRequest} onClick={sendAppointmentRequest} style={{ padding: "14px 18px", background: "#D66829", color: "white", borderRadius: 12, fontWeight: 800, fontSize: 15, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: submittingAppointment || !canSendRequest ? 0.5 : 1 }}>
+      <button type="submit" disabled={submittingAppointment} style={{ padding: "14px 18px", background: "#D66829", color: "white", borderRadius: 12, fontWeight: 800, fontSize: 15, border: "none", cursor: submittingAppointment ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: submittingAppointment ? 0.5 : 1 }}>
         {submittingAppointment ? <><Loader2 style={{ width: 18, height: 18 }} className="animate-spin" /> Sending...</> : <><Send style={{ width: 16, height: 16 }} /> Send request</>}
       </button>
-    </div>
+    </form>
   );
 
   const requestSuccess = () => (
@@ -280,7 +349,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
 
           {/* Centered content */}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-            {/* Photo */}
+            {!practiceFacing && (
             <div style={{
               width: isPracticeProfile ? 280 : 140,
               height: isPracticeProfile ? 180 : 140,
@@ -294,15 +363,17 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
                 <span style={{ fontSize: 48, fontWeight: 900, color: "#D66829" }}>{(doctor.first_name?.[0] || 'N').toUpperCase()}</span>
               )}
             </div>
+            )}
 
             {/* Name */}
-            <h1 style={{ fontSize: 42, fontWeight: 900, color: "white", fontFamily: "Lato, sans-serif", lineHeight: 1.1, letterSpacing: "-0.02em", marginBottom: 8 }}>{name}</h1>
+            <h1 style={{ fontSize: practiceFacing ? 40 : 42, fontWeight: 900, color: "white", fontFamily: "Lato, sans-serif", lineHeight: 1.1, letterSpacing: "-0.02em", marginBottom: 8 }}>{name}</h1>
             {seminars.length > 0 && <p style={{ display: "inline-block", marginBottom: 10, background: "rgba(214,104,41,0.15)", color: "#D66829", borderRadius: 999, padding: "6px 12px", fontSize: 12, fontWeight: 800 }}>Hosting</p>}
 
-            {/* Clinic */}
+            {!practiceFacing && (
             <p style={{ fontSize: 14, fontWeight: 800, color: "#D66829", textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 6 }}>
               {isPracticeProfile ? `Led by ${doctorName}` : (doctor.clinic_name || 'Private Practice')}
             </p>
+            )}
 
             {/* Location */}
             {location && (
@@ -310,6 +381,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
                 <MapPin style={{ width: 14, height: 14, color: "#D66829" }} /> {location}
               </p>
             )}
+            {practiceFacing && <CoOwnerRow owners={coOwners} />}
 
             {/* Badges row */}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", marginBottom: 24 }}>
@@ -362,7 +434,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
                 </a>
               )}
               {!gated && formatUrl(doctor.website_url) && (
-                <a href={formatUrl(doctor.website_url)!} target="_blank" rel="noopener noreferrer" style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)" }}>
+                <a href={formatUrl(doctor.website_url)!} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('website_click')} style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)" }}>
                   <Globe style={{ width: 16, height: 16 }} />
                 </a>
               )}
@@ -377,7 +449,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
             {/* CTA Buttons */}
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
               {gated ? (
-                <ContactGateCTA variant="hero" doctorId={doctor.id} doctorName={name} isClaimed={!!doctor.user_id} phone={doctor.phone} website={doctor.website_url} />
+                <ContactGateCTA variant="hero" doctorId={doctor.id} doctorName={name} doctorSlug={slug} isClaimed={!!doctor.user_id} phone={doctor.phone} website={doctor.website_url} />
               ) : (
                 <>
                   <a href="#appointment-form" onClick={() => trackConversion('inquiry')} style={{ padding: "14px 28px", background: "#B4501A", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 14, display: "flex", alignItems: "center", gap: 8, textDecoration: "none", minHeight: 44 }}>
@@ -439,7 +511,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
               Send a note to {doctor.clinic_name || name}. The office gets it by email and in their NeuroChiro portal.
             </p>
             {gated ? (
-              <ContactGateCTA variant="sidebar" doctorId={doctor.id} doctorName={name} isClaimed={!!doctor.user_id} phone={doctor.phone} website={doctor.website_url} />
+              <ContactGateCTA variant="sidebar" doctorId={doctor.id} doctorName={name} doctorSlug={slug} isClaimed={!!doctor.user_id} phone={doctor.phone} website={doctor.website_url} />
             ) : appointmentSubmitted ? requestSuccess() : (
               <>
                 {acceptingNewPatients !== false && (
@@ -499,10 +571,10 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
         <Section bg="cream" style={{ paddingTop: 32, paddingBottom: 0 }}>
           <div style={{ background: "linear-gradient(135deg, rgba(214,104,41,0.08) 0%, rgba(214,104,41,0.03) 100%)", border: "1px solid rgba(214,104,41,0.15)", borderRadius: 20, padding: "24px 32px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
             <div>
-              <p style={{ fontWeight: 900, fontSize: 14, color: "#1E2D3B" }}>This is how patients see your profile</p>
-              <p style={{ fontSize: 12, color: "#718096", marginTop: 4 }}>Your phone, website, and booking link are hidden. Upgrade to Pro so patients can reach you.</p>
+              <p style={{ fontWeight: 900, fontSize: 14, color: "#1E2D3B" }}>This is how community members see your profile</p>
+              <p style={{ fontSize: 12, color: "#718096", marginTop: 4 }}>Your phone, website, and booking link are hidden. Upgrade to Pro so community members can reach you.</p>
             </div>
-            <Link href="/doctor/billing" style={{ padding: "12px 24px", background: "#D66829", color: "white", borderRadius: 12, fontWeight: 800, fontSize: 13, textDecoration: "none", whiteSpace: "nowrap" }}>Upgrade to Pro — {upgradePriceLabel}</Link>
+            <Link href="/doctor/billing" style={{ padding: "12px 24px", background: "#D66829", color: "white", borderRadius: 12, fontWeight: 800, fontSize: 13, textDecoration: "none", whiteSpace: "nowrap" }}>Upgrade to Pro, {checkoutPrice.monthlyWithUnit}</Link>
           </div>
         </Section>
       )}
@@ -542,7 +614,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
             ) : doctor.video_url && (
               <>
                 <h2 style={{ textAlign: "center", fontSize: 13, fontWeight: 800, color: "#D66829", textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                  <Play style={{ width: 14, height: 14 }} /> Meet {isPracticeProfile ? 'the Team' : doctor.first_name}
+                  <Play style={{ width: 14, height: 14 }} /> Meet {practiceFacing ? 'the doctors' : isPracticeProfile ? 'the Team' : doctor.first_name}
                 </h2>
                 <div style={{ borderRadius: 20, overflow: "hidden", boxShadow: "0 25px 60px rgba(0,0,0,0.3)", aspectRatio: "16 / 9" }}>
                   <iframe src={doctor.video_url.replace('watch?v=', 'embed/').replace('vimeo.com/', 'player.vimeo.com/video/')} style={{ width: "100%", height: "100%", border: "none" }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
@@ -572,7 +644,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: stories.length > 0 ? 24 : 0 }}>
               <Star style={{ width: 16, height: 16, color: "#facc15", fill: "#facc15" }} />
               <a href={d.google_reviews_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, fontWeight: 700, color: "#1E2D3B", textDecoration: "none" }}>
-                Read patient reviews on Google &rarr;
+                Read community member reviews on Google &rarr;
               </a>
             </div>
           )}
@@ -585,7 +657,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
       {(d.short_intro || doctor.bio) && (
         <Section bg="white" style={{ paddingTop: 64, paddingBottom: 64 }}>
           <div style={{ maxWidth: 800, margin: "0 auto" }}>
-            <h2 style={{ fontSize: 13, fontWeight: 800, color: "#1E2D3B", textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 20 }}>About {isPracticeProfile ? (doctor.clinic_name || doctor.first_name) : doctor.first_name}</h2>
+            <h2 style={{ fontSize: 13, fontWeight: 800, color: "#1E2D3B", textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 20 }}>About {practiceFacing || isPracticeProfile ? (doctor.clinic_name || name) : doctor.first_name}</h2>
 
             {/* Structured short_intro (preferred) or pull quote from bio (fallback) */}
             {d.short_intro ? (
@@ -602,6 +674,21 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
             ) : restOfBio ? (
               <p style={{ fontSize: 15, lineHeight: 1.75, color: "#4a5568", marginTop: d.short_intro ? 16 : 0 }}>{restOfBio}</p>
             ) : null}
+          </div>
+        </Section>
+      )}
+
+      {practiceFacing && coOwners.some((owner) => owner.bio) && (
+        <Section bg="cream" style={{ paddingTop: 64, paddingBottom: 64 }}>
+          <h2 style={{ fontSize: 13, fontWeight: 800, color: "#1E2D3B", textTransform: "uppercase", letterSpacing: "0.15em", textAlign: "center", marginBottom: 28 }}>The doctors</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 24, maxWidth: 960, margin: "0 auto" }}>
+            {coOwners.map((owner) => (
+              <article key={owner.name} style={{ background: "white", borderRadius: 20, padding: 24, border: "1px solid rgba(30,45,59,0.06)" }}>
+                <h3 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 900, color: "#1E2D3B" }}>{owner.name}</h3>
+                {owner.credentials ? <p style={{ margin: "0 0 12px", color: "#D66829", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>{owner.credentials}</p> : null}
+                {owner.bio ? <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: "#374151" }}>{owner.bio}</p> : null}
+              </article>
+            ))}
           </div>
         </Section>
       )}
@@ -636,7 +723,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
         <Section bg="white" style={{ paddingTop: 48, paddingBottom: 48 }}>
           <div style={{ padding: "20px 24px", background: "#f8f6f2", borderRadius: 12, textAlign: "center" }}>
             <p style={{ fontSize: 14, color: "#718096", margin: 0 }}>Contact the office for pricing, insurance, and availability.</p>
-            {doctor.phone && <p style={{ margin: "8px 0 0", fontWeight: 700, color: "#1E2D3B", fontSize: 16 }}><a href={'tel:' + doctor.phone} style={{ color: "#1E2D3B", textDecoration: "none" }}>{doctor.phone}</a></p>}
+            {doctor.phone && <p style={{ margin: "8px 0 0", fontWeight: 700, color: "#1E2D3B", fontSize: 16 }}><a href={'tel:' + doctor.phone} onClick={() => trackEvent('phone_tap')} style={{ color: "#1E2D3B", textDecoration: "none" }}>{doctor.phone}</a></p>}
           </div>
         </Section>
       ) : (
@@ -698,7 +785,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
             ) : (
               <div style={{ padding: "16px 20px", background: "#f8f6f2", borderRadius: 12, fontSize: 14, color: "#718096" }}>
                 <p style={{ margin: 0 }}>Contact the office for pricing and insurance information.</p>
-                {doctor.phone && <p style={{ margin: "8px 0 0", fontWeight: 700, color: "#1E2D3B" }}><a href={'tel:' + doctor.phone} style={{ color: "#1E2D3B", textDecoration: "none" }}>{doctor.phone}</a></p>}
+                {doctor.phone && <p style={{ margin: "8px 0 0", fontWeight: 700, color: "#1E2D3B" }}><a href={'tel:' + doctor.phone} onClick={() => trackEvent('phone_tap')} style={{ color: "#1E2D3B", textDecoration: "none" }}>{doctor.phone}</a></p>}
               </div>
             )}
           </div>
@@ -725,7 +812,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
             ) : (
               <div style={{ padding: "16px 20px", background: "#f8f6f2", borderRadius: 12, fontSize: 14, color: "#718096" }}>
                 <p style={{ margin: 0 }}>Contact the office for hours and availability.</p>
-                {doctor.phone && <p style={{ margin: "8px 0 0", fontWeight: 700, color: "#1E2D3B" }}><a href={'tel:' + doctor.phone} style={{ color: "#1E2D3B", textDecoration: "none" }}>{doctor.phone}</a></p>}
+                {doctor.phone && <p style={{ margin: "8px 0 0", fontWeight: 700, color: "#1E2D3B" }}><a href={'tel:' + doctor.phone} onClick={() => trackEvent('phone_tap')} style={{ color: "#1E2D3B", textDecoration: "none" }}>{doctor.phone}</a></p>}
               </div>
             )}
           </div>
@@ -901,7 +988,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
           </div>
           {gated ? (
             <div style={{ textAlign: "center", paddingTop: 24 }}>
-              <ContactGateCTA variant="sidebar" doctorId={doctor.id} doctorName={name} isClaimed={!!doctor.user_id} phone={doctor.phone} website={doctor.website_url} />
+              <ContactGateCTA variant="sidebar" doctorId={doctor.id} doctorName={name} doctorSlug={slug} isClaimed={!!doctor.user_id} phone={doctor.phone} website={doctor.website_url} />
             </div>
           ) : (
             <>
@@ -928,15 +1015,23 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
         <Section bg="cream" style={{ paddingTop: 72, paddingBottom: 72 }}>
           <h2 style={{ fontSize: 13, fontWeight: 800, color: "#1E2D3B", textTransform: "uppercase", letterSpacing: "0.15em", textAlign: "center", marginBottom: 36 }}>Other Nervous System Chiropractors Near You</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 16 }}>
-            {nearbyDoctors.map((doc: any) => (
+            {nearbyDoctors.map((doc: any) => {
+              const nearbyCopy = listingCardCopy(doc);
+              const nearbyPhotos = listingPhotos(doc);
+              return (
               <Link key={doc.id} href={`/directory/${doc.slug || doc.id}`} style={{ background: "white", borderRadius: 20, padding: 24, textDecoration: "none", border: "1px solid rgba(30,45,59,0.04)", display: "block" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 12 }}>
                   <div style={{ width: 52, height: 52, borderRadius: "50%", background: "#1E2D3B", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    {doc.photo_url ? <img src={doc.photo_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> :
-                      <span style={{ color: "#D66829", fontWeight: 900, fontSize: 18 }}>{(doc.first_name?.[0] || "N").toUpperCase()}</span>}
+                    {nearbyPhotos.length > 1 ? (
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", width: "100%", height: "100%" }}>
+                        {nearbyPhotos.map((photo) => <img key={photo.src} src={photo.src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />)}
+                      </div>
+                    ) : nearbyPhotos.length === 1 ? <img src={nearbyPhotos[0].src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> :
+                      <span style={{ color: "#D66829", fontWeight: 900, fontSize: 18 }}>{nameInitials(nearbyCopy.title) || "N"}</span>}
                   </div>
                   <div>
-                    <p style={{ fontSize: 15, fontWeight: 800, color: "#1E2D3B" }}>Dr. {doc.first_name} {doc.last_name}</p>
+                    <p style={{ fontSize: 15, fontWeight: 800, color: "#1E2D3B" }}>{nearbyCopy.title}</p>
+                    {isPracticeListing(doc) && nearbyCopy.detail ? <p style={{ fontSize: 12, color: "#4a5568", margin: "2px 0 0" }}>{nearbyCopy.detail}</p> : null}
                     <p style={{ fontSize: 12, color: "#718096", display: "flex", alignItems: "center", gap: 4 }}>
                       <MapPin style={{ width: 12, height: 12 }} /> {doc.city}{doc.state ? `, ${doc.state}` : ''}
                       {doc.distance_miles != null && <span style={{ color: "#D66829", fontWeight: 700, marginLeft: 4 }}>{doc.distance_miles < 1 ? '< 1 mi' : `${Math.round(doc.distance_miles)} mi`}</span>}
@@ -951,7 +1046,8 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
                   </div>
                 )}
               </Link>
-            ))}
+              );
+            })}
           </div>
         </Section>
       )}
@@ -959,14 +1055,14 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
       {/* ═══════════════════════════════════════════
           12. TEAM MEMBERS + GALLERY
       ═══════════════════════════════════════════ */}
-      {teamMembersList && teamMembersList.length > 0 && (
+      {visibleTeam.length > 0 && (
         <Section bg="white" style={{ paddingTop: 72, paddingBottom: 72 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", marginBottom: 32 }}>
             <Users style={{ width: 18, height: 18, color: "#D66829" }} />
             <h2 style={{ fontSize: 18, fontWeight: 900, color: "#1E2D3B" }}>Our Team</h2>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 20 }}>
-            {teamMembersList.map((m, i) => (
+            {visibleTeam.map((m, i) => (
               <div key={i} style={{ textAlign: "center" }}>
                 <div style={{ width: 80, height: 80, borderRadius: 16, background: "#f3f4f6", overflow: "hidden", margin: "0 auto 10px" }}>
                   {m.photo_url ? <img src={m.photo_url} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> :
@@ -1051,7 +1147,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
           <div style={{ textAlign: "center" }}>
             {session && userRole === 'doctor' ? (
               <Link href={`/doctor/referrals?to=${doctor.id}`} style={{ padding: "14px 32px", background: "#D66829", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 16, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44 }}>
-                <Users style={{ width: 16, height: 16 }} /> Refer a patient to {name}
+                <Users style={{ width: 16, height: 16 }} /> Refer a community member to {name}
               </Link>
             ) : (
               <Link href={`/login?next=/directory/${slug}`} style={{ padding: "14px 32px", background: "#1E2D3B", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 16, textDecoration: "none", display: "inline-flex", alignItems: "center", minHeight: 44 }}>
@@ -1113,7 +1209,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
           Can't find a nervous system chiropractor near you?
         </p>
         <a href="/list?source=profile_footer" style={{ color: "#D66829", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
-          Join the patient list and get notified when one joins your area →
+          Join the community member list and get notified when one joins your area →
         </a>
       </div>
         </div>
@@ -1134,12 +1230,12 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
                 <Calendar className="w-4 h-4" /> Request
               </button>
               {doctor.phone && (
-                <a href={`tel:${doctor.phone}`} onClick={() => trackConversion('call')} className="py-3 px-5 bg-white/10 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 min-h-[44px]" aria-label={`Call ${name}`}>
+                <a href={`tel:${doctor.phone}`} onClick={() => { trackEvent('phone_tap'); trackConversion('call'); }} className="py-3 px-5 bg-white/10 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 min-h-[44px]" aria-label={`Call ${name}`}>
                   <Phone className="w-4 h-4" /> Call
                 </a>
               )}
               {bookingUrl ? (
-                <a href={bookingUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConversion('book')} className="flex-1 py-3 border border-white/30 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 min-h-[44px]" aria-label={`Book on the website for ${name}`}>
+                <a href={bookingUrl} target="_blank" rel="noopener noreferrer" onClick={() => { trackEvent('booking_click'); trackConversion('book'); }} className="flex-1 py-3 border border-white/30 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 min-h-[44px]" aria-label={`Book on the website for ${name}`}>
                   Book
                 </a>
               ) : null}

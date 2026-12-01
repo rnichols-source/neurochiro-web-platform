@@ -1,6 +1,7 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase-admin';
 import type { AttentionItem, SetupFields } from './home-types';
+import { isHiddenSpamLead } from '@/lib/leads/spam';
 
 export type { AttentionItem, SetupFields };
 
@@ -59,24 +60,29 @@ export async function getSetupFields(doctorId: string): Promise<SetupFields> {
 export async function getAttention(doctorId: string, unreadMessages: number): Promise<AttentionItem[]> {
   const admin = createAdminClient() as any;
   const staleBefore = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+  const doctor = await admin.from('doctors').select('user_id').eq('id', doctorId).maybeSingle();
+  const leadOwnerId = typeof doctor.data?.user_id === 'string' ? doctor.data.user_id : '';
   const [contacts, leads] = await Promise.all([
     admin
       .from('contact_requests')
-      .select('id, name, phone, note, contact_outcome, created_at')
+      .select('id, name, phone, note, contact_outcome, created_at, status, admin_note')
       .eq('doctor_id', doctorId)
       .order('created_at', { ascending: false })
       .limit(6),
-    admin
-      .from('leads')
-      .select('id, name, created_at')
-      .eq('doctor_id', doctorId)
-      .eq('stage', 'new')
-      .lt('created_at', staleBefore)
-      .limit(4),
+    leadOwnerId
+      ? admin
+          .from('leads')
+          .select('id, name, created_at')
+          .eq('doctor_id', leadOwnerId)
+          .eq('stage', 'new')
+          .lt('created_at', staleBefore)
+          .limit(4)
+      : Promise.resolve({ data: [], error: null }),
   ]);
   const items: AttentionItem[] = [];
   if (!contacts.error && Array.isArray(contacts.data)) {
     for (const row of contacts.data) {
+      if (isHiddenSpamLead(row)) continue;
       if (row.contact_outcome === 'patient_contacted_confirmed') continue;
       items.push({
         id: row.id,

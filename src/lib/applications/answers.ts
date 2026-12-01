@@ -64,6 +64,25 @@ export function normalizeWebsite(value: string): string {
   return `https://${trimmed}`
 }
 
+/** First whole number in "15", "15+", or "15 years". Null when there is no number. */
+export function parseYearsInPractice(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const match = String(value).match(/\d+/)
+    return match ? Number(match[0]) : null
+  }
+  if (typeof value !== 'string') return null
+  const match = value.trim().match(/\d+/)
+  return match ? Number(match[0]) : null
+}
+
+export function officeAddressWithPostal(address: string, postal: string): string {
+  const street = address.trim()
+  const code = postal.trim()
+  if (!code) return street
+  if (street.toLowerCase().includes(code.toLowerCase())) return street
+  return `${street} ${code}`.trim()
+}
+
 export function normalizeInstagram(value: string): string {
   return value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/$/, '')
 }
@@ -122,8 +141,8 @@ export function validateStep2(input: unknown): { ok: true; value: Step2Answers }
   const website = text(source.website)
   const instagram = normalizeInstagram(text(source.instagram))
   const yearsRaw = source.yearsInPractice
-  const yearsBlank = yearsRaw == null || (typeof yearsRaw !== 'number' && text(yearsRaw) === '')
-  const yearsInPractice = typeof yearsRaw === 'number' ? yearsRaw : Number(text(yearsRaw))
+  const yearsBlank = yearsRaw == null || (typeof yearsRaw === 'string' && yearsRaw.trim() === '')
+  const yearsInPractice = parseYearsInPractice(yearsRaw)
   const usesNervousSystemScans = source.usesNervousSystemScans === true || source.usesNervousSystemScans === 'yes'
 
   if (techniques.length < 2) return { ok: false, error: 'Add the techniques you use.' }
@@ -134,7 +153,8 @@ export function validateStep2(input: unknown): { ok: true; value: Step2Answers }
   if (usesNervousSystemScans && scanTypes.length < 2) {
     return { ok: false, error: 'Which scans do you use? INSiGHT, HRV, and thermal are examples.' }
   }
-  if (yearsBlank || !Number.isInteger(yearsInPractice) || yearsInPractice < 0 || yearsInPractice > 80) {
+  if (yearsBlank) return { ok: false, error: 'Add your years in practice.' }
+  if (yearsInPractice == null || yearsInPractice < 0 || yearsInPractice > 80) {
     return { ok: false, error: 'Years in practice should be a whole number from 0 to 80.' }
   }
   if (officeAddress.length < 4) return { ok: false, error: 'Add the office address.' }
@@ -146,14 +166,19 @@ export function validateStep2(input: unknown): { ok: true; value: Step2Answers }
     return { ok: false, error: 'The website should look like a normal link.' }
   }
   if (instagram.length > 80) return { ok: false, error: 'The Instagram name is too long.' }
-  const mobileE164 = toApplicationE164(text(source.mobile), country)
-  if (!mobileE164) {
-    return {
-      ok: false,
-      error: country === 'OTHER'
-        ? 'Enter a mobile number with + and the country code.'
-        : 'Enter a mobile number for the country you selected.',
+  const mobileRaw = text(source.mobile)
+  let mobileE164 = ''
+  if (mobileRaw) {
+    const parsed = toApplicationE164(mobileRaw, country)
+    if (!parsed) {
+      return {
+        ok: false,
+        error: country === 'OTHER'
+          ? 'Enter a mobile number with + and the country code.'
+          : 'Enter a mobile number for the country you selected.',
+      }
     }
+    mobileE164 = parsed
   }
 
   return {
@@ -183,16 +208,57 @@ export function validateAnswers(input: unknown): { ok: true; value: ApplicationA
   return { ok: true, value: { ...step1.value, ...step2.value } }
 }
 
-/** First step that is still missing answers. 3 means the card step. */
+/** First saved screen that is still missing answers. 1 and 2 are practice details. 3 is the card. */
 export function firstUnfinishedStep(input: unknown): 1 | 2 | 3 {
   if (!validateStep1(input).ok) return 1
   if (!validateStep2(input).ok) return 2
   return 3
 }
 
+/**
+ * The public flow has four labels: account, how you practice, your office, plan and card.
+ * `step=2` is how you practice. `step=2&part=2` is the office. `step=3` is the card.
+ * A later link does not skip required answers. An earlier link opens that earlier step
+ * so the browser Back button can move one step inside the form.
+ */
+export function formStepFromRequest(
+  input: unknown,
+  request: { step?: string | null; part?: string | null } = {},
+): 1 | 2 | 3 {
+  const current = firstUnfinishedStep(input)
+  const asked = requestedFormStep(request)
+  if (asked == null || asked > current) return current
+  return asked
+}
+
+function requestedFormStep(request: { step?: string | null; part?: string | null }): 1 | 2 | 3 | null {
+  if (request.step === '3') return 3
+  if (request.step === '2' && request.part === '2') return 2
+  if (request.step === '2' || request.step === '1') return 1
+  return null
+}
+
+/** Path a reminder or a return visit should open. Account creation is already done. */
+export function applicationResumePath(input: unknown): string {
+  const current = firstUnfinishedStep(input)
+  const path = current === 3
+    ? '/doctor/apply?step=3'
+    : current === 2
+      ? '/doctor/apply?step=2&part=2'
+      : '/doctor/apply?step=2'
+  return `${path}&resume=1`
+}
+
+export function applicationResumeUrl(input: unknown): string {
+  return `https://neurochiro.co${applicationResumePath(input)}`
+}
+
 export function applicationStopLabel(input: { status: string; cardOnFile: boolean; answers: unknown }): string {
   if (input.cardOnFile || input.status !== 'draft') return 'Submitted'
-  return `Step ${firstUnfinishedStep(input.answers)} of 3`
+  const current = firstUnfinishedStep(input.answers)
+  if (current === 1) return 'Step 2 of 4 · How you practice'
+  if (current === 2) return 'Step 3 of 4 · Your office'
+  return 'Step 4 of 4 · Plan and card'
 }
 
 export function currencyForAnswers(country: string): DoctorCurrency {

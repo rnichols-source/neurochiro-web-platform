@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimit, getIP } from '@/lib/rate-limit'
 import { createLead } from '@/lib/leads/create-lead'
+import { cleanUtm } from '@/lib/founder/format'
+import { requiredPhoneError } from '@/lib/leads/validate'
 
 export const maxDuration = 30
 
@@ -18,6 +20,8 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { patientName, patientEmail, patientPhone, preferredDate, message, doctorId } = body
+    const phoneError = requiredPhoneError(patientPhone)
+    if (phoneError) return NextResponse.json({ error: phoneError }, { status: 400 })
     const smsConsent = body.smsConsent === true
     const result = await createLead({
       doctorId,
@@ -31,6 +35,11 @@ export async function POST(request: NextRequest) {
       ip: getIP(request),
       smsConsent,
       smsPhone: smsConsent && typeof body.smsPhone === 'string' ? body.smsPhone : null,
+      utmSource: cleanUtm(body.utm_source),
+      utmCampaign: cleanUtm(body.utm_campaign),
+      utmContent: cleanUtm(body.utm_content),
+      honeypot: typeof body._hp === 'string' ? body._hp : '',
+      startedAt: body.startedAt,
     })
 
     if (!result.ok) {

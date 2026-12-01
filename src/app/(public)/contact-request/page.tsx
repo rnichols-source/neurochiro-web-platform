@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Phone, User, MessageSquare, CheckCircle2, AlertCircle, Loader2, ShieldCheck, Mail } from "lucide-react";
 import Link from "next/link";
 import Footer from "@/components/landing/Footer";
-import { containsHealthWords, isPlausibleEmail, isPlausiblePhone } from "@/lib/leads/validate";
+import { containsHealthWords, isPlausibleEmail, requiredPhoneError } from "@/lib/leads/validate";
 import { PatientSmsConsentLabel } from "@/components/sms/SmsConsentLabel";
+import { isPracticeListing, listingCardCopy, listingDisplayName, listingPhotos } from "@/lib/listing-display";
+import { nameInitials } from "@/lib/profile-display";
 
 export default function ContactRequestPage() {
   return (
@@ -37,6 +39,8 @@ function ContactRequestContent() {
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [serverError, setServerError] = useState("");
   const [result, setResult] = useState<{ doctorName: string; practiceName: string; withdrawUrl: string; message?: string } | null>(null);
+  const [honeypot, setHoneypot] = useState("");
+  const formStartedAt = useRef(Date.now());
 
   // Load doctor info
   useEffect(() => {
@@ -69,21 +73,18 @@ function ContactRequestContent() {
     loadDoctor();
   }, [doctorSlug]);
 
-  const practiceName = doctor?.clinic_name || `Dr. ${doctor?.first_name} ${doctor?.last_name}`.trim();
-  const doctorDisplayName = doctor ? `Dr. ${doctor.first_name} ${doctor.last_name}`.trim() : "";
+  const practiceName = doctor ? (isPracticeListing(doctor) ? listingDisplayName(doctor) : (doctor.clinic_name || listingDisplayName(doctor))) : "";
+  const doctorDisplayName = doctor ? listingDisplayName(doctor) : "";
+  const cardCopy = doctor ? listingCardCopy(doctor) : { title: "", detail: "" };
+  const cardPhotos = doctor ? listingPhotos(doctor) : [];
   const consentText = `I am asking ${practiceName} to contact me by phone or text about becoming a patient.`;
 
   const validate = () => {
     const e: Record<string, string> = {};
     if (!name.trim()) e.name = "Please enter your name.";
-    const phoneOk = isPlausiblePhone(phone);
-    const emailOk = isPlausibleEmail(email);
-    if (!phoneOk && !emailOk) {
-      e.phone = "Enter a phone number or an email so the office can reach you.";
-    } else if (phone.trim() && !phoneOk) {
-      e.phone = "Please enter a valid phone number.";
-    }
-    if (email.trim() && !emailOk) {
+    const phoneMessage = requiredPhoneError(phone);
+    if (phoneMessage) e.phone = phoneMessage;
+    if (email.trim() && !isPlausibleEmail(email)) {
       e.email = "Please enter a valid email address.";
     }
     if (!consent) e.consent = "You must agree to be contacted.";
@@ -114,6 +115,8 @@ function ContactRequestContent() {
           smsPhone: smsConsent ? phone.trim() : null,
           source: urlSource,
           joinList: joinList && email.trim() ? true : false,
+          _hp: honeypot,
+          startedAt: formStartedAt.current,
         }),
       });
 
@@ -207,7 +210,7 @@ function ContactRequestContent() {
             href={`/directory/${doctorSlug}`}
             className="text-neuro-orange font-bold text-sm hover:underline"
           >
-            Back to {doctorDisplayName}'s profile
+            Back to {isPracticeListing(doctor) ? doctorDisplayName : `${doctorDisplayName}'s profile`}
           </Link>
         </div>
       </div>
@@ -238,24 +241,36 @@ function ContactRequestContent() {
           {/* Doctor info */}
           <div className="flex items-center gap-4 mb-6 pb-6 border-b border-gray-100">
             <div className="w-14 h-14 rounded-xl bg-neuro-navy/5 flex items-center justify-center shrink-0 overflow-hidden">
-              {doctor.photo_url ? (
-                <img src={doctor.photo_url} alt={doctorDisplayName} className="w-full h-full object-cover" />
+              {cardPhotos.length > 1 ? (
+                <div className="grid h-full w-full grid-cols-2">
+                  {cardPhotos.map((photo) => (
+                    <img key={photo.src} src={photo.src} alt={photo.alt} className="h-full w-full object-cover" />
+                  ))}
+                </div>
+              ) : cardPhotos.length === 1 ? (
+                <img src={cardPhotos[0].src} alt={cardPhotos[0].alt} className="w-full h-full object-cover" />
               ) : (
                 <span className="text-neuro-navy font-bold text-lg">
-                  {(doctor.first_name?.[0] || "") + (doctor.last_name?.[0] || "")}
+                  {nameInitials(doctorDisplayName) || ((doctor.first_name?.[0] || "") + (doctor.last_name?.[0] || ""))}
                 </span>
               )}
             </div>
             <div>
-              <p className="font-bold text-neuro-navy">{doctorDisplayName}</p>
-              {doctor.clinic_name && (
+              <p className="font-bold text-neuro-navy">{cardCopy.title}</p>
+              {isPracticeListing(doctor) ? (
+                cardCopy.detail ? <p className="text-gray-500 text-sm">{cardCopy.detail}</p> : null
+              ) : doctor.clinic_name ? (
                 <p className="text-gray-500 text-sm">{doctor.clinic_name}</p>
-              )}
+              ) : null}
               <p className="text-gray-400 text-xs">{doctor.city}, {doctor.state}</p>
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5" style={{ position: "relative" }}>
+            <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}>
+              <label htmlFor="contact-hp">Website</label>
+              <input id="contact-hp" type="text" name="_hp" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+            </div>
             {/* Name */}
             <div>
               <label className="block text-sm font-bold text-neuro-navy mb-1.5">
@@ -276,20 +291,40 @@ function ContactRequestContent() {
 
             {/* Phone */}
             <div>
-              <label className="block text-sm font-bold text-neuro-navy mb-1.5">
-                Phone or email
+              <label htmlFor="contact-phone" className="block text-sm font-bold text-neuro-navy mb-1.5">
+                Phone <span className="text-red-500" aria-hidden="true">*</span>
               </label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
+                  id="contact-phone"
+                  name="phone"
+                  ref={(node) => {
+                    if (node) node.setCustomValidity(requiredPhoneError(phone) ?? "");
+                  }}
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  aria-required="true"
+                  aria-invalid={errors.phone ? true : undefined}
+                  aria-describedby={errors.phone ? "contact-phone-error" : "contact-phone-hint"}
                   value={phone}
+                  onInvalid={(e) => {
+                    const input = e.currentTarget;
+                    const message = requiredPhoneError(input.value) || "Please enter your phone number so the office can call you.";
+                    setErrors((p) => ({ ...p, phone: message }));
+                    requestAnimationFrame(() => input.scrollIntoView({ block: "center", inline: "nearest" }));
+                  }}
                   onChange={(e) => { setPhone(e.target.value); setErrors((p) => ({ ...p, phone: "" })); }}
                   placeholder="(555) 123-4567"
                   className={`w-full pl-10 pr-4 py-3 rounded-xl border ${errors.phone ? "border-red-400" : "border-gray-200"} text-neuro-navy text-sm focus:outline-none focus:ring-2 focus:ring-neuro-orange/30 focus:border-neuro-orange transition-colors`}
                 />
               </div>
-              {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
+              <p id="contact-phone-hint" className="text-xs text-gray-400 mt-1">
+                Required so the office can call you. US, Canada, and international numbers are fine.
+              </p>
+              {errors.phone && <p id="contact-phone-error" className="text-red-500 text-xs mt-1">{errors.phone}</p>}
             </div>
 
             {/* Email (optional) */}

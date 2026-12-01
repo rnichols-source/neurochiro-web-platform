@@ -5,6 +5,7 @@ import { getDoctorCounts, getSubscriberCounts, getDemandMentionCount } from '@/l
 import { haversineDistance } from '@/lib/geo'
 import { rateLimit, getIP } from '@/lib/rate-limit'
 import { headers } from 'next/headers'
+import { excludeTestDoctors } from '@/lib/directory/visibility'
 import { getThresholds } from '@/lib/thresholds'
 
 // ── Types ──
@@ -46,7 +47,24 @@ export interface DemandNearbyResult {
 
 // ── Stats ──
 
+function adminConfigured(): boolean {
+  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim()
+  const key = (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
+  return Boolean(url && key)
+}
+
+const EMPTY_PRO_STATS: ProPageStats = {
+  activeDoctors: 0,
+  statesCovered: 0,
+  confirmedSubscribers: 0,
+  totalMentions: 0,
+  totalDemandSignals: 0,
+  mentionsByCountry: [],
+  countriesWithDemand: 0,
+}
+
 export async function getProPageStats(): Promise<ProPageStats> {
+  if (!adminConfigured()) return EMPTY_PRO_STATS
   const supabase = createAdminClient()
   const [doctors, subs, mentions] = await Promise.all([
     getDoctorCounts(),
@@ -81,15 +99,16 @@ export async function getProPageStats(): Promise<ProPageStats> {
 // ── Map Data (all countries, aggregated to city level) ──
 
 export async function getDemandMapData(): Promise<{ doctors: MapDoctor[]; demandCities: MapDemandCity[] }> {
+  if (!adminConfigured()) return { doctors: [], demandCities: [] }
   const supabase = createAdminClient()
 
   // All verified doctors with valid coords (no PII, just location + country)
-  const { data: docs } = await supabase
+  const { data: docs } = await excludeTestDoctors(supabase
     .from('doctors')
     .select('latitude, longitude, country')
     .eq('verification_status', 'verified')
     .not('latitude', 'eq', 0)
-    .not('longitude', 'eq', 0)
+    .not('longitude', 'eq', 0))
 
   const doctors: MapDoctor[] = (docs || [])
     .filter(d => d.latitude != null && d.longitude != null)
@@ -255,9 +274,9 @@ export async function checkDemandNearby(query: string, country: string = 'US'): 
   }
 
   // Count doctors within 50mi, scoped to country
-  let docQuery = supabase.from('doctors').select('latitude, longitude')
+  let docQuery = excludeTestDoctors(supabase.from('doctors').select('latitude, longitude')
     .eq('verification_status', 'verified')
-    .not('latitude', 'eq', 0).not('longitude', 'eq', 0)
+    .not('latitude', 'eq', 0).not('longitude', 'eq', 0))
   if (resolveCountry === 'US') {
     docQuery = docQuery.or('country.is.null,country.eq.US')
   } else {

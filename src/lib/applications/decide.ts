@@ -1,5 +1,8 @@
-import { approvalSmsFor, type ApprovalSms } from './approval-sms.ts'
-import { approvedEmail, declinedEmail, type Mail } from './emails.ts'
+import { CARD_STEP_URL } from './apply-nav.ts'
+import { approvalSmsFor, newCardSmsFor, paymentSmsFor, type ApprovalSms } from './approval-sms.ts'
+import { applicationGaps, approveBlockMessage, type ChecklistInput } from './checklist.ts'
+import { approvedEmail, declinedEmail, newCardEmail, unpaidEmail, type Mail } from './emails.ts'
+import { safePayUrl } from '../go-live/plan.ts'
 
 export type ApplicationStatus = 'draft' | 'under_review' | 'approved' | 'declined' | 'needs_action'
 export type BillingCycle = 'monthly' | 'annual'
@@ -23,6 +26,10 @@ export type ApplicationRecord = {
   mobileE164: string | null
   smsConsent: boolean
   priceLabel: string | null
+  /** Path B already paid on a Stripe link. Approve must not charge again. */
+  paymentReceived?: boolean
+  /** Practice answers used by the shared completeness checklist. */
+  checklistAnswers?: ChecklistInput
 }
 
 export type ChargeResult = {
@@ -44,6 +51,8 @@ export type BillingPort = {
     metadata: Record<string, string>
   }): Promise<ChargeResult>
   detachPaymentMethod(paymentMethodId: string): Promise<void>
+  /** Cancel the membership and refund the latest paid invoice. Used when a paid signup is denied. */
+  cancelAndRefund?(subscriptionId: string): Promise<void>
 }
 
 export type DoctorWrite = {
@@ -52,7 +61,7 @@ export type DoctorWrite = {
   membership_tier?: 'pro'
   paid_at?: string
   verified_at?: string
-  stripe_subscription_id?: string
+  stripe_subscription_id?: string | null
 }
 
 export type ApplicationWrite = {
@@ -81,11 +90,17 @@ function notesOrNull(notes: string): string | null {
   return trimmed ? trimmed.slice(0, 2000) : null
 }
 
-function missingCard(app: ApplicationRecord): string | null {
-  if (!app.cardOnFile || !app.stripeCustomerId || !app.stripePaymentMethodId) return 'There is no card on file yet.'
-  if (!app.stripePriceId || !app.plan) return 'This application has no plan selected.'
-  if (!app.email.includes('@')) return 'This application has no email address.'
-  return null
+function checklistFor(app: ApplicationRecord): ChecklistInput {
+  const cardReady = app.cardOnFile === true && Boolean(app.stripeCustomerId) && Boolean(app.stripePaymentMethodId)
+  return {
+    ...(app.checklistAnswers || {}),
+    plan: app.plan && app.stripePriceId ? app.plan : null,
+    cardOnFile: cardReady,
+    email: app.email,
+    mobile: app.mobileE164 || app.checklistAnswers?.mobile || '',
+    mobileE164: app.mobileE164 || '',
+    country: app.checklistAnswers?.country || 'US',
+  }
 }
 
 export async function approveApplication(
@@ -93,6 +108,7 @@ export async function approveApplication(
   billing: BillingPort,
   now: string,
   notes: string,
+  cardUpdateUrl = CARD_STEP_URL,
 ): Promise<Decision> {
   if (app.status === 'approved' && app.stripeSubscriptionId) {
     return {
@@ -118,7 +134,39 @@ export async function approveApplication(
       detached: false,
     }
   }
-  const blocked = missingCard(app)
+  if (app.paymentReceived && app.stripeSubscriptionId) {
+    return {
+      ok: true,
+      message: 'Approved. Payment was already received, so nothing new was charged. The listing is public.',
+      doctor: {
+        is_approved: true,
+        verification_status: 'verified',
+        verified_at: now,
+        stripe_subscription_id: app.stripeSubscriptionId,
+        membership_tier: 'pro',
+        paid_at: now,
+      },
+      application: {
+        status: 'approved',
+        stripe_subscription_id: app.stripeSubscriptionId,
+        admin_notes: notesOrNull(notes),
+        reviewed_at: now,
+      },
+      email: approvedEmail(app.email, app.firstName, null, {
+        lastName: app.lastName || app.firstName,
+        profileUrl: app.profileUrl,
+        plan: app.plan,
+        priceLabel: app.priceLabel,
+        amountLabel: null,
+        receiptUrl: null,
+      }),
+      sms: approvalSmsFor(app),
+      charged: true,
+      detached: false,
+    }
+  }
+
+  const blocked = approveBlockMessage(applicationGaps(checklistFor(app)))
   if (blocked || !app.stripeCustomerId || !app.stripePaymentMethodId || !app.stripePriceId) {
     return { ok: false, message: blocked || 'There is no card on file yet.', doctor: null, application: null, email: null, sms: null, charged: false, detached: false }
   }
@@ -152,58 +200,90 @@ export async function approveApplication(
     }
   }
 
-  if (charge.paymentState === 'failed') {
+  if (charge.paymentState !== 'paid') {
+    const bank = charge.paymentState === 'requires_action'
+    const invoice = bank ? safePayUrl(charge.hostedInvoiceUrl) : null
+    if (bank && invoice) {
+      return {
+        ok: true,
+        message: 'Not published. Their bank still needs a confirmation. The email and text include a Stripe link.',
+        doctor: {
+          is_approved: false,
+          verification_status: 'hidden',
+          stripe_subscription_id: charge.subscriptionId,
+        },
+        application: {
+          status: 'needs_action',
+          stripe_subscription_id: charge.subscriptionId,
+          admin_notes: notesOrNull(notes),
+          reviewed_at: now,
+          charge_attempt: app.chargeAttempt,
+        },
+        email: unpaidEmail(app.email, app.firstName, invoice, 'bank'),
+        sms: paymentSmsFor({
+          smsConsent: app.smsConsent,
+          mobileE164: app.mobileE164,
+          lastName: app.lastName,
+          payUrl: invoice,
+        }),
+        charged: false,
+        detached: false,
+      }
+    }
     return {
       ok: false,
-      message: charge.errorMessage || 'The card was declined. Nothing was published.',
-      doctor: null,
-      application: { status: app.status, charge_attempt: app.chargeAttempt + 1, admin_notes: notesOrNull(notes) },
-      email: null,
-      sms: null,
+      message: charge.errorMessage || 'The card was declined. Nothing was published. They can save a new card on the application.',
+      doctor: {
+        is_approved: false,
+        verification_status: 'hidden',
+        stripe_subscription_id: null,
+      },
+      application: {
+        status: 'needs_action',
+        stripe_subscription_id: null,
+        admin_notes: notesOrNull(notes),
+        reviewed_at: now,
+        charge_attempt: app.chargeAttempt + 1,
+      },
+      email: newCardEmail(app.email, app.firstName, cardUpdateUrl),
+      sms: newCardSmsFor({
+        smsConsent: app.smsConsent,
+        mobileE164: app.mobileE164,
+        lastName: app.lastName,
+        cardUrl: cardUpdateUrl,
+      }),
       charged: false,
       detached: false,
     }
   }
 
-  const needsAction = charge.paymentState === 'requires_action'
-  const doctor: DoctorWrite = {
-    is_approved: true,
-    verification_status: 'verified',
-    verified_at: now,
-    stripe_subscription_id: charge.subscriptionId,
-  }
-  if (!needsAction) {
-    doctor.membership_tier = 'pro'
-    doctor.paid_at = now
-  }
-
   return {
     ok: true,
-    message: needsAction
-      ? 'Approved. Their bank still needs a confirmation. The email includes a Stripe link.'
-      : 'Approved. Their membership is active and the listing is public.',
-    doctor,
+    message: 'Approved. Their membership is active and the listing is public.',
+    doctor: {
+      is_approved: true,
+      verification_status: 'verified',
+      verified_at: now,
+      stripe_subscription_id: charge.subscriptionId,
+      membership_tier: 'pro',
+      paid_at: now,
+    },
     application: {
-      status: needsAction ? 'needs_action' : 'approved',
+      status: 'approved',
       stripe_subscription_id: charge.subscriptionId,
       admin_notes: notesOrNull(notes),
       reviewed_at: now,
     },
-    email: approvedEmail(
-      app.email,
-      app.firstName,
-      needsAction ? charge.hostedInvoiceUrl : null,
-      needsAction ? null : {
-        lastName: app.lastName || app.firstName,
-        profileUrl: app.profileUrl,
-        plan: app.plan,
-        priceLabel: app.priceLabel,
-        amountLabel: charge.amountLabel || null,
-        receiptUrl: charge.receiptUrl || null,
-      },
-    ),
-    sms: needsAction ? null : approvalSmsFor(app),
-    charged: !needsAction,
+    email: approvedEmail(app.email, app.firstName, null, {
+      lastName: app.lastName || app.firstName,
+      profileUrl: app.profileUrl,
+      plan: app.plan,
+      priceLabel: app.priceLabel,
+      amountLabel: charge.amountLabel || null,
+      receiptUrl: charge.receiptUrl || null,
+    }),
+    sms: approvalSmsFor(app),
+    charged: true,
     detached: false,
   }
 }
@@ -236,10 +316,23 @@ export async function declineApplication(
       detached = false
     }
   }
+  let refunded = false
+  if (app.paymentReceived && app.stripeSubscriptionId && billing.cancelAndRefund) {
+    try {
+      await billing.cancelAndRefund(app.stripeSubscriptionId)
+      refunded = true
+    } catch {
+      refunded = false
+    }
+  }
 
   return {
     ok: true,
-    message: 'Declined. The listing stays hidden and the card was removed. Nothing was charged.',
+    message: refunded
+      ? 'Declined. The listing stays hidden, the membership was canceled, and the payment was refunded.'
+      : app.paymentReceived
+        ? 'Declined. The listing stays hidden. The refund did not complete, so check Stripe before telling them the money was returned.'
+        : 'Declined. The listing stays hidden and the card was removed. Nothing was charged.',
     doctor: {
       is_approved: false,
       verification_status: 'hidden',
@@ -251,7 +344,9 @@ export async function declineApplication(
       admin_notes: notesOrNull(notes),
       reviewed_at: now,
     },
-    email: app.email.includes('@') ? declinedEmail(app.email, app.firstName) : null,
+    email: app.email.includes('@')
+      ? declinedEmail(app.email, app.firstName, refunded ? 'refunded' : app.paymentReceived ? 'refund_failed' : 'none')
+      : null,
     sms: null,
     charged: false,
     detached,

@@ -1,12 +1,15 @@
+import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabase-admin'
+import { adminIsConfigured, createAdminClient } from '@/lib/supabase-admin'
 import {
   getNotifySettings,
   logNotification,
   type MatchedSubscriber,
 } from '@/lib/doctor-joined-notify'
 import { getMarketingResend, getMarketingFrom, wrapMarketingEmail } from '@/lib/marketing-email'
-import { sendWaitlistDoctorJoinedText, waitlistDoctorJoinedText } from '@/lib/sms/waitlist-alert'
+import { textWaitlistOnce } from '@/lib/go-live/waitlist-text-send'
+import { orderWaitlistTiers } from '@/lib/go-live/plan'
+import { isPracticeListing, listingCardCopy, listingDisplayName } from '@/lib/listing-display'
 
 /**
  * Cron: Process pending doctor-joined notification queue.
@@ -25,6 +28,7 @@ import { sendWaitlistDoctorJoinedText, waitlistDoctorJoinedText } from '@/lib/sm
  */
 async function textJoinedSubscriber(
   supabase: ReturnType<typeof createAdminClient>,
+  doctorId: string,
   subscriberId: string,
   doctorName: string,
   city: string | null,
@@ -36,10 +40,17 @@ async function textJoinedSubscriber(
       .select('sms_phone, sms_consent, sms_opted_out_at')
       .eq('id', subscriberId)
       .maybeSingle()
-    if (error || !data?.sms_consent || !data.sms_phone || data.sms_opted_out_at) return
-    const body = waitlistDoctorJoinedText(doctorName, city || '', profileUrl)
-    if (!body.includes('https://neurochiro.co/')) return
-    await sendWaitlistDoctorJoinedText(data.sms_phone, body)
+    if (error || !data) return
+    await textWaitlistOnce({
+      doctorId,
+      subscriberId,
+      phone: data.sms_phone || null,
+      consent: data.sms_consent === true,
+      optedOut: Boolean(data.sms_opted_out_at),
+      doctorName,
+      city: city || '',
+      profileUrl,
+    })
   } catch (err) {
     console.warn('[DOCTOR-JOINED-SEND] Text skipped:', err instanceof Error ? err.message : 'failed')
   }
@@ -50,6 +61,9 @@ export async function GET(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (!adminIsConfigured()) {
+    return NextResponse.json({ error: 'Supabase environment is missing' }, { status: 500 })
   }
 
   const settings = await getNotifySettings()
@@ -62,12 +76,15 @@ export async function GET(req: NextRequest) {
 
   // ── Email 1: Process pending queue entries past hold window ──
 
-  const { data: pendingEntries } = await (supabase as any)
+  const onlyDoctor = req.nextUrl.searchParams.get('doctor')
+  let pendingQuery = (supabase as any)
     .from('doctor_notify_queue')
     .select('*')
     .eq('status', 'pending')
     .lte('send_after', now.toISOString())
     .order('created_at', { ascending: true })
+  if (onlyDoctor) pendingQuery = pendingQuery.eq('doctor_id', onlyDoctor)
+  const { data: pendingEntries } = await pendingQuery
 
   let email1Sent = 0
   let email1Failed = 0
@@ -83,7 +100,7 @@ export async function GET(req: NextRequest) {
     // Load doctor info
     const { data: doctor } = await (supabase as any)
       .from('doctors')
-      .select('first_name, last_name, clinic_name, city, state, slug, photo_url, verification_status')
+      .select('first_name, last_name, clinic_name, city, state, slug, photo_url, verification_status, listing_format, co_owners')
       .eq('id', entry.doctor_id)
       .single()
 
@@ -110,23 +127,31 @@ export async function GET(req: NextRequest) {
       continue
     }
 
-    const doctorName = `Dr. ${doctor.first_name} ${doctor.last_name}`
+    const doctorName = listingDisplayName(doctor)
+    const ownerLine = isPracticeListing(doctor) ? listingCardCopy(doctor).detail : ''
+    const placeLine = isPracticeListing(doctor)
+      ? [ownerLine, [doctor.city, doctor.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
+      : `${doctor.clinic_name ? `${doctor.clinic_name} · ` : ''}${doctor.city}, ${doctor.state}`
     const profileUrl = `https://neurochiro.co/directory/${doctor.slug}`
     const contactUrl = `https://neurochiro.co/contact-request?doctor=${doctor.slug}&source=doctor_joined`
 
     // Batch multiple doctors near same subscriber: check if this subscriber
     // has other pending entries. For now, send per-doctor (batching is a future optimization).
-    const subscribers = entry.matched_subscribers as MatchedSubscriber[]
+    const subscribers = orderWaitlistTiers((entry.matched_subscribers as MatchedSubscriber[]).map((sub) => ({
+      ...sub,
+      distanceMiles: sub.distance_miles,
+      confirmed: sub.confirmed !== false,
+    })))
 
     for (const sub of subscribers) {
       // Re-check subscriber status
       const { data: subRecord } = await (supabase as any)
         .from('subscribers')
-        .select('status, unsubscribed_at')
+        .select('status, unsubscribed_at, email')
         .eq('id', sub.id)
         .single()
 
-      if (!subRecord || subRecord.status !== 'confirmed' || subRecord.unsubscribed_at) {
+      if (!subRecord || subRecord.unsubscribed_at) {
         await logNotification({
           queue_id: entry.id,
           doctor_id: entry.doctor_id,
@@ -139,6 +164,48 @@ export async function GET(req: NextRequest) {
           subscriber_state: sub.state,
         })
         email1Suppressed++
+        continue
+      }
+
+      if (subRecord.status !== 'confirmed') {
+        const { error: introDedup } = await (supabase as any)
+          .from('doctor_notifications')
+          .insert({ doctor_id: entry.doctor_id, subscriber_id: sub.id, email_number: 1, queue_id: entry.id })
+        if (introDedup) {
+          await logNotification({
+            queue_id: entry.id,
+            doctor_id: entry.doctor_id,
+            subscriber_id: sub.id,
+            email_number: 1,
+            status: 'suppressed',
+            suppression_reason: 'already_notified',
+            distance_miles: sub.distance_miles,
+            subscriber_city: sub.city,
+            subscriber_state: sub.state,
+          })
+          email1Suppressed++
+          continue
+        }
+        const token = crypto.randomBytes(32).toString('hex')
+        const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
+        await (supabase as any).from('subscribers').update({
+          token_hash: tokenHash,
+          token_expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        }).eq('id', sub.id)
+        const confirmUrl = `https://neurochiro.co/api/confirm?token=${token}`
+        try {
+          const resend = getMarketingResend()
+          await resend.emails.send({
+            from: getMarketingFrom(),
+            to: [sub.email],
+            subject: `${doctorName} just listed near you`,
+            html: wrapMarketingEmail(`<p>Confirm your email and meet ${doctorName}.</p><p><a href="${confirmUrl}">Confirm and see ${doctorName}</a></p><p><a href="${profileUrl}">Profile</a></p><p><a href="${contactUrl}">Have their office call me</a></p>`),
+          })
+          email1Sent++
+        } catch (err) {
+          console.error('[DOCTOR-JOINED-SEND] Confirm intro failed', err instanceof Error ? err.name : 'error')
+        }
+        await textJoinedSubscriber(supabase, entry.doctor_id, sub.id, doctorName, doctor.city, profileUrl)
         continue
       }
 
@@ -171,9 +238,9 @@ export async function GET(req: NextRequest) {
         const bodyHtml = `
           <p style="font-size:15px;color:#333;line-height:1.7;">You've been waiting for a nervous system chiropractor near you. ${doctorName} just listed in ${doctor.city}, ${distLabel} from your ZIP.</p>
           <div style="background:#f8f6f2;border-radius:12px;padding:20px;margin:20px 0;text-align:center;">
-            ${doctor.photo_url ? `<img src="${doctor.photo_url}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;margin:0 auto 12px;display:block;" />` : ''}
+            ${!isPracticeListing(doctor) && doctor.photo_url ? `<img src="${doctor.photo_url}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;margin:0 auto 12px;display:block;" />` : ''}
             <p style="font-size:18px;font-weight:900;color:#1E2D3B;margin:0 0 4px;">${doctorName}</p>
-            <p style="font-size:14px;color:#718096;margin:0;">${doctor.clinic_name ? `${doctor.clinic_name} · ` : ''}${doctor.city}, ${doctor.state}</p>
+            <p style="font-size:14px;color:#718096;margin:0;">${placeLine}</p>
             <p style="font-size:13px;color:#718096;margin:4px 0 0;">${distLabel} from you</p>
           </div>
           <p style="font-size:15px;color:#333;line-height:1.7;">If you'd rather they reach out to you, tap below and leave your name and number. I'll send it straight to their office.</p>
@@ -209,7 +276,7 @@ export async function GET(req: NextRequest) {
           resend_id: (result as any)?.data?.id || undefined,
         })
         email1Sent++
-        await textJoinedSubscriber(supabase, sub.id, doctorName, doctor.city, profileUrl)
+        await textJoinedSubscriber(supabase, entry.doctor_id, sub.id, doctorName, doctor.city, profileUrl)
       } catch (err) {
         console.error(`[DOCTOR-JOINED-SEND] Email 1 failed for ${sub.email}:`, err)
         // Roll back dedupe on failure
@@ -256,13 +323,13 @@ export async function GET(req: NextRequest) {
   for (const entry of (sentEntries || [])) {
     const { data: doctor } = await (supabase as any)
       .from('doctors')
-      .select('first_name, last_name, clinic_name, city, state, slug, verification_status')
+      .select('first_name, last_name, clinic_name, city, state, slug, verification_status, listing_format, co_owners')
       .eq('id', entry.doctor_id)
       .single()
 
     if (!doctor || doctor.verification_status !== 'verified') continue
 
-    const doctorName = `Dr. ${doctor.first_name} ${doctor.last_name}`
+    const doctorName = listingDisplayName(doctor)
     const profileUrl = `https://neurochiro.co/directory/${doctor.slug}`
     const contactUrl = `https://neurochiro.co/contact-request?doctor=${doctor.slug}&source=doctor_joined`
     const subscribers = entry.matched_subscribers as MatchedSubscriber[]

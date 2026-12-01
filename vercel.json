@@ -1,4 +1,5 @@
 {
+  "regions": ["pdx1"],
   "installCommand": "npm install --legacy-peer-deps",
   "crons": [
     {
@@ -8,10 +9,6 @@
     {
       "path": "/api/cron/daily-talent-drop",
       "schedule": "0 8 * * 2"
-    },
-    {
-      "path": "/api/cron/profile-nudger",
-      "schedule": "0 13 * * *"
     },
     {
       "path": "/api/cron/analytics-compiler",
@@ -79,7 +76,7 @@
     },
     {
       "path": "/api/cron/application-reminders",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 12-23,0,1 * * *"
     },
     {
       "path": "/api/cron/student-calls",
@@ -92,6 +89,34 @@
     {
       "path": "/api/cron/sms-release",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/founder-followup",
+      "schedule": "30 13 * * *"
+    },
+    {
+      "path": "/api/cron/member-setup-nudges",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/unpaid-listings",
+      "schedule": "20 * * * *"
+    },
+    {
+      "path": "/api/cron/profile-build",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/webhook-health",
+      "schedule": "15 * * * *"
+    },
+    {
+      "path": "/api/cron/go-live-retry",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/go-live-reconcile",
+      "schedule": "0 13 * * *"
     }
   ],
   "redirects": [

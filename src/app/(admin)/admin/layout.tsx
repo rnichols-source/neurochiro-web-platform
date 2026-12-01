@@ -1,39 +1,24 @@
 import { redirect } from 'next/navigation'
-import { checkAdminAuth } from '@/lib/admin-auth'
-import { createAdminClient } from '@/lib/supabase-admin'
-import { countAttention } from '@/lib/leads/attention-count'
+import { loadAdminActor } from '@/lib/admin-auth'
+import { isAdminRole } from '@/lib/founder'
+import { loadShellAlerts } from '@/lib/founder/alerts'
 import { AdminShell } from './admin-shell'
 
 export const dynamic = 'force-dynamic'
+export const preferredRegion = 'pdx1'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  let user: { id: string; email?: string | null }
-  try {
-    user = await checkAdminAuth()
-  } catch {
-    redirect('/login?next=/admin')
-  }
+  const [actor, alerts] = await Promise.all([
+    loadAdminActor().catch(() => null),
+    loadShellAlerts().catch(() => []),
+  ])
+  if (!actor || !isAdminRole(actor.role)) redirect('/login?next=/admin')
 
-  const admin = createAdminClient()
-  const { data: profile } = await admin
-    .from('profiles')
-    .select('role, full_name')
-    .eq('id', user.id)
-    .maybeSingle()
-
-  let leadAttention: number | null = null
-  try {
-    leadAttention = await countAttention()
-  } catch (err) {
-    console.error('admin lead badge', err instanceof Error ? err.name : 'error')
-    leadAttention = null
-  }
-
-  const role = profile?.role || ''
-  const name = profile?.full_name || user.email || 'Admin'
+  const role = actor.role
+  const name = actor.name || actor.user.email || 'Admin'
 
   return (
-    <AdminShell role={role} name={name} leadAttention={leadAttention}>
+    <AdminShell role={role} name={name} alerts={alerts}>
       {children}
     </AdminShell>
   )

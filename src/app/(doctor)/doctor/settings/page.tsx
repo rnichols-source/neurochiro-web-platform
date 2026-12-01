@@ -7,9 +7,12 @@ import { listBlockedPeople, saveNotificationPrefs, unblockUser } from "@/app/act
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/portal/PageHeader";
 import LeadTextAlerts from "./LeadTextAlerts";
+import OfficeAlerts from "./OfficeAlerts";
+import { useSettingsSeed } from "./seed";
 
 export default function SettingsPage() {
   const router = useRouter();
+  const chrome = useSettingsSeed();
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -30,6 +33,13 @@ export default function SettingsPage() {
   const [blocked, setBlocked] = useState<{ id: string; full_name: string }[]>([]);
 
   useEffect(() => {
+    if (chrome) {
+      const el = document.getElementById('current-email');
+      if (el) el.textContent = chrome.email || '';
+      if (chrome.prefs) setNotifPrefs(prev => ({ ...prev, ...chrome.prefs }));
+      setBlocked(chrome.blocked);
+      return;
+    }
     const supabase = createClient();
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return;
@@ -43,7 +53,7 @@ export default function SettingsPage() {
       }
       setBlocked(await listBlockedPeople());
     });
-  }, []);
+  }, [chrome]);
 
   const handleSavePrefs = async () => {
     setSavingPrefs(true);
@@ -104,7 +114,7 @@ export default function SettingsPage() {
         <h2 className="text-sm font-bold text-gray-400 tracking-wide mb-4">Notifications</h2>
         <div className="space-y-4">
           {[
-            { key: 'appointment_requests', label: 'Appointment Requests', desc: 'When a patient requests an appointment' },
+            { key: 'appointment_requests', label: 'Appointment Requests', desc: 'When a community member requests an appointment' },
             { key: 'referrals', label: 'Referrals', desc: 'When a doctor sends you a referral' },
             { key: 'messages', label: 'Messages', desc: 'When you receive a new message' },
             { key: 'system_updates', label: 'Platform Updates', desc: 'News and feature updates from NeuroChiro' },
@@ -132,6 +142,8 @@ export default function SettingsPage() {
           {prefsSaved ? 'Saved!' : savingPrefs ? 'Saving...' : 'Save Preferences'}
         </button>
       </div>
+
+      <OfficeAlerts />
 
       <LeadTextAlerts />
 

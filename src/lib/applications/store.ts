@@ -1,7 +1,10 @@
 import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase-admin'
+import { pinDoctor } from '@/lib/go-live/pin'
 import { isMissingColumn } from '@/lib/leads/schema'
+import { applicationGaps } from './checklist.ts'
+import { applicationStatusAfterCard, shouldRechargeAfterNewCard } from './status.ts'
 import { applicationStopLabel, type ApplicationAnswers } from './answers.ts'
 import type { AdminApplicationRow } from './admin-row.ts'
 import { doctorProfileUrl } from './approval-sms.ts'
@@ -89,6 +92,23 @@ export function mapApplication(row: Row, doctor?: Row | null, profile?: Row | nu
     mobileE164: contact.mobileE164 || null,
     smsConsent: contact.smsConsent,
     priceLabel: text(row.price_label) || null,
+    paymentReceived: typeof row.payment_received_at === 'string' && row.payment_received_at.length > 0,
+    checklistAnswers: {
+      practiceApproach: text(row.practice_approach),
+      heardAbout: text(row.heard_about),
+      whyJoin: text(row.why_join),
+      techniques: text(row.techniques),
+      usesNervousSystemScans: typeof row.uses_nervous_system_scans === 'boolean' ? row.uses_nervous_system_scans : null,
+      scanTypes: text(row.scan_types),
+      yearsInPractice: typeof row.years_in_practice === 'number' ? row.years_in_practice : null,
+      officeAddress: text(row.office_address),
+      city: text(row.city),
+      country: text(row.country),
+      website: text(row.website),
+      instagram: text(row.instagram),
+      mobile: contact.mobileE164,
+      mobileE164: contact.mobileE164,
+    },
     currency: text(row.currency) || null,
     answers: {
       name: `${firstName} ${lastName}`.trim(),
@@ -106,6 +126,7 @@ export function mapApplication(row: Row, doctor?: Row | null, profile?: Row | nu
       scanTypes: text(row.scan_types),
       yearsInPractice: typeof row.years_in_practice === 'number' ? row.years_in_practice : null,
       officeAddress: text(row.office_address),
+      officePhone: text(row.office_phone) || text(row.public_phone),
       website: text(row.website),
       instagram: text(row.instagram),
       heardAbout: text(row.heard_about),
@@ -183,7 +204,7 @@ function answerPatch(answers: ApplicationAnswers, referralCode: string, now: str
     instagram: answers.instagram || null,
     heard_about: answers.heardAbout,
     why_join: answers.whyJoin,
-    referral_code: referralCode || null,
+    ...(referralCode ? { referral_code: referralCode } : {}),
     updated_at: now,
   }
 }
@@ -260,6 +281,7 @@ export async function saveAnswers(doctorId: string, userId: string, answers: App
     }
   }
   await saveDoctorAlertPhone(doctorId, answers.mobileE164, answers.smsConsent, now)
+  await pinDoctor(doctorId, answers.officeAddress, answers.city, answers.state, answers.country)
   return true
 }
 
@@ -332,7 +354,7 @@ export async function saveDraftStep(input: {
   }
   const patch: Record<string, unknown> = {
     ...input.fields,
-    referral_code: input.referralCode || null,
+    ...(input.referralCode ? { referral_code: input.referralCode } : {}),
     updated_at: now,
     step_reached: reached,
   }
@@ -382,48 +404,71 @@ export async function markCardOnFile(input: {
   sessionId: string
   userId: string
   doctorId: string
-}): Promise<{ application: StoredApplication; notify: boolean } | null> {
+  /** True only after Stripe reports the SetupIntent status is succeeded. */
+  confirmed: boolean
+}): Promise<{ application: StoredApplication; notify: boolean; recharge: boolean; cancelSubscriptionId: string | null } | null> {
   const client = db()
   const current = await client.from('doctor_applications').select('*').eq('id', input.applicationId).maybeSingle()
   const currentRow = one(current)
   if (current.error || !currentRow) return null
   if (text(currentRow.user_id) && input.userId && text(currentRow.user_id) !== input.userId) return null
-  const terminal = currentRow.status === 'approved' || currentRow.status === 'declined'
+  const previousStatus = text(currentRow.status) || 'draft'
+  const terminal = previousStatus === 'approved' || previousStatus === 'declined'
   const alreadySaved = currentRow.card_on_file === true
-  const notify = !alreadySaved && !terminal
-  if (!alreadySaved) {
-    const updated = await client.from('doctor_applications').update({
-      stripe_customer_id: input.customerId,
-      stripe_payment_method_id: input.paymentMethodId,
-      stripe_setup_session_id: input.sessionId,
-      card_on_file: true,
-      status: terminal ? currentRow.status : 'under_review',
-      updated_at: new Date().toISOString(),
-    }).eq('id', input.applicationId)
-    if (updated.error) return null
-    if (input.userId) {
-      await client.from('profiles').update({ stripe_customer_id: input.customerId }).eq('id', input.userId)
-    }
-    if (input.doctorId) {
-      const doctorPatch: Record<string, string> = { stripe_customer_id: input.customerId }
-      const city = text(currentRow.city)
-      const state = text(currentRow.state)
-      const country = text(currentRow.country)
-      const address = text(currentRow.office_address)
-      const website = text(currentRow.website)
-      const instagram = text(currentRow.instagram)
-      if (city) doctorPatch.city = city
-      if (state) doctorPatch.state = state
-      if (country) doctorPatch.country = country === 'OTHER' ? 'US' : country
-      if (address) doctorPatch.address = address
-      if (website) doctorPatch.website_url = website
-      if (instagram) doctorPatch.instagram_url = `https://www.instagram.com/${instagram}/`
-      await client.from('doctors').update(doctorPatch).eq('id', input.doctorId)
-    }
+  const paymentReceived = typeof currentRow.payment_received_at === 'string' && currentRow.payment_received_at.length > 0
+  const subscriptionId = text(currentRow.stripe_subscription_id) || null
+  const nextStatus = applicationStatusAfterCard({
+    setupStatus: input.confirmed ? 'succeeded' : null,
+    currentStatus: previousStatus,
+    paymentReceived,
+  })
+  if (!input.confirmed || !nextStatus) return null
+  const sameMethod = text(currentRow.stripe_payment_method_id) === input.paymentMethodId
+  if (alreadySaved && sameMethod && previousStatus === nextStatus && previousStatus !== 'needs_action') {
+    const application = await loadApplicationById(input.applicationId)
+    if (!application) return null
+    return { application, notify: false, recharge: false, cancelSubscriptionId: null }
+  }
+  const notify = !alreadySaved && !terminal && nextStatus === 'under_review'
+  const recharge = shouldRechargeAfterNewCard({ previousStatus, paymentReceived, subscriptionId })
+  const cancelSubscriptionId = previousStatus === 'needs_action' && subscriptionId && !paymentReceived ? subscriptionId : null
+  const patch: Record<string, unknown> = {
+    stripe_customer_id: input.customerId,
+    stripe_payment_method_id: input.paymentMethodId,
+    stripe_setup_session_id: input.sessionId,
+    card_on_file: true,
+    status: nextStatus,
+    updated_at: new Date().toISOString(),
+  }
+  if (previousStatus === 'needs_action') patch.stripe_subscription_id = null
+  // The old create call used this attempt's idempotency key. A fresh key lets the next approval start a new subscription.
+  if (cancelSubscriptionId) {
+    patch.charge_attempt = (typeof currentRow.charge_attempt === 'number' ? currentRow.charge_attempt : 0) + 1
+  }
+  const updated = await client.from('doctor_applications').update(patch).eq('id', input.applicationId)
+  if (updated.error) return null
+  if (input.userId) {
+    await client.from('profiles').update({ stripe_customer_id: input.customerId }).eq('id', input.userId)
+  }
+  if (input.doctorId && !alreadySaved) {
+    const doctorPatch: Record<string, string> = { stripe_customer_id: input.customerId }
+    const city = text(currentRow.city)
+    const state = text(currentRow.state)
+    const country = text(currentRow.country)
+    const address = text(currentRow.office_address)
+    const website = text(currentRow.website)
+    const instagram = text(currentRow.instagram)
+    if (city) doctorPatch.city = city
+    if (state) doctorPatch.state = state
+    if (country) doctorPatch.country = country === 'OTHER' ? 'US' : country
+    if (address) doctorPatch.address = address
+    if (website) doctorPatch.website_url = website
+    if (instagram) doctorPatch.instagram_url = `https://www.instagram.com/${instagram}/`
+    await client.from('doctors').update(doctorPatch).eq('id', input.doctorId)
   }
   const application = await loadApplicationById(input.applicationId)
   if (!application) return null
-  return { application, notify }
+  return { application, notify, recharge, cancelSubscriptionId }
 }
 
 export async function persistDecision(input: {
@@ -468,6 +513,11 @@ async function notesKeepingContact(applicationId: string, nextNotes: string | nu
   )
 }
 
+function latestStamp(hour: string, day: string): string | null {
+  if (hour && day) return hour > day ? hour : day
+  return hour || day || null
+}
+
 export type { AdminApplicationRow } from './admin-row.ts'
 
 export async function listAdminApplications(): Promise<{ rows: AdminApplicationRow[]; error: string | null }> {
@@ -480,7 +530,7 @@ export async function listAdminApplications(): Promise<{ rows: AdminApplicationR
     return { rows: [], error: 'The applications table is not ready yet. Run the SQL file, then refresh this page.' }
   }
   const rows = many(result)
-  const doctorIds = rows.map((row) => text(row.doctor_id)).filter(Boolean)
+  const doctorIds = rows.flatMap((row) => [text(row.doctor_id), text(row.referred_by_doctor_id)]).filter(Boolean)
   const userIds = rows.map((row) => text(row.user_id)).filter(Boolean)
   const [doctors, profiles] = await Promise.all([
     doctorIds.length ? db().from('doctors').select('id, first_name, last_name, email, slug').in('id', doctorIds) : Promise.resolve({ data: [] }),
@@ -496,6 +546,14 @@ export async function listAdminApplications(): Promise<{ rows: AdminApplicationR
         : mapped.answers.usesNervousSystemScans === false
           ? 'No'
           : 'Not answered'
+      const gaps = applicationGaps({
+        ...(mapped.checklistAnswers || {}),
+        plan: mapped.plan && mapped.stripePriceId ? mapped.plan : null,
+        cardOnFile: mapped.cardOnFile && Boolean(mapped.stripeCustomerId) && Boolean(mapped.stripePaymentMethodId),
+        email: mapped.email,
+        mobile: mapped.mobileE164 || '',
+        country: mapped.answers.country,
+      })
       return {
         id: mapped.id,
         status: mapped.status,
@@ -515,9 +573,17 @@ export async function listAdminApplications(): Promise<{ rows: AdminApplicationR
         instagram: mapped.answers.instagram,
         heardAbout: mapped.answers.heardAbout,
         whyJoin: mapped.answers.whyJoin,
+        referredBy: (() => {
+          const referrer = doctorMap.get(text(row.referred_by_doctor_id))
+          if (referrer) return `Dr. ${text(referrer.first_name)} ${text(referrer.last_name)}`.replace(/\s+/g, ' ').trim()
+          return text(row.referrer_name) || text(row.referral_code)
+        })(),
         notes: humanAdminNotes(text(row.admin_notes)),
         mobile: mapped.mobileE164 || '',
         smsConsent: mapped.smsConsent ? consentStatusLabel(true, contactFromApplicationRow(row).smsConsentAt) : 'No',
+        lastActivity: text(row.updated_at) || text(row.created_at),
+        missing: gaps.map((gap) => gap.label),
+        complete: gaps.length === 0,
         stoppedAt: applicationStopLabel({
           status: mapped.status,
           cardOnFile: mapped.cardOnFile,
@@ -540,6 +606,8 @@ export async function listAdminApplications(): Promise<{ rows: AdminApplicationR
           },
         }),
         createdAt: text(row.created_at),
+        lastContacted: latestStamp(text(row.reminder_1h_sent_at), text(row.reminder_24h_sent_at)),
+        paymentReceived: mapped.paymentReceived === true,
       }
     }),
     error: null,

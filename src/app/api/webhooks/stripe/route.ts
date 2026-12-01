@@ -10,8 +10,16 @@ import { fulfillSynapseCheckout, lapseSynapseSubscription } from "@/lib/synapse/
 import { noteSynapsePaymentFailed, synapseUpdateShouldLapse } from "@/lib/synapse/payment-failed";
 import { supabaseSeminarStore } from "@/lib/seminars/fulfill-db";
 import { accessForStripeStatus } from "@/lib/portal/membership";
-import { fulfillDoctorApplicationSetup } from "@/lib/applications/fulfill";
+import { fulfillDoctorApplicationSetup, fulfillDoctorApplicationSetupIntent } from "@/lib/applications/fulfill";
+import { invalidateDoctorStripe } from "@/lib/billing/stripe-cache";
 import { syncDoctorMembershipByCustomer } from "@/lib/applications/membership-sync";
+import { customerIdFromInvoice, settleMemberReferral } from "@/lib/member-referrals/settle";
+import { ingestMembershipCheckout, noteMembershipInvoicePaid } from "@/lib/go-live/checkout";
+import { deferGoLive } from "@/lib/go-live/defer";
+import { noteSignatureFailure, noteWebhookEvent } from "@/lib/go-live/webhook-health";
+import { signatureFailureIsActionable } from "@/lib/go-live/health";
+import { claimWebhookEvent, finishWebhookEvent } from "@/lib/go-live/webhook-claim";
+import { subscriptionIdFromInvoice } from "@/lib/go-live/plan";
 import {
   isUndefinedPaymentIssueColumn,
   planSubscriptionChange,
@@ -22,6 +30,10 @@ import type { Database } from "@/types/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type AdminClient = SupabaseClient<Database>;
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 const NON_MEMBERSHIP_TYPES = new Set(["synapse_seat", "seminar_package"]);
 
@@ -159,6 +171,9 @@ async function applyMembershipFromSubscription(
   const profile = await loadBillingProfile(admin, customerId);
   if (!profile) {
     await syncDoctorMembershipByCustomer(admin, customerId, subscription.status || "");
+    if ((subscription.status || "").toLowerCase() === "active") {
+      await settleMemberReferral({ customerId, invoicePaid: true });
+    }
     return;
   }
 
@@ -194,6 +209,9 @@ async function applyMembershipFromSubscription(
     if (updated.error) console.error("[WEBHOOK] doctor tier update failed", updated.error.code);
   }
   await syncDoctorMembershipByCustomer(admin, customerId, status);
+  if (status.toLowerCase() === "active") {
+    await settleMemberReferral({ customerId, invoicePaid: true });
+  }
 }
 
 export async function POST(req: Request) {
@@ -217,25 +235,26 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     const err = error as Error;
     console.error(`Stripe webhook signature error: ${err.message}`);
+    if (signatureFailureIsActionable(signature)) {
+      await noteSignatureFailure().catch(() => undefined)
+    }
     return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 400 });
   }
 
-  // 1. IDEMPOTENCY CHECK
-  const { data: alreadyProcessed } = await supabase
-    .from('processed_webhooks')
-    .select('id')
-    .eq('id', event.id)
-    .single();
-
-  if (alreadyProcessed) {
+  const claim = await claimWebhookEvent(supabase, event)
+  if (claim === 'skip') {
     return NextResponse.json({ received: true, duplicate: true });
   }
 
-  // 2. RECORD PROCESSING START
-  await supabase.from('processed_webhooks').insert({ id: event.id });
-
   try {
     switch (event.type) {
+      case "setup_intent.succeeded": {
+        const intent = event.data.object as { id?: string; metadata?: { type?: string } };
+        if (intent.metadata?.type === "doctor_application_setup" && intent.id) {
+          await fulfillDoctorApplicationSetupIntent(intent.id);
+        }
+        break;
+      }
       case "checkout.session.completed": {
         const session = event.data.object as any;
         if (session.metadata?.type === "doctor_application_setup") {
@@ -259,6 +278,7 @@ export async function POST(req: Request) {
         }
         const userId = session.metadata?.userId;
         const customer = session.customer as string;
+        if (typeof customer === 'string') invalidateDoctorStripe(customer);
 
         if (userId) {
           // Update profile with Stripe customer ID and activate membership
@@ -1048,6 +1068,7 @@ export async function POST(req: Request) {
           }
         }
 
+        deferGoLive(ingestMembershipCheckout(session));
         // Enqueue automations
         Automations.onPaymentSuccess(session);
         break;
@@ -1057,7 +1078,9 @@ export async function POST(req: Request) {
         const session = event.data.object as any;
         if (isSeminarCheckout(session.metadata?.type || "") && session.payment_status === "paid") {
           await fulfillSeminarSession(supabaseSeminarStore(), checkoutFromStripeSession(session));
+          break;
         }
+        deferGoLive(ingestMembershipCheckout(session));
         break;
       }
 
@@ -1087,7 +1110,7 @@ export async function POST(req: Request) {
         // invoice.payment_succeeded — tier already set, no additional update needed
 
         // Auto-cancel payment plan subscriptions after 3 payments
-        const subscriptionId = invoice.subscription;
+        const subscriptionId = subscriptionIdFromInvoice(invoice);
         if (subscriptionId) {
           try {
             const sub = await stripe.subscriptions.retrieve(subscriptionId as string);
@@ -1111,12 +1134,17 @@ export async function POST(req: Request) {
         }
 
         Automations.onPaymentSuccess(invoice);
+        const paidCustomer = customerIdFromInvoice(invoice);
+        if (paidCustomer && Number(invoice.amount_paid || 0) > 0) {
+          await settleMemberReferral({ customerId: paidCustomer, invoicePaid: true });
+        }
+        deferGoLive(noteMembershipInvoicePaid(invoice));
         break;
       }
 
       case "invoice.payment_failed": {
         const invoice = event.data.object;
-        const subscriptionId = readId("subscription" in invoice ? invoice.subscription : null);
+        const subscriptionId = subscriptionIdFromInvoice(invoice) || readId("subscription" in invoice ? invoice.subscription : null);
         const flaggedSynapse = await noteSynapsePaymentFailed(supabase, subscriptionId);
         if (flaggedSynapse) {
           break;
@@ -1152,6 +1180,7 @@ export async function POST(req: Request) {
         if (!skipMembership) {
           await applyMembershipFromSubscription(supabase, subscription);
         }
+        invalidateDoctorStripe(typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id);
 
         Automations.onSubscriptionUpdated(subscription);
         break;
@@ -1168,6 +1197,7 @@ export async function POST(req: Request) {
           break;
         }
         await applyMembershipFromSubscription(supabase, subscription);
+        invalidateDoctorStripe(typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id);
 
         Automations.onSubscriptionCanceled(subscription);
         break;
@@ -1175,7 +1205,11 @@ export async function POST(req: Request) {
     }
   } catch (error) {
     console.error("Webhook Automation Dispatch Error:", error);
+    await finishWebhookEvent(supabase, event.id, 'failed')
+    return NextResponse.json({ error: 'Webhook handler failed' }, { status: 500 });
   }
 
+  await finishWebhookEvent(supabase, event.id, 'completed')
+  await noteWebhookEvent(event.id, event.type).catch(() => undefined);
   return NextResponse.json({ received: true });
 }

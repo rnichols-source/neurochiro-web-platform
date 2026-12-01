@@ -2,12 +2,13 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { isMissingColumn } from '@/lib/leads/schema';
 import { parseLegacyNote } from '@/lib/leads/validate';
+import { isHiddenSpamLead } from '@/lib/leads/spam';
 import { dedupePatientRequests, pipelineTab } from '@/lib/portal/stats';
 
 async function loadContactRequests(admin: any, docId: string) {
   const extended = await admin
     .from('contact_requests')
-    .select('id, name, phone, email, preferred_time, message, note, source, created_at, acknowledged_at, contact_outcome, outcome_detail, status')
+    .select('id, name, phone, email, preferred_time, message, note, source, created_at, acknowledged_at, contact_outcome, outcome_detail, status, admin_note')
     .eq('doctor_id', docId)
     .order('created_at', { ascending: false });
   if (!extended.error) return extended;
@@ -24,17 +25,21 @@ async function loadContactRequests(admin: any, docId: string) {
 
 export async function loadLeadPipeline(doctorId: string) {
   const admin = createAdminClient() as any;
+  const doctor = await admin.from('doctors').select('user_id').eq('id', doctorId).maybeSingle();
+  const leadOwnerId = typeof doctor.data?.user_id === 'string' ? doctor.data.user_id : '';
   const [leadsRes, contactReqRes] = await Promise.all([
-    admin
-      .from('leads')
-      .select('id, first_name, last_name, email, phone, source, stage, notes, last_contacted_at, confirmed_at, created_at')
-      .eq('doctor_id', doctorId)
-      .order('created_at', { ascending: false }),
+    leadOwnerId
+      ? admin
+          .from('leads')
+          .select('id, first_name, last_name, email, phone, source, stage, notes, last_contacted_at, confirmed_at, created_at')
+          .eq('doctor_id', leadOwnerId)
+          .order('created_at', { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
     loadContactRequests(admin, doctorId),
   ]);
 
   const rawLeads = leadsRes.data || [];
-  const contactLeads = (contactReqRes.data || []).map((cr: any) => {
+  const contactLeads = (contactReqRes.data || []).filter((cr: any) => !isHiddenSpamLead(cr)).map((cr: any) => {
     const nameParts = (cr.name || '').trim().split(' ');
     const legacy = parseLegacyNote(cr.note);
     let stage = 'new';

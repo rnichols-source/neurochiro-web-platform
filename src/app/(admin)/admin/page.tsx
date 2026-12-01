@@ -1,124 +1,176 @@
-import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import { adminToday } from '@/lib/admin/metrics'
-import { EmptyState } from '@/components/admin/ui/EmptyState'
-import { KpiTile } from '@/components/admin/ui/KpiTile'
-import { PageHeader } from '@/components/admin/ui/PageHeader'
-import { TodayRefresh } from './today-refresh'
+import { Suspense } from 'react'
+import { PlaceHeader } from '@/components/founder/header'
+import { CouldNotLoad } from '@/components/founder/load-error'
+import { KpiCard, MoneyAlerts, MorningBanner, NeedsCard, OtherCounts, RequestPath, WeekChart, WhoHere } from '@/components/founder/pulse-view'
+import { greeting, firstName } from '@/lib/portal/greeting'
+import { loadAdminActor } from '@/lib/admin-auth'
+import { requireAdminPage } from '@/lib/founder/guard'
+import { etStamp } from '@/lib/founder/format'
+import { buildRequestFunnel } from '@/lib/founder/model'
+import { loadDoctorBilling } from '@/lib/founder/money'
+import {
+  askingKpi,
+  doctorsKpi,
+  listingViewLabel,
+  moneyAlerts,
+  moneyKpis,
+  morningLine,
+  morningNeeds,
+  reachLines,
+  replyMedianLabel,
+  requestWeeks,
+  visitKpi,
+  weekNote,
+  whoCounts,
+  type PulseBilling,
+} from '@/lib/founder/pulse'
+import { loadPulseWindows } from '@/lib/founder/pulse-windows'
+import { loadFounderRoster } from '@/lib/founder/roster'
+import { loadRecentNudges } from '@/lib/founder/send'
+import { loadFounderSettings } from '@/lib/founder/settings'
+import { createAdminClient } from '@/lib/supabase-admin'
+import { loadProfileBuildBoard } from '@/lib/profile-build/board'
 
 export const dynamic = 'force-dynamic'
 
-function money(amount: number, currency: string) {
+export default async function PulsePage() {
+  const now = new Date()
+  await requireAdminPage()
+  const actor = await loadAdminActor()
+  const short = firstName(actor?.name)
+  const helloName = short === 'Raymond' ? 'Ray' : short
+  return (
+    <div className="overflow-x-hidden">
+      <PlaceHeader place="pulse" eyebrow={etStamp(now)} title={`${greeting(now, 'America/New_York')}, ${helloName}`} />
+      <Suspense fallback={<BodySkeleton />}>
+        <PulseMain nowIso={now.toISOString()} />
+      </Suspense>
+    </div>
+  )
+}
+
+async function waitingInstagramDms(): Promise<number | null> {
   try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount)
+    const admin = createAdminClient() as unknown as {
+      from: (table: string) => {
+        select: (columns: string, options: { count: 'exact'; head: true }) => {
+          is: (column: string, value: null) => Promise<{ count: number | null; error: { message?: string } | null }>
+        }
+      }
+    }
+    const { count, error } = await admin.from('ig_dm_items').select('id', { count: 'exact', head: true }).is('sent_at', null)
+    if (error) return null
+    return count ?? 0
   } catch {
-    return `${currency} ${amount.toFixed(2)}`
+    return null
   }
 }
 
-function countText(value: number | null) {
-  return value === null ? 'Unavailable' : String(value)
+function profileCount(board: { ready: boolean; failed: { id: string }[]; loadError?: boolean } | null): number | null {
+  if (!board || board.loadError) return null
+  if (!board.ready) return 0
+  return board.failed.length
 }
 
-export default async function TodayPage() {
-  let today
+async function PulseMain({ nowIso }: { nowIso: string }) {
+  const now = new Date(nowIso)
+  const rosterPromise = loadFounderRoster()
+  const settingsPromise = loadFounderSettings()
+  const buildsPromise = loadProfileBuildBoard().catch(() => null)
+  const dmsPromise = waitingInstagramDms()
+  const windowsPromise = loadPulseWindows().catch(() => null)
+  const nudgesPromise = loadRecentNudges().catch(() => null)
+  let roster
+  let settings
   try {
-    today = await adminToday()
+    ;[roster, settings] = await Promise.all([rosterPromise, settingsPromise])
   } catch {
-    redirect('/login?next=/admin')
+    return <CouldNotLoad what="Pulse" />
   }
-  const foundingComped = today.founding + today.comped
-  const mrrDetail = today.mrrOther.length
-    ? today.mrrOther.map((row) => money(row.amount, row.currency)).join(' · ')
-    : null
-  const needs = [
-    today.pendingApprovals ? { href: '/admin/members?status=pending', label: `${today.pendingApprovals} doctors waiting for approval` } : null,
-    today.invisibleDoctors ? { href: '/admin/coverage?tab=pins', label: `${today.invisibleDoctors} doctors with no usable pin` } : null,
-    today.failedSubscriptions ? { href: '/admin/revenue', label: `${today.failedSubscriptions} subscriptions past due or unpaid` } : null,
-    today.patientRequestsWaiting ? { href: '/admin/leads?tab=requests', label: `${today.patientRequestsWaiting} patient requests need a look` } : null,
-    today.leadsWaitingOnDoctors ? { href: '/admin/leads?tab=requests', label: `${today.leadsWaitingOnDoctors} leads still waiting on a doctor` } : null,
-  ].filter((item): item is { href: string; label: string } => Boolean(item))
+  const [builds, dms, windows, recentNudges] = await Promise.all([buildsPromise, dmsPromise, windowsPromise, nudgesPromise])
+  const officeOn = settings.error ? null : settings.automations.didYouGetIn
+  const needs = morningNeeds({ roster, now, instagram: dms, profileFailed: profileCount(builds), recentNudges })
+  const kpis = [askingKpi(roster, windows), visitKpi(roster, now, windows), doctorsKpi(roster, now)]
+  const live = roster.doctors.filter((doctor) => doctor.verified)
+  const unpaid = live.filter((doctor) => !doctor.paid).length
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-      <PageHeader
-        title="Today"
-        description="Most numbers refresh every 10 minutes. Patient requests match the Leads badge on this visit. Refresh reads the rest again."
-        action={<TodayRefresh />}
-      />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <KpiTile
-          href="/admin/members?tier=paying"
-          label="Paying members"
-          value={countText(today.paying)}
-          detail={today.membersOk ? `${foundingComped} founding/comped${today.trialing === null ? '' : ` · ${today.trialing} trialing`}` : null}
-          caption="Paying is a doctor profile with an active Stripe subscription. Founding and comped come from the membership record and are not also counted as paying."
-        />
-        <KpiTile
-          href="/admin/revenue"
-          label="MRR"
-          value={today.mrrUsd === null ? 'Unavailable' : money(today.mrrUsd, 'USD')}
-          detail={mrrDetail}
-          caption="Sum of active Stripe subscriptions. Quantity, billing interval, and a current coupon are included. Other currencies stay in their own total."
-        />
-        <KpiTile
-          href="/admin/members?sort=newest"
-          label="New signups"
-          value={countText(today.newDoctors7d)}
-          detail={today.waitlistConfirmed === null ? null : `${today.waitlistConfirmed} waitlist confirmed · ${today.waitlistNew7d ?? 0} new this week`}
-          caption="New doctor profiles in the last 7 days. Waitlist subscribers are a separate count."
-        />
-        <KpiTile
-          href="/admin/leads?tab=requests"
-          label="Patient requests waiting"
-          value={countText(today.patientRequestsWaiting)}
-          caption="Same rule as the Leads badge: flagged by an admin, a failed send, no doctor recipient, a missed will-call, or still open after 2 hours."
-        />
-        <KpiTile
-          href="/admin/leads?tab=requests"
-          label="Leads waiting on doctors"
-          value={countText(today.leadsWaitingOnDoctors)}
-          caption={`Sent to a doctor and still not acknowledged after ${today.escalationHours} hours.`}
-        />
-        <KpiTile
-          href="/admin/revenue"
-          label="Failed payments"
-          value={countText(today.failedSubscriptions)}
-          detail={today.failedInvoices30d === null ? null : `${today.failedInvoices30d} failed invoices in 30 days`}
-          caption="Subscriptions in past due or unpaid, plus invoices that failed in the last 30 days."
-        />
+    <div className="space-y-4 overflow-x-hidden px-4 py-4 lg:px-8">
+      <MorningBanner line={morningLine(roster, now, windows)} />
+      <NeedsCard needs={needs} instagramClear={dms === 0} />
+      <Suspense fallback={null}>
+        <MoneyAlertRow />
+      </Suspense>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+        {kpis.map((kpi) => <KpiCard key={kpi.id} kpi={kpi} />)}
+        <Suspense fallback={<MoneySkeleton />}>
+          <MoneyCards unpaid={unpaid} paidKnown={roster.paidKnown} />
+        </Suspense>
       </div>
-      <section className="space-y-3">
-        <h2 className="font-heading text-lg font-bold text-neuro-navy">Needs you</h2>
-        {needs.length === 0 ? (
-          <EmptyState title="Nothing in this list is waiting." body="Pending approvals, missing pins, failed payments, and waiting leads show up here." />
-        ) : (
-          <ul className="space-y-2">
-            {needs.map((item) => (
-              <li key={item.label}>
-                <Link href={item.href} className="flex min-h-11 items-center rounded-xl bg-white px-4 text-sm text-neuro-navy shadow-sm">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="space-y-3">
-        <h2 className="font-heading text-lg font-bold text-neuro-navy">Recent activity</h2>
-        {today.activity.length === 0 ? (
-          <EmptyState title="No audit log rows." />
-        ) : (
-          <ul className="divide-y divide-black/5 rounded-2xl bg-white">
-            {today.activity.map((item) => (
-              <li key={item.id} className="px-4 py-3 text-sm">
-                <p className="font-medium text-neuro-navy">{item.event}</p>
-                <p className="text-neuro-gray">{item.user}{item.target ? ` · ${item.target}` : ''} · {item.category}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <RequestPath
+          steps={buildRequestFunnel(roster, now, officeOn)}
+          median={replyMedianLabel(roster, now)}
+        />
+        <div className="space-y-4">
+          <WeekChart weeks={requestWeeks(roster, now)} note={weekNote(roster)} />
+          <WhoHere rows={whoCounts(roster)} />
+        </div>
+      </div>
+      <OtherCounts counts={reachLines(roster, windows)} listingNote={listingViewLabel(roster)} />
     </div>
+  )
+}
+
+function billingSlice(billing: Awaited<ReturnType<typeof loadDoctorBilling>>): PulseBilling {
+  const student = billing.segments.find((segment) => segment.key === 'student')?.subscriptions || 0
+  return {
+    stripeOk: billing.stripeOk,
+    paying: billing.paying,
+    payingCustomers: billing.payingCustomers,
+    studentMemberships: student,
+    pastDue: billing.pastDue,
+    pastDueUsd: billing.pastDueUsd,
+    mrrUsd: billing.mrrUsd,
+    disputesOpen: billing.disputesOpen,
+    disputeAmount: billing.disputeAmount,
+  }
+}
+
+async function MoneyAlertRow() {
+  const billing = await loadDoctorBilling()
+  return <MoneyAlerts alerts={moneyAlerts(billingSlice(billing))} />
+}
+
+async function MoneyCards({ unpaid, paidKnown }: { unpaid: number; paidKnown: boolean }) {
+  const billing = await loadDoctorBilling()
+  const cards = moneyKpis(billingSlice(billing), unpaid, paidKnown)
+  return (
+    <>
+      {cards.map((kpi) => <KpiCard key={kpi.id} kpi={kpi} />)}
+    </>
+  )
+}
+
+function BodySkeleton() {
+  return (
+    <div className="space-y-4 px-4 py-4 lg:px-8" aria-hidden="true">
+      <div className="h-16 animate-pulse rounded-[18px] bg-white" />
+      <div className="h-40 animate-pulse rounded-[22px] bg-white" />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+        {Array.from({ length: 5 }, (_, index) => (
+          <div key={index} className="h-36 animate-pulse rounded-[18px] bg-white" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function MoneySkeleton() {
+  return (
+    <>
+      <div className="h-36 animate-pulse rounded-[18px] bg-white" />
+      <div className="h-36 animate-pulse rounded-[18px] bg-white" />
+    </>
   )
 }

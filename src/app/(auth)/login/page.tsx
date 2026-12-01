@@ -13,6 +13,7 @@ import {
   Loader2
 } from "lucide-react";
 import { login, signInWithProvider } from "../actions/auth";
+import { safeReturnPath } from "@/lib/auth/safe-return-path";
 import { createClient } from "@/lib/supabase";
 import { unstable_noStore as noStore } from 'next/cache';
 
@@ -52,7 +53,7 @@ function LoginContent() {
 
   useEffect(() => {
     if (errorParam === "session_expired") {
-      setErrorMsg("Your session has expired. Please log in again.");
+      setErrorMsg("Your session ended. Sign in again and you will land back in the portal.");
     } else if (errorParam === "auth_failed") {
       setErrorMsg("Invalid email or password.");
     } else if (errorParam === "email_not_confirmed") {
@@ -70,7 +71,11 @@ function LoginContent() {
         <div className="text-center mb-10">
           <div className="w-16 h-16 bg-neuro-navy rounded-2xl flex items-center justify-center text-white font-black text-2xl mx-auto mb-4 shadow-xl">N</div>
           <h1 className="text-3xl font-heading font-black text-neuro-navy mb-2">Welcome Back</h1>
-          <p className="text-gray-500 text-sm">Log in to your NeuroChiro account.</p>
+          <p className="text-gray-500 text-sm">
+            {(redirectParam || "").startsWith("/doctor/apply")
+              ? "Log in to continue your application. You'll pick up on the step where you stopped."
+              : "Log in to your NeuroChiro account."}
+          </p>
         </div>
 
         {errorMsg && (
@@ -218,7 +223,7 @@ function LoginContent() {
         <div className="mt-10 text-center space-y-4">
           <p className="text-sm text-gray-400">Don't have an account yet?</p>
           <Link 
-            href="/register"
+            href={redirectParam ? `/register?role=patient&next=${encodeURIComponent(safeReturnPath(redirectParam) || '/portal')}` : '/register'}
             className="inline-flex items-center gap-2 px-8 py-3 border-2 border-gray-50 rounded-xl text-xs font-black text-neuro-navy uppercase tracking-widest hover:border-neuro-orange transition-all"
           >
             Create Account <ArrowRight className="w-4 h-4 text-neuro-orange" />

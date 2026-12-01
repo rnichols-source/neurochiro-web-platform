@@ -19,9 +19,15 @@ export type AdminApplicationRow = {
   instagram: string
   heardAbout: string
   whyJoin: string
+  referredBy: string
   notes: string
   mobile: string
   smsConsent: string
   stoppedAt: string
   createdAt: string
+  lastActivity: string
+  lastContacted: string | null
+  missing: string[]
+  complete: boolean
+  paymentReceived: boolean
 }

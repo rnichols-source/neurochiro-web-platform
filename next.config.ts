@@ -3,6 +3,17 @@ import { LEGACY_STORE_PRODUCT_IDS } from "./src/lib/legacy-store-ids";
 import { JOB_REDIRECTS } from "./src/lib/jobs/redirects";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Backstop only. Profile photos now upload straight to Storage, so server
+    // actions carry text. 4 MB stays under Vercel's 4.5 MB function body cap.
+    serverActions: {
+      bodySizeLimit: '4mb',
+    },
+    staleTimes: {
+      dynamic: 0,
+      static: 30,
+    },
+  },
   typescript: {
     ignoreBuildErrors: false,
   },
@@ -52,6 +63,12 @@ const nextConfig: NextConfig = {
       },
       { source: '/student/career-pipeline', destination: '/student/dashboard', permanent: false },
       { source: '/student/mentors', destination: '/student/doctors', permanent: false },
+      { source: '/student/roadmap', destination: '/student/dashboard', permanent: false },
+      { source: '/student/community', destination: '/student/dashboard', permanent: false },
+      { source: '/student/academy', destination: '/student/techniques', permanent: false },
+      { source: '/student/ce-tracker', destination: '/student/seminars', permanent: false },
+      { source: '/student/chiromatch/:path*', destination: '/student/match', permanent: false },
+      { source: '/student/chiromatch', destination: '/student/match', permanent: false },
       {
         source: '/admin/directory',
         has: [{ type: 'query', key: 'search', value: '(?<search>.*)' }],
@@ -70,9 +87,14 @@ const nextConfig: NextConfig = {
       { source: '/admin/stats/recommendations', destination: '/admin/leads?tab=introductions&view=stats', permanent: false },
       { source: '/admin/match', destination: '/admin/leads?tab=matching', permanent: false },
       { source: '/admin/invisible-doctors', destination: '/admin/coverage?tab=pins', permanent: false },
-      { source: '/admin/search', destination: '/admin/members', permanent: false },
-      { source: '/admin/broadcast', destination: '/admin/leads?tab=waitlist', permanent: false },
+      { source: '/admin/search', destination: '/admin/people', permanent: false },
       { source: '/admin/approvals/seminars', destination: '/admin/seminars', permanent: false },
+      { source: '/admin/agents', destination: '/admin/content', permanent: false },
+      { source: '/admin/message-reports', destination: '/admin/content', permanent: false },
+      { source: '/admin/coverage/work', destination: '/admin/coverage', permanent: false },
+      { source: '/admin/broadcast/messages', destination: '/admin/broadcast', permanent: false },
+      { source: '/admin/announcements', destination: '/admin/content?tab=announcements', permanent: false },
+      { source: '/admin/logs', destination: '/admin/audit', permanent: false },
       ...JOB_REDIRECTS,
       ...LEGACY_STORE_PRODUCT_IDS.map((id) => ({
         source: `/store/${id}`,

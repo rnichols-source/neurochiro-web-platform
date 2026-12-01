@@ -6,8 +6,10 @@ import { seminarSlug } from '@/lib/seminars/slug'
 import { resolveStateCode } from '@/lib/resolve-state'
 import { Doctor } from '@/types/directory'
 import { revalidatePath } from 'next/cache'
+import { headers } from 'next/headers'
 import { getThresholds } from '@/lib/thresholds'
-import { applyPublicListing, isDoctorPubliclyVisible, type PublicListingRow } from '@/lib/directory/visibility'
+import { applyPublicListing, excludeTestDoctors, isDoctorPubliclyVisible, type PublicListingRow } from '@/lib/directory/visibility'
+import { isBotUserAgent } from '@/lib/analytics/profile-events'
 
 export async function getDoctors(options: {
   regionCode?: string;
@@ -26,7 +28,7 @@ export async function getDoctors(options: {
     
     let query = applyPublicListing(supabase
       .from('doctors')
-      .select(selectFields, { count: 'exact' })
+      .select(selectFields)
       .in('verification_status', ['verified', 'pending']));
 
     const region = (regionCode || '').toUpperCase();
@@ -83,7 +85,7 @@ export async function getDoctors(options: {
     }
 
     // Fetch with pagination
-    const { data, error, count } = await query
+    const { data, error } = await query
       .range((page - 1) * limit, page * limit - 1);
 
     if (error) {
@@ -109,7 +111,7 @@ export async function getDoctors(options: {
     
     return {
       doctors: ((data || []) as unknown as Doctor[]).filter((doctor) => isDoctorPubliclyVisible(doctor)),
-      total: count || 0,
+      total: (data || []).length < limit ? ((page - 1) * limit) + (data || []).length : (page * limit) + 1,
       error: false
     };
   } catch (e) {
@@ -122,14 +124,14 @@ export async function getDoctorBySlug(slug: string) {
   const supabase = createServerSupabase()
   
   // Full profile select — includes all extended fields for ultimate profile page
-  const selectFields = 'id, first_name, last_name, clinic_name, slug, city, state, country, verification_status, membership_tier, is_founding_member, is_approved, paid_at, user_id, address, latitude, longitude, bio, specialties, region_code, email, phone, website_url, instagram_url, facebook_url, tiktok_url, photo_url, video_url, seo_keywords, profile_views, patient_leads, banner_url, highlights, conditions_treated, education, languages, hours, accepted_payment, faq, gallery_images, booking_url, first_visit_info, parking_info, amenities, offers_telehealth, accepts_walkins, accepting_new_patients, accepts_student_messages, years_in_practice, insurance_networks, team_members, certifications, created_at, first_visit_price, payment_model, files_insurance, payment_plans, free_consultation, has_evening_hours, has_weekend_hours, short_intro, philosophy, chiropractic_school, degree, graduation_year, post_doctoral_training, google_reviews_url, profile_style';
+  const selectFields = 'id, first_name, last_name, clinic_name, slug, city, state, country, verification_status, membership_tier, is_founding_member, is_approved, paid_at, user_id, address, latitude, longitude, bio, specialties, region_code, email, phone, website_url, instagram_url, facebook_url, tiktok_url, photo_url, video_url, seo_keywords, profile_views, patient_leads, banner_url, highlights, conditions_treated, education, languages, hours, accepted_payment, faq, gallery_images, booking_url, first_visit_info, parking_info, amenities, offers_telehealth, accepts_walkins, accepting_new_patients, accepts_student_messages, years_in_practice, insurance_networks, team_members, certifications, created_at, first_visit_price, payment_model, files_insurance, payment_plans, free_consultation, has_evening_hours, has_weekend_hours, short_intro, philosophy, chiropractic_school, degree, graduation_year, post_doctoral_training, google_reviews_url, profile_style, listing_format, co_owners';
   
   try {
-    let { data, error } = await supabase
+    let { data, error } = await excludeTestDoctors(supabase
       .from('doctors')
       .select(selectFields)
       .eq('slug', slug)
-      .in('verification_status', ['verified', 'pending'])
+      .in('verification_status', ['verified', 'pending']))
       .maybeSingle()
 
     if (!data) {
@@ -137,11 +139,11 @@ export async function getDoctorBySlug(slug: string) {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
       
       if (isUuid) {
-          const { data: byId, error: errorId } = await supabase
+          const { data: byId, error: errorId } = await excludeTestDoctors(supabase
               .from('doctors')
               .select(selectFields)
               .eq('id', slug)
-              .in('verification_status', ['verified', 'pending'])
+              .in('verification_status', ['verified', 'pending']))
               .maybeSingle()
           
           if (byId) {
@@ -168,11 +170,14 @@ export async function getDoctorBySlug(slug: string) {
 }
 
 export async function incrementDoctorViews(slug: string) {
-  const supabase = createServerSupabase();
   try {
-    await supabase.rpc('increment_doctor_views', { doctor_slug: slug });
-  } catch (e) {
-    // Masked internally
+    const userAgent = (await headers()).get('user-agent') || '';
+    if (isBotUserAgent(userAgent)) return;
+    const supabase = createServerSupabase();
+    const { error } = await supabase.rpc('increment_doctor_views', { doctor_slug: slug });
+    if (error) console.error('[profile-views] failed', error.code);
+  } catch {
+    // The profile still renders when the counter cannot be written.
   }
 }
 
@@ -247,12 +252,12 @@ export async function getNearbyDoctors(doctorId: string, state: string, limit = 
   if (!state) return [];
   const supabase = createServerSupabase();
   try {
-    const { data } = await (supabase as any)
+    const { data } = await excludeTestDoctors((supabase as any)
       .from('doctors')
-      .select('id, first_name, last_name, clinic_name, city, state, slug, photo_url, specialties, latitude, longitude, accepting_new_patients')
+      .select('id, first_name, last_name, clinic_name, city, state, slug, photo_url, specialties, latitude, longitude, accepting_new_patients, listing_format, co_owners')
       .eq('verification_status', 'verified')
       .eq('state', resolveStateCode(state) || state)
-      .neq('id', doctorId);
+      .neq('id', doctorId));
 
     if (!data || data.length === 0) return [];
 

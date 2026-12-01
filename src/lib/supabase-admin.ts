@@ -2,7 +2,7 @@ import 'server-only'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { Database } from '@/types/supabase'
 import { SUPABASE_URL } from '@/lib/supabase-env'
-import { getSupabaseSecretKey } from '@/lib/supabase-secret'
+import { resolveSupabaseAdminEnv } from '@/lib/supabase-runtime-env'
 
 /**
  * ⚠️  SUPABASE DEFAULT ROW LIMIT IS 1000.
@@ -20,9 +20,46 @@ import { getSupabaseSecretKey } from '@/lib/supabase-secret'
  *   → Use .range(0, N-1) and add a comment: // intentional bound
  */
 
+function adminEnv(): { url: string; key: string } | null {
+  return resolveSupabaseAdminEnv(process.env, SUPABASE_URL || '')
+}
+
+export function adminIsConfigured(): boolean {
+  return adminEnv() != null
+}
+
+/**
+ * Used only when the build has no Supabase env. Queries resolve to no rows
+ * so static pages can finish. A configured environment still uses the real client.
+ */
+function unavailableAdminClient(): SupabaseClient<Database> {
+  const payload = { data: null, error: null, count: 0, status: 200, statusText: 'OK' }
+  const builder: any = new Proxy(function unavailable() { return builder }, {
+    get(_target, prop) {
+      if (prop === 'then') {
+        return (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+          Promise.resolve(payload).then(onFulfilled, onRejected)
+      }
+      return () => builder
+    },
+    apply() {
+      return builder
+    },
+  })
+  return {
+    from() { return builder },
+    rpc() { return builder },
+  } as unknown as SupabaseClient<Database>
+}
+
 export const createAdminClient = () => {
-  const supabaseUrl = SUPABASE_URL;
-  const supabaseServiceKey = getSupabaseSecretKey();
+  const env = adminEnv()
+  if (!env) {
+    console.error('[supabase-admin] Supabase env is missing. Queries return no rows.')
+    return unavailableAdminClient()
+  }
+  const supabaseUrl = env.url
+  const supabaseServiceKey = env.key
 
   if (!supabaseUrl || !supabaseServiceKey) {
     throw new Error("Missing Supabase admin environment variables.");
@@ -52,6 +89,7 @@ export async function fetchAllRows(
   buildQuery?: (q: any) => any,
   orderBy: string = 'created_at',
   ascending: boolean = true,
+  options?: { throwOnError?: boolean },
 ): Promise<any[]> {
   const PAGE = 1000
   let all: any[] = []
@@ -64,6 +102,9 @@ export async function fetchAllRows(
     const { data, error } = await q
     if (error) {
       console.error(`[fetchAllRows] Error on ${table} page ${pages}:`, error.message)
+      if (options?.throwOnError) {
+        throw new Error(`Could not read ${table}`)
+      }
       break
     }
     if (!data || data.length === 0) break

@@ -22,6 +22,21 @@ function assertAscii(value: string) {
   }
 }
 
+test('a practice-first text names the practice and not one doctor', () => {
+  const body = patientRequestConfirm({
+    patientFirst: 'Jamie',
+    doctorLast: 'Babbitt',
+    practice: 'Rise Wellness Chiropractic',
+    recipient: 'Rise Wellness Chiropractic',
+  })
+  assert.equal(
+    body,
+    'NeuroChiro: Hi Jamie, your request was sent to Rise Wellness Chiropractic. Their office will reach out soon, usually within 1 business day. Reply STOP to opt out, HELP for help.',
+  )
+  assert.equal(body.includes('Dr.'), false)
+  assert.equal(body.includes('Babbitt'), false)
+})
+
 test('patient and doctor texts use the exact wording', () => {
   assert.equal(
     patient,
@@ -29,7 +44,7 @@ test('patient and doctor texts use the exact wording', () => {
   )
   assert.equal(
     doctor,
-    'NeuroChiro: New patient request. Jamie Lee, +18645550100. Best time: Mornings. Note: Please call after 9. Please reach out within 24 hrs. Details: https://neurochiro.co/doctor/leads Reply STOP to opt out.',
+    'NeuroChiro: New request. Jamie Lee, +18645550100. Best time: Mornings. Note: Please call after 9. Please reach out within 24 hrs. Details: https://neurochiro.co/doctor/leads Reply STOP to opt out.',
   )
 })
 
@@ -66,7 +81,7 @@ test('empty practice, empty details, health words, and long fields are cleaned u
   assert.equal(bare.includes('Note:'), false)
   assert.equal(
     bare,
-    'NeuroChiro: New patient request. Jamie Lee, +18645550100. Please reach out within 24 hrs. Details: https://neurochiro.co/doctor/leads Reply STOP to opt out.',
+    'NeuroChiro: New request. Jamie Lee, +18645550100. Please reach out within 24 hrs. Details: https://neurochiro.co/doctor/leads Reply STOP to opt out.',
   )
 
   const emailOnly = doctorNewLead({
@@ -118,7 +133,7 @@ test('waitlist doctor-joined text points at neurochiro.co and includes STOP', ()
   )
   assert.equal(
     body,
-    'NeuroChiro: Good news! A nervous system chiropractor just joined near you: Dr. Priya Shah, Mumbai. See their profile: https://neurochiro.co/directory/priya-shah. Reply STOP to opt out.',
+    'NeuroChiro: New doctor near you: Dr. Priya Shah, Mumbai. https://neurochiro.co/contact-request?doctor=priya-shah&source=doctor_joined Reply STOP to opt out.',
   )
   assert.equal(body.includes('neurochirodirectory.com'), false)
   const foreign = waitlistDoctorJoinedText('Dr. Priya Shah', 'Mumbai', 'https://example.com/nope')

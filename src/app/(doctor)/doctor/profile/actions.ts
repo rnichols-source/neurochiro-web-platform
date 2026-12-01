@@ -2,6 +2,7 @@
 
 import { createServerSupabase } from '@/lib/supabase-server'
 import { revalidatePath } from 'next/cache'
+import { parseCoOwners } from '@/lib/listing-display'
 
 
 export async function getDoctorProfile() {
@@ -18,7 +19,7 @@ export async function getDoctorProfile() {
         .maybeSingle(),
       supabase
         .from('doctors')
-        .select('first_name, last_name, clinic_name, city, state, country, zip_code, website_url, bio, specialties, video_url, seo_keywords, photo_url, phone, latitude, slug, verification_status, instagram_url, facebook_url, tiktok_url, membership_tier, address, highlights, conditions_treated, education, languages, hours, accepted_payment, faq, gallery_images, banner_url, booking_url, first_visit_info, parking_info, amenities, offers_telehealth, accepts_walkins, accepting_new_patients, accepts_student_messages, years_in_practice, insurance_networks, team_members, certifications, first_visit_price, payment_model, files_insurance, payment_plans, free_consultation, has_evening_hours, has_weekend_hours, short_intro, philosophy, chiropractic_school, degree, graduation_year, post_doctoral_training, google_reviews_url')
+        .select('first_name, last_name, clinic_name, city, state, country, zip_code, website_url, bio, specialties, video_url, seo_keywords, photo_url, phone, latitude, slug, verification_status, instagram_url, facebook_url, tiktok_url, membership_tier, address, highlights, conditions_treated, education, languages, hours, accepted_payment, faq, gallery_images, banner_url, booking_url, first_visit_info, parking_info, amenities, offers_telehealth, accepts_walkins, accepting_new_patients, accepts_student_messages, years_in_practice, insurance_networks, team_members, certifications, first_visit_price, payment_model, files_insurance, payment_plans, free_consultation, has_evening_hours, has_weekend_hours, short_intro, philosophy, chiropractic_school, degree, graduation_year, post_doctoral_training, google_reviews_url, listing_format, co_owners')
         .eq('user_id', user.id)
         .maybeSingle()
     ])
@@ -221,7 +222,7 @@ export async function updateDoctorProfile(formData: FormData) {
     // Load the current row before any write so validation can compare it.
     const { data: currentDocRow } = await adminSupabase
       .from('doctors')
-      .select('address, city, state, country, latitude, longitude, clinic_name, phone, first_name, last_name, slug, specialties, conditions_treated')
+      .select('address, city, state, country, latitude, longitude, clinic_name, phone, first_name, last_name, slug, specialties, conditions_treated, listing_format')
       .eq('user_id', user.id)
       .maybeSingle()
     // Generated doctors types omit columns this form already saves.
@@ -328,6 +329,12 @@ export async function updateDoctorProfile(formData: FormData) {
         years_in_practice: yearsInPractice,
         insurance_networks: insuranceNetworks.length ? insuranceNetworks : null,
         team_members: teamMembers.length ? teamMembers : null,
+        ...(formData.get('listing_format') === 'practice' || formData.get('listing_format') === 'lead'
+          ? { listing_format: formData.get('listing_format') === 'practice' ? 'practice' : 'lead' }
+          : {}),
+        ...(typeof formData.get('co_owners') === 'string'
+          ? { co_owners: parseCoOwners(formData.get('co_owners')) }
+          : {}),
         certifications: certifications.length ? certifications : null,
         first_visit_price: firstVisitPrice,
         payment_model: paymentModel,
@@ -352,7 +359,8 @@ export async function updateDoctorProfile(formData: FormData) {
     }
 
     // Slug regeneration on name change
-    if (currentDoc && (cleanFirst !== (currentDoc as any).first_name || cleanLast !== (currentDoc as any).last_name)) {
+    const practiceListing = formData.get('listing_format') === 'practice' || (currentDoc as any)?.listing_format === 'practice'
+    if (!practiceListing && currentDoc && (cleanFirst !== (currentDoc as any).first_name || cleanLast !== (currentDoc as any).last_name)) {
       const newSlug = `dr-${cleanFirst}-${cleanLast}`.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
       const existingSlug = (currentDoc as any).slug;
       if (existingSlug && existingSlug !== newSlug) {
@@ -646,4 +654,106 @@ export async function uploadBannerImage(formData: FormData) {
 
 export async function uploadTeamPhoto(formData: FormData) {
     return uploadImage('team', formData)
+}
+
+/**
+ * Step 1 of a photo upload: hand the browser a signed URL so the file goes
+ * straight to Storage. Only small text crosses the server action, so large
+ * phone photos no longer hit the 1 MB server action body limit.
+ */
+export async function startProfileImageUpload(input: { kind: string; fileName: string; contentType: string; size: number }) {
+    try {
+        const {
+            isProfileImageKind,
+            profileImageExt,
+            profileImagePath,
+            contentTypeForExt,
+            PROFILE_IMAGE_MAX_BYTES,
+            tooLargeMessage,
+        } = await import('@/lib/doctor/profile-image-upload')
+        if (!isProfileImageKind(input?.kind)) return { error: "Unknown photo type." }
+        const supabase = createServerSupabase()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) return { error: "Please log in again, then try the upload." }
+
+        const ext = profileImageExt(String(input.fileName || ''), String(input.contentType || ''))
+        if (!ext) return { error: "Supported formats: JPEG, PNG, WebP, or HEIC." }
+        const size = Number(input.size) || 0
+        if (size > PROFILE_IMAGE_MAX_BYTES) return { error: tooLargeMessage(size) }
+
+        const nonce = Math.random().toString(36).slice(2, 10)
+        const path = profileImagePath({ userId: user.id, kind: input.kind, ext, now: Date.now(), nonce })
+        const { createAdminClient } = await import('@/lib/supabase-admin')
+        const admin = createAdminClient()
+        const { data, error } = await admin.storage.from('clinic-photos').createSignedUploadUrl(path)
+        if (error || !data?.token) {
+            console.error('[PROFILE_UPLOAD_START]', error)
+            return { error: "We could not start the upload. Please try again." }
+        }
+        return { success: true as const, path, token: data.token, contentType: contentTypeForExt(ext) }
+    } catch (err) {
+        console.error('[PROFILE_UPLOAD_START]', err)
+        return { error: "We could not start the upload. Please try again." }
+    }
+}
+
+/**
+ * Step 2: confirm the uploaded file, convert HEIC to JPEG on the server when
+ * the browser could not, and save avatar or banner URLs on the listing.
+ * Gallery and team photos are saved with the rest of the form, as before.
+ */
+export async function finishProfileImageUpload(input: { kind: string; path: string }) {
+    try {
+        const { isProfileImageKind, pathBelongsTo } = await import('@/lib/doctor/profile-image-upload')
+        const kind = input?.kind
+        if (!isProfileImageKind(kind)) return { error: "Unknown photo type." }
+        const supabase = createServerSupabase()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) return { error: "Please log in again, then try the upload." }
+        let path = String(input.path || '')
+        if (!pathBelongsTo(path, user.id, kind)) return { error: "That upload could not be matched to your account." }
+
+        const { createAdminClient } = await import('@/lib/supabase-admin')
+        const admin = createAdminClient()
+        const bucket = admin.storage.from('clinic-photos')
+
+        if (/\.(heic|heif)$/i.test(path)) {
+            const { data: original, error: downloadError } = await bucket.download(path)
+            if (downloadError || !original) return { error: "We could not read that photo. Please try again." }
+            try {
+                const sharp = (await import('sharp')).default
+                const jpeg = await sharp(Buffer.from(await original.arrayBuffer()))
+                    .rotate()
+                    .resize({ width: 2000, withoutEnlargement: true })
+                    .jpeg({ quality: 85 })
+                    .toBuffer()
+                const jpegPath = path.replace(/\.(heic|heif)$/i, '.jpg')
+                const { error: putError } = await bucket.upload(jpegPath, jpeg, { cacheControl: '3600', upsert: true, contentType: 'image/jpeg' })
+                if (putError) return { error: "We could not save that photo. Please try again." }
+                await bucket.remove([path])
+                path = jpegPath
+            } catch (convErr) {
+                console.error('[HEIC_CONVERT] Failed:', convErr)
+                return { error: "We could not convert that HEIC photo. Please choose a JPEG or PNG instead." }
+            }
+        }
+
+        const publicUrl = bucket.getPublicUrl(path).data?.publicUrl || ''
+        if (!publicUrl) return { error: "We could not save that photo. Please try again." }
+
+        if (kind === 'avatar' || kind === 'banner') {
+            const column = kind === 'avatar' ? { photo_url: publicUrl } : { banner_url: publicUrl }
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- banner_url is not in the generated types, same as uploadBannerImage
+            const { error: updateError } = await admin.from('doctors').update(column as any).eq('user_id', user.id)
+            if (updateError) {
+                console.error('[PROFILE_UPLOAD_FINISH]', updateError)
+                return { error: "Your photo uploaded but did not attach to your profile. Please try again." }
+            }
+            revalidatePath('/doctor/profile')
+        }
+        return { success: true as const, publicUrl }
+    } catch (err) {
+        console.error('[PROFILE_UPLOAD_FINISH]', err)
+        return { error: "We could not save that photo. Please try again." }
+    }
 }

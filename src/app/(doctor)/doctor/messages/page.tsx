@@ -1,5 +1,7 @@
 import MessagingSystem from "@/components/messaging/MessagingSystem";
-import PageHeader from "@/components/portal/PageHeader";
+import { getInboxPage } from "@/app/actions/messaging-actions";
+import { DoctorBand } from "@/components/doctor/chrome";
+import { MessagesIcon } from "@/components/doctor/icons";
 import { getPortalContext } from "@/lib/portal/context";
 import { portalTimer } from "@/lib/portal/timing";
 import { redirect } from "next/navigation";
@@ -8,7 +10,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ to?: string; c?: string }> }) {
   const done = portalTimer("messages");
-  const [{ to, c }, ctx] = await Promise.all([searchParams, getPortalContext()]);
+  const [{ to, c }, ctx, inbox] = await Promise.all([
+    searchParams,
+    getPortalContext(),
+    getInboxPage().catch(() => null),
+  ]);
   done();
 
   if (!ctx) {
@@ -16,18 +22,23 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   }
 
   return (
-    <MessagingSystem
-      fill
-      currentUserId={ctx.userId}
-      userRole={ctx.role || "doctor"}
-      initialOtherUserId={to}
-      initialConversationId={c}
-      header={
-        <PageHeader
-          title="Messages"
-          description="Conversations with patients, doctors and the NeuroChiro team."
-        />
-      }
-    />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <DoctorBand
+        place="practice"
+        title="Messages"
+        subtitle="Community members, doctors, and students, all in one inbox."
+        bleed={false}
+        icon={<MessagesIcon size={26} />}
+      />
+      <MessagingSystem
+        fill
+        currentUserId={ctx.userId}
+        userRole={ctx.role || "doctor"}
+        initialOtherUserId={to}
+        initialConversationId={c}
+        initialInbox={inbox}
+        emptyMessage="No messages yet. This inbox is for people, doctors, and students. Tap New message to write to someone."
+      />
+    </div>
   );
 }

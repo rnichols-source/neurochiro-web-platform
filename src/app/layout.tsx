@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Lato, Montserrat } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 const lato = Lato({
@@ -9,12 +11,15 @@ const lato = Lato({
   display: 'swap',
 });
 
+// Montserrat is a variable font. Listing every static weight makes Turbopack
+// emit a Google font query it cannot resolve ("queries have exactly one entry").
 const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800", "900"],
   display: 'swap',
 });
+
+export const preferredRegion = 'pdx1'
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.neurochiro.co"),
@@ -23,11 +28,11 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   icons: {
     icon: [
-      { url: "/logo.png", sizes: "32x32", type: "image/png" },
-      { url: "/logo.png", sizes: "16x16", type: "image/png" },
+      { url: "/logo-mark.png", sizes: "32x32", type: "image/png" },
+      { url: "/logo-mark.png", sizes: "16x16", type: "image/png" },
     ],
     apple: [
-      { url: "/logo.png", sizes: "180x180", type: "image/png" },
+      { url: "/logo-mark.png", sizes: "64x64", type: "image/png" },
     ],
   },
   openGraph: {
@@ -129,6 +134,8 @@ export default function RootLayout({
             __html: `if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{})}`
           }}
         />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

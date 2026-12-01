@@ -21,8 +21,8 @@ NeuroChiro (neurochiro.co) is the global network and platform for nervous system
 - `src/app/(portal)/portal/` — Patient portal, health tracking, exercises
 - `src/app/(admin)/admin/` — Admin dashboard, moderation, users
 - `src/lib/supabase-admin.ts` — Admin client (bypasses RLS, use for writes to doctors table)
-- `src/lib/pricing.ts` — US new-member price. Flips on Dec 1, 2026. Existing members are not repriced here.
-- `src/lib/stripe-links.ts` — unused legacy payment links. Not the live US price. Leave it alone.
+- `src/lib/pricing.ts`: US new-member price. Flips on Dec 1, 2026. Existing members are not repriced here.
+- `src/lib/stripe-links.ts`: unused legacy payment links. Not the live US price. Leave it alone.
 
 ## Critical Rules
 - **All features must use Supabase** for data — never localStorage (cross-device sync requirement)

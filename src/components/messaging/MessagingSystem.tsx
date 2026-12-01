@@ -27,7 +27,7 @@ import { useMessagingRealtime } from './useMessagingRealtime';
 
 const CANNED: Record<string, string[]> = {
   doctor: [
-    'Yes, we are currently accepting new patients.',
+    'Yes, we are currently accepting new community members.',
     'Please call our office to schedule.',
     "I'd be happy to discuss further. What times work?",
     'Thank you for reaching out!',
@@ -79,6 +79,7 @@ export default function MessagingSystem({
   userRole,
   initialOtherUserId,
   initialConversationId,
+  initialInbox,
   emptyMessage,
   header,
   fill = false,
@@ -87,6 +88,7 @@ export default function MessagingSystem({
   userRole: string;
   initialOtherUserId?: string;
   initialConversationId?: string;
+  initialInbox?: { rows: InboxItem[]; unreadMessages: number } | null;
   emptyMessage?: string;
   header?: ReactNode;
   fill?: boolean;
@@ -94,12 +96,12 @@ export default function MessagingSystem({
   const referral = useReferralOptional();
   const router = useRouter();
   const pathname = usePathname();
-  const [items, setItems] = useState<InboxItem[]>([]);
-  const [unreadTotal, setUnreadTotal] = useState(0);
+  const [items, setItems] = useState<InboxItem[]>(initialInbox?.rows || []);
+  const [unreadTotal, setUnreadTotal] = useState(initialInbox?.unreadMessages || 0);
   const [selected, setSelected] = useState<InboxItem | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialInbox);
   const [threadLoading, setThreadLoading] = useState(false);
   const [hasEarlier, setHasEarlier] = useState(false);
   const [canLoadMore, setCanLoadMore] = useState(false);
@@ -159,7 +161,8 @@ export default function MessagingSystem({
   }, []);
 
   useEffect(() => {
-    refreshInbox().then(async (rows) => {
+    const ready = initialInbox ? Promise.resolve(initialInbox.rows) : refreshInbox();
+    ready.then(async (rows) => {
       if (initialConversationId) {
         const found = rows.find((row) => row.id === initialConversationId);
         await openThread(found || {
@@ -386,7 +389,7 @@ export default function MessagingSystem({
           emptyMessage={emptyMessage}
         />
       </div>
-      <div className={showList ? 'hidden md:flex flex-1 min-h-0 flex-col' : 'flex flex-1 min-w-0 min-h-0 flex-col'}>
+      <div className={showList ? 'hidden md:flex md:min-h-0 md:flex-1 md:flex-col' : 'fixed inset-0 z-[80] flex min-h-0 flex-col bg-[#F5F3EF] md:static md:inset-auto md:z-auto md:flex-1 md:bg-transparent'}>
         {selected ? (
           <div className="flex flex-1 flex-col min-w-0">
             <Thread
@@ -408,6 +411,7 @@ export default function MessagingSystem({
               }}
               onRetry={(message) => { void submit(message.client_message_id || undefined); }}
               onRefer={referral && selected.otherUser.role === 'doctor' ? () => referral.openReferral({ userId: selected.otherUser.id }) : undefined}
+              viewerRole={userRole}
               showMenu={showMenu}
               onToggleMenu={() => setShowMenu((value) => !value)}
               muted={muted}

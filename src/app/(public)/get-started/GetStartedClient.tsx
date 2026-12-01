@@ -1,9 +1,18 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Loader2, Shield, Users, BarChart3, MessageSquare, Briefcase, Calendar, Star, Zap } from "lucide-react";
+import { FlowProgress } from "@/components/applications/FlowProgress";
+import { APPLICATION_SMS_CONSENT } from "@/lib/applications/consent";
+import { APPLICATION_COUNTRIES } from "@/lib/applications/countries";
+import { LISTING_PASSWORD_EMAIL } from "@/lib/applications/existing-listing";
+import { toApplicationE164 } from "@/lib/applications/phone";
+import { currencyForCountry, knownPlanLabel } from "@/lib/applications/prices";
+import { continueAfterAccount } from "@/lib/applications/resume-path";
+import { defaultSignupCountry } from "@/lib/applications/signup-country";
+import { withReferralQuery } from "@/lib/member-referrals/logic";
 import { createFreeAccount } from "./actions";
 import { createClient } from "@/lib/supabase";
 
@@ -11,12 +20,16 @@ type Role = "doctor" | "student";
 
 function GetStartedInner({
   applicationFlow,
+  referralSlug,
+  referredBy,
   monthlyLabel,
   annualLabel,
 }: {
-  applicationFlow: boolean;
-  monthlyLabel: string;
-  annualLabel: string;
+  applicationFlow: boolean
+  referralSlug: string
+  referredBy: string | null
+  monthlyLabel: string
+  annualLabel: string
 }) {
   const searchParams = useSearchParams();
   const paramRole = searchParams.get("role") as Role | null;
@@ -24,7 +37,8 @@ function GetStartedInner({
   const paramCity = searchParams.get("city");
   const paramState = searchParams.get("state");
   const paramPlan = searchParams.get("plan") === "annual" ? "annual" : "monthly";
-  const referralCode = searchParams.get("ref") || "";
+  const referralCode = searchParams.get("ref") || referralSlug || "";
+  const continuePath = withReferralQuery("/doctor/apply?step=2", referralCode);
 
   const [role, setRole] = useState<Role>(paramRole === "student" ? "student" : "doctor");
   const [name, setName] = useState("");
@@ -32,9 +46,21 @@ function GetStartedInner({
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [honeypot, setHoneypot] = useState("");
+  const [country, setCountry] = useState("US");
+  const [countryTouched, setCountryTouched] = useState(false);
+  const [smsConsent, setSmsConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [accountExists, setAccountExists] = useState(false);
+  const [checkEmail, setCheckEmail] = useState(false);
   const [success, setSuccess] = useState(false);
+  const doctorFlow = applicationFlow && role === "doctor";
+  const currency = currencyForCountry(country);
+
+  useEffect(() => {
+    if (!doctorFlow || countryTouched) return;
+    setCountry(defaultSignupCountry({ email, phone }));
+  }, [doctorFlow, email, phone, countryTouched]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,12 +68,53 @@ function GetStartedInner({
     if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
     setLoading(true);
     setError("");
+    setAccountExists(false);
+    setCheckEmail(false);
 
-    const result = await createFreeAccount({ name, email, password, role, phone, referralCode });
-    if (result.error) { setError(result.error); setLoading(false); return; }
+    if (doctorFlow) {
+      if (/[a-z@]/i.test(phone)) {
+        setError("Enter a mobile number, not an email.");
+        setLoading(false);
+        return;
+      }
+      if (!toApplicationE164(phone, country)) {
+        setError(country === "OTHER"
+          ? "Enter a mobile number with + and the country code."
+          : "Enter a mobile number for the country you selected.");
+        setLoading(false);
+        return;
+      }
+    }
+
+    const result = await createFreeAccount({
+      name,
+      email,
+      password,
+      role,
+      phone,
+      country: doctorFlow ? country : undefined,
+      smsConsent: doctorFlow ? smsConsent : undefined,
+      referralCode,
+    });
+    if ("checkEmail" in result && result.checkEmail) {
+      setCheckEmail(true);
+      setLoading(false);
+      return;
+    }
+    if (result.error) {
+      setError(result.error);
+      setAccountExists(result.error.includes("already exists"));
+      setLoading(false);
+      return;
+    }
 
     const supabase = createClient();
     const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
+
+    if (result.nextPath) {
+      window.location.href = continueAfterAccount(!loginErr, result.nextPath ? withReferralQuery(result.nextPath, referralCode) : continuePath);
+      return;
+    }
 
     if (loginErr) {
       setSuccess(true);
@@ -55,14 +122,25 @@ function GetStartedInner({
       return;
     }
 
-    if (result.nextPath) {
-      window.location.href = result.nextPath;
-    } else if (role === "doctor") {
+    if (role === "doctor") {
       window.location.href = "/doctor/onboarding";
     } else {
       window.location.href = `/student/subscribe?plan=${paramPlan}`;
     }
   };
+
+  if (checkEmail) {
+    return (
+      <div className="min-h-dvh bg-neuro-cream flex items-center justify-center px-6">
+        <div className="max-w-md w-full text-center">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-xl p-10">
+            <h1 className="text-2xl font-heading font-black text-neuro-navy mb-2">{LISTING_PASSWORD_EMAIL}</h1>
+            <p className="text-gray-500">The link goes to the email address already on the listing. The password from this form was not saved.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (success) {
     return (
@@ -74,13 +152,13 @@ function GetStartedInner({
             <p className="text-gray-500 mb-4">
               {role === "doctor"
                 ? (applicationFlow
-                  ? "Your account is created. Log in to finish the application. You are not charged unless it is approved."
+                  ? "Your account is saved. Log in and you will continue at practice details. The card is not charged unless you are approved."
                   : "Your account is created. Log in to book your onboarding call with Dr. Ray and get started.")
                 : "Your account is created. Log in to choose $33/month or $333/year."}
             </p>
 
             <Link
-              href={role === "doctor" && applicationFlow ? "/login?next=%2Fdoctor%2Fapply" : "/login"}
+              href={role === "doctor" && applicationFlow ? continueAfterAccount(false, continuePath) : "/login"}
               className="w-full py-4 bg-neuro-orange text-white font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-neuro-orange/90 transition-colors"
             >
               Log In Now
@@ -111,9 +189,11 @@ function GetStartedInner({
     { icon: Zap, label: "Contract Lab for reviewing offers" },
   ];
 
+  const inputClass = "w-full min-h-11 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base focus:outline-none focus:border-neuro-orange"
+
   return (
-    <div className="min-h-dvh bg-neuro-cream pt-24 pb-20">
-      <div className="max-w-md mx-auto px-6">
+    <div className="nc-flow-page min-h-dvh overflow-x-hidden bg-neuro-cream pt-24 pb-32">
+      <div className="max-w-md mx-auto px-4 sm:px-6">
         {/* Contextual Banners */}
         {paramChiroscore && (
           <div className="bg-neuro-navy rounded-2xl p-4 mb-4 flex items-center gap-3">
@@ -138,90 +218,143 @@ function GetStartedInner({
           </div>
         )}
 
+        {doctorFlow ? <FlowProgress step={1} /> : null}
+
         {/* Header */}
-        <div className="text-center mb-8">
+        <div className={doctorFlow ? "mb-6" : "text-center mb-8"}>
           <h1 className="text-3xl font-heading font-black text-neuro-navy mb-2">
-            {role === "doctor" ? "Join NeuroChiro Pro" : "Join NeuroChiro Student"}
+            {doctorFlow ? "You and your account" : role === "doctor" ? "Join NeuroChiro Pro" : "Join NeuroChiro Student"}
           </h1>
           <p className="text-gray-500">
-            {role === "doctor"
+            {doctorFlow
+              ? "This is step 1 of 4. Next is how you practice, then your office, then a plan and a card. The card is not charged unless you are approved."
+              : role === "doctor"
               ? "Full practice growth. Personal onboarding. Weekly promotion."
               : "Career tools, mentorship, and a monthly call with Dr. Ray."}
           </p>
         </div>
 
-        {/* What you get */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-6">
-          <p className="text-xs font-bold text-neuro-orange uppercase tracking-widest mb-3">
-            {role === "doctor" ? "What You Get Every Month" : "What You Get Every Month"}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {(role === "doctor" ? doctorFeatures : studentFeatures).map((f, i) => (
-              <div key={i} className="flex items-center gap-2 text-sm">
-                <f.icon className="w-4 h-4 text-neuro-orange shrink-0" />
-                <span className="text-gray-600">{f.label}</span>
-              </div>
-            ))}
+        {doctorFlow ? (
+          <>
+            <p className="text-base text-neuro-navy/70 mb-4">
+              Prices in {currency}. {knownPlanLabel(currency, "monthly")} or {knownPlanLabel(currency, "annual")}, per office.
+            </p>
+            <ul className="mb-6 space-y-2 text-base text-neuro-navy">
+              <li>Patients searching for nervous system chiropractors near them find you.</li>
+              <li>Patient request alerts come by text and by email.</li>
+              <li>You are only charged if you are approved.</li>
+            </ul>
+          </>
+        ) : null}
+
+        {doctorFlow ? null : (
+          <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-6">
+            <p className="text-xs font-bold text-neuro-orange uppercase tracking-widest mb-3">What You Get Every Month</p>
+            <div className="grid grid-cols-2 gap-2">
+              {(role === "doctor" ? doctorFeatures : studentFeatures).map((f, i) => (
+                <div key={i} className="flex items-center gap-2 text-sm">
+                  <f.icon className="w-4 h-4 text-neuro-orange shrink-0" />
+                  <span className="text-gray-600">{f.label}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-gray-400 mt-3">
+              {role === "doctor" ? `${monthlyLabel} or ${annualLabel}. Cancel anytime.` : "$33/month or $333/year. Cancel anytime."}
+            </p>
           </div>
-          <p className="text-xs text-gray-400 mt-3">
-            {role === "doctor" ? `${monthlyLabel} or ${annualLabel}. Cancel anytime.` : "$33/month or $333/year. Cancel anytime."}
-          </p>
-        </div>
+        )}
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border-2 border-neuro-orange p-8 shadow-lg space-y-4">
+        {referredBy ? <p className="text-center text-sm font-bold text-neuro-navy">Referred by {referredBy}</p> : null}
+        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border-2 border-neuro-orange p-4 sm:p-8 shadow-lg space-y-4">
           {/* Role selector */}
           <div className="grid grid-cols-2 gap-3">
             <button type="button" onClick={() => setRole("doctor")}
-              className={`py-3 rounded-xl text-sm font-bold transition-all border-2 ${role === "doctor" ? "bg-neuro-orange text-white border-neuro-orange" : "bg-white text-gray-500 border-gray-200"}`}>
+              className={`min-h-11 py-3 rounded-xl text-base font-bold transition-all border-2 ${role === "doctor" ? "bg-neuro-orange text-white border-neuro-orange" : "bg-white text-gray-500 border-gray-200"}`}>
               Doctor
             </button>
             <button type="button" onClick={() => setRole("student")}
-              className={`py-3 rounded-xl text-sm font-bold transition-all border-2 ${role === "student" ? "bg-neuro-orange text-white border-neuro-orange" : "bg-white text-gray-500 border-gray-200"}`}>
+              className={`min-h-11 py-3 rounded-xl text-base font-bold transition-all border-2 ${role === "student" ? "bg-neuro-orange text-white border-neuro-orange" : "bg-white text-gray-500 border-gray-200"}`}>
               Student
             </button>
           </div>
 
           <input type="text" required value={name} onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
             placeholder="Full name"
-            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-neuro-orange" />
+            className={inputClass} />
           <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
             inputMode="email" autoComplete="email"
             placeholder="Email address"
-            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-neuro-orange" />
+            className={inputClass} />
           <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)}
             inputMode="tel" autoComplete="tel"
-            placeholder="Phone number"
-            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-neuro-orange" />
+            placeholder="Mobile number"
+            className={inputClass} />
+          {doctorFlow ? (
+            <>
+              <label className="block text-sm font-bold text-neuro-navy">
+                Country
+                <select
+                  required
+                  value={country}
+                  onChange={(event) => { setCountryTouched(true); setCountry(event.target.value); }}
+                  className={inputClass}
+                >
+                  {APPLICATION_COUNTRIES.map((item) => (
+                    <option key={item.code} value={item.code}>{item.name}</option>
+                  ))}
+                </select>
+              </label>
+              <p className="text-sm text-neuro-navy/80">Currency: {currency}. It updates as soon as you choose a country.</p>
+              <label className="flex min-h-11 items-start gap-3 text-base text-neuro-navy">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-5 w-5"
+                  checked={smsConsent}
+                  onChange={(event) => setSmsConsent(event.target.checked)}
+                />
+                <span><span className="font-bold">Optional. </span>{APPLICATION_SMS_CONSENT}</span>
+              </label>
+            </>
+          ) : null}
           <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
             placeholder="Create password (6+ characters)"
-            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-neuro-orange" />
+            className={inputClass} />
 
           {/* Honeypot */}
           <div className="absolute -left-[9999px]" aria-hidden="true">
             <input type="text" name="website_url" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
           </div>
 
-          {error && <p className="text-red-500 text-sm font-medium">{error}</p>}
+          {error && <p role="alert" className="text-base text-red-500 font-medium">{error}</p>}
+          {(accountExists || error.includes("Log in")) && doctorFlow ? (
+            <Link href={continueAfterAccount(false, continuePath)} className="flex min-h-11 items-center justify-center text-center text-base font-bold text-neuro-orange hover:underline">
+              Log in and continue your application
+            </Link>
+          ) : null}
 
+          <div className="nc-flow-cta fixed inset-x-0 bottom-0 z-30 !mb-0 border-t border-black/10 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button type="submit" disabled={loading}
-            className="w-full py-4 bg-neuro-orange text-white font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-neuro-orange/90 transition-colors disabled:opacity-50">
+            className="mx-auto flex min-h-11 w-full max-w-md py-4 bg-neuro-orange text-white text-base font-bold rounded-xl items-center justify-center gap-2 hover:bg-neuro-orange/90 transition-colors disabled:opacity-50">
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
-            {loading ? "Creating account..." : role === "doctor" ? (applicationFlow ? "Create account and apply" : `Join — ${monthlyLabel}`) : "Join Free"}
+            {loading ? "Saving…" : doctorFlow ? "Continue" : role === "doctor" ? `Join, ${monthlyLabel}` : "Join Free"}
           </button>
+          </div>
 
           <p className="text-center text-xs text-gray-400">
-            {role === "doctor"
-              ? (applicationFlow ? "Next: a 5-minute application. You'll save a card, but you're not charged unless you're approved." : "Personal onboarding call with Dr. Ray included.")
+            {doctorFlow
+              ? "We'll save your account and open practice details."
+              : role === "doctor"
+              ? "Personal onboarding call with Dr. Ray included."
               : "Includes monthly group call with Dr. Ray."}
           </p>
         </form>
 
-        {/* Already a member */}
         <p className="text-center text-xs text-gray-400 mt-6">
           Already a member?{" "}
-          <Link href="/login" className="text-neuro-orange font-bold hover:underline">Log in</Link>
+          <Link href={doctorFlow ? continueAfterAccount(false, continuePath) : "/login"} className="text-neuro-orange font-bold hover:underline">Log in</Link>
         </p>
       </div>
     </div>
@@ -230,16 +363,20 @@ function GetStartedInner({
 
 export default function GetStartedClient({
   applicationFlow,
+  referralSlug = "",
+  referredBy = null,
   monthlyLabel,
   annualLabel,
 }: {
-  applicationFlow: boolean;
-  monthlyLabel: string;
-  annualLabel: string;
+  applicationFlow: boolean
+  referralSlug?: string
+  referredBy?: string | null
+  monthlyLabel: string
+  annualLabel: string
 }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-neuro-cream flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-neuro-orange" /></div>}>
-      <GetStartedInner applicationFlow={applicationFlow} monthlyLabel={monthlyLabel} annualLabel={annualLabel} />
+      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} monthlyLabel={monthlyLabel} annualLabel={annualLabel} />
     </Suspense>
   );
 }

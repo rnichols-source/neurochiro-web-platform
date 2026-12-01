@@ -4,11 +4,20 @@ import { Camera, Loader2, Plus, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import PageHeader from "@/components/portal/PageHeader";
+import { DoctorBand } from "@/components/doctor/chrome";
 import StudentOptIn from "@/components/doctor/StudentOptIn";
 import VerifiedBadge from "@/components/doctor/VerifiedBadge";
-import { getDoctorProfile, updateDoctorProfile, uploadAvatar, uploadGalleryImage, uploadBannerImage, uploadTeamPhoto } from "./actions";
+import { getDoctorProfile, updateDoctorProfile, startProfileImageUpload, finishProfileImageUpload } from "./actions";
+import { createClient } from "@/lib/supabase";
+import {
+  friendlyUploadError,
+  PROFILE_IMAGE_MAX_BYTES,
+  PROFILE_IMAGE_MAX_ORIGINAL_BYTES,
+  tooLargeMessage,
+  type ProfileImageKind,
+} from "@/lib/doctor/profile-image-upload";
 import { ALL_COUNTRIES, getCountryByIso2 } from "@/config/countries";
+import { profileChecklist } from "@/lib/doctor/places";
 
 const INPUT = "w-full min-h-11 px-3 rounded-lg border border-portal-border bg-white text-base";
 const AREA = "w-full px-3 py-2 rounded-lg border border-portal-border bg-white text-base";
@@ -82,6 +91,8 @@ type DoctorProfile = {
   has_weekend_hours?: boolean;
   faq?: { question: string; answer: string }[];
   team_members?: { name: string; role: string; photo_url: string }[];
+  listing_format?: "lead" | "practice" | string | null;
+  co_owners?: { name: string; credentials?: string | null; photo_url?: string | null; bio?: string | null; role?: string | null }[];
   gallery_images?: string[];
   amenities?: string[];
 };
@@ -161,9 +172,87 @@ function compressImage(file: File, maxWidth: number, quality: number): Promise<F
   });
 }
 
+/**
+ * Shrinks the photo in the browser, then sends it straight to Storage with a
+ * signed URL. The server action only sees the file name and path, never the
+ * image itself, so no photo can hit the 1 MB server action limit.
+ */
+async function uploadProfileImage(
+  file: File,
+  kind: ProfileImageKind,
+  maxWidth: number,
+  quality: number,
+): Promise<{ publicUrl: string; error?: undefined } | { publicUrl?: undefined; error: string }> {
+  try {
+    if (file.size > PROFILE_IMAGE_MAX_ORIGINAL_BYTES) return { error: tooLargeMessage(file.size) };
+    let prepared: File = file;
+    if (isHeic(prepared)) {
+      try { prepared = await convertToJpeg(prepared); } catch { /* the server converts HEIC after upload */ }
+    }
+    if (!isHeic(prepared) && prepared.size > 1 * 1024 * 1024) {
+      try {
+        const smaller = await compressImage(prepared, maxWidth, quality);
+        if (smaller.size < prepared.size) prepared = smaller;
+      } catch { /* keep the original; it can still upload directly */ }
+    }
+    if (prepared.size > PROFILE_IMAGE_MAX_BYTES) return { error: tooLargeMessage(prepared.size) };
+
+    const start = await startProfileImageUpload({ kind, fileName: prepared.name, contentType: prepared.type, size: prepared.size });
+    if (!("token" in start) || !start.token) return { error: ("error" in start && start.error) || "Upload failed. Please try again." };
+
+    const { error: storageError } = await createClient()
+      .storage.from("clinic-photos")
+      .uploadToSignedUrl(start.path, start.token, prepared, { contentType: start.contentType, cacheControl: "3600" });
+    if (storageError) return { error: friendlyUploadError(storageError, "Upload failed. Please try again.") };
+
+    const done = await finishProfileImageUpload({ kind, path: start.path });
+    if (!("publicUrl" in done) || !done.publicUrl) return { error: ("error" in done && done.error) || "Upload failed. Please try again." };
+    return { publicUrl: done.publicUrl };
+  } catch (err) {
+    return { error: friendlyUploadError(err, "Upload failed. Please try again.") };
+  }
+}
+
+/** Opens the file picker for a team or co-owner photo. */
+function pickImage(onPicked: (file: File) => void) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (file) onPicked(file);
+  };
+  input.click();
+}
+
+function ProfileFold({ title, children }: { title: string; openOnDesktop?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const openHash = () => {
+      const id = window.location.hash.replace('#', '')
+      if (!id || !ref.current?.querySelector(`#${CSS.escape(id)}`)) return
+      setOpen(true)
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
+    }
+    openHash()
+    window.addEventListener('hashchange', openHash)
+    return () => window.removeEventListener('hashchange', openHash)
+  }, [])
+  return (
+    <section ref={ref} className="rounded-[20px] bg-white">
+      <button type="button" onClick={() => setOpen((value) => !value)} className="flex min-h-14 w-full items-center gap-3 px-4 text-left lg:cursor-default">
+        <span className="dp-ui text-[15px] font-extrabold text-[#15202B]">{title}</span>
+        <span className="ml-auto text-[12px] font-bold text-[#5b6773] lg:hidden">{open ? "Hide" : "Show"}</span>
+      </button>
+      <div className={`${open ? "block" : "hidden"} space-y-4 px-4 pb-4 lg:block`}>{children}</div>
+    </section>
+  );
+}
+
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="bg-white border border-portal-border rounded-xl p-4 space-y-4">
+    <section className="rounded-[20px] bg-white p-4 space-y-4">
       <div>
         <h2 className="text-lg font-bold text-portal-ink">{title}</h2>
         {hint ? <p className="mt-1 text-sm text-portal-ink-2">{hint}</p> : null}
@@ -199,6 +288,8 @@ function ProfileEditor() {
 
   const [faqItems, setFaqItems] = useState<{ question: string; answer: string }[]>([]);
   const [teamMembers, setTeamMembers] = useState<{ name: string; role: string; photo_url: string }[]>([]);
+  const [listingFormat, setListingFormat] = useState<"lead" | "practice">("lead");
+  const [coOwners, setCoOwners] = useState<{ name: string; credentials: string; photo_url: string; bio: string }[]>([]);
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [amenitiesSelected, setAmenitiesSelected] = useState<string[]>([]);
   const [uploadingGallery, setUploadingGallery] = useState(false);
@@ -268,6 +359,13 @@ function ProfileEditor() {
         setCountryCode(storedCountryCode(loaded.country));
         setFaqItems(Array.isArray(loaded.faq) ? loaded.faq : []);
         setTeamMembers(Array.isArray(loaded.team_members) ? loaded.team_members : []);
+        setListingFormat(loaded.listing_format === "practice" ? "practice" : "lead");
+        setCoOwners(Array.isArray(loaded.co_owners) ? loaded.co_owners.map((owner) => ({
+          name: owner?.name || "",
+          credentials: owner?.credentials || "",
+          photo_url: owner?.photo_url || "",
+          bio: owner?.bio || "",
+        })) : []);
         setGalleryUrls(Array.isArray(loaded.gallery_images) ? loaded.gallery_images : []);
         setAmenitiesSelected(Array.isArray(loaded.amenities) ? loaded.amenities : []);
       })
@@ -295,11 +393,33 @@ function ProfileEditor() {
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
-    const result = await updateDoctorProfile(new FormData(e.currentTarget));
+    let result: { success?: boolean; error?: string };
+    try {
+      result = await updateDoctorProfile(new FormData(e.currentTarget));
+    } catch (err) {
+      result = { error: friendlyUploadError(err, "We could not save your profile. Please try again.") };
+    }
     setSaving(false);
     if (result.success) {
       setHasUnsavedChanges(false);
       setSaveSuccess(true);
+      const fresh = await getDoctorProfile();
+      if (fresh && (fresh.slug || fresh.clinic_name || fresh.email)) {
+        const loaded = fresh as DoctorProfile;
+        setProfile(loaded);
+        setCountryCode(storedCountryCode(loaded.country));
+        setFaqItems(Array.isArray(loaded.faq) ? loaded.faq : []);
+        setTeamMembers(Array.isArray(loaded.team_members) ? loaded.team_members : []);
+        setListingFormat(loaded.listing_format === "practice" ? "practice" : "lead");
+        setCoOwners(Array.isArray(loaded.co_owners) ? loaded.co_owners.map((owner) => ({
+          name: owner?.name || "",
+          credentials: owner?.credentials || "",
+          photo_url: owner?.photo_url || "",
+          bio: owner?.bio || "",
+        })) : []);
+        setGalleryUrls(Array.isArray(loaded.gallery_images) ? loaded.gallery_images : []);
+        setAmenitiesSelected(Array.isArray(loaded.amenities) ? loaded.amenities : []);
+      }
       setTimeout(() => setSaveSuccess(false), 3000);
     }
     toast(result.success ? "Profile saved." : (result.error || "Failed to save."), result.success ? "success" : "error");
@@ -307,38 +427,14 @@ function ProfileEditor() {
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-
-    let processedFile = file;
-    if (isHeic(file)) {
-      try {
-        processedFile = await convertToJpeg(file);
-      } catch {
-        processedFile = file;
-      }
-    }
-
-    if (processedFile.size > 5 * 1024 * 1024) {
-      toast("Image too large. Please use a photo under 5MB.", "error");
-      return;
-    }
-
-    let uploadFile = processedFile;
-    if (processedFile.size > 1 * 1024 * 1024) {
-      try {
-        uploadFile = await compressImage(processedFile, 800, 0.8);
-      } catch {
-        // If compression fails, use original
-      }
-    }
-
     setSaving(true);
-    const formData = new FormData();
-    formData.append("file", uploadFile);
-    const result = await uploadAvatar(formData);
+    const result = await uploadProfileImage(file, "avatar", 800, 0.8);
     setSaving(false);
-    if (result.success) {
-      setProfile((p) => (p ? { ...p, photo_url: result.publicUrl } : p));
+    if (result.publicUrl) {
+      const url = result.publicUrl;
+      setProfile((p) => (p ? { ...p, photo_url: url } : p));
       toast("Photo updated.");
     } else toast(result.error || "Upload failed.", "error");
   };
@@ -346,45 +442,50 @@ function ProfileEditor() {
   const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     e.stopPropagation();
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadingBanner(true);
-    let processedFile = file;
-    if (isHeic(file)) {
-      try { processedFile = await convertToJpeg(file); } catch { processedFile = file; }
-    }
-    let uploadFile = processedFile;
-    if (processedFile.size > 1 * 1024 * 1024) {
-      try { uploadFile = await compressImage(processedFile, 1400, 0.85); } catch { /* use original */ }
-    }
-    const fd = new FormData();
-    fd.append("file", uploadFile);
-    const result = await uploadBannerImage(fd);
+    const result = await uploadProfileImage(file, "banner", 1400, 0.85);
     setUploadingBanner(false);
-    if (result.success) { setProfile((p) => (p ? { ...p, banner_url: result.publicUrl } : p)); toast("Banner updated."); }
-    else toast(result.error || "Upload failed.", "error");
+    if (result.publicUrl) {
+      const url = result.publicUrl;
+      setProfile((p) => (p ? { ...p, banner_url: url } : p));
+      toast("Banner updated.");
+    } else toast(result.error || "Upload failed.", "error");
   };
 
   const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
     setUploadingGallery(true);
-    for (let i = 0; i < Math.min(files.length, 10 - galleryUrls.length); i++) {
-      let processedFile: File = files[i];
-      if (isHeic(processedFile)) {
-        try { processedFile = await convertToJpeg(processedFile); } catch { /* server handles it */ }
-      }
-      let uploadFile = processedFile;
-      if (processedFile.size > 1 * 1024 * 1024) {
-        try { uploadFile = await compressImage(processedFile, 1000, 0.8); } catch { /* use original */ }
-      }
-      const fd = new FormData();
-      fd.append("file", uploadFile);
-      const result = await uploadGalleryImage(fd);
-      if (result.success && result.publicUrl) setGalleryUrls((prev) => [...prev, result.publicUrl!]);
+    let added = 0;
+    let firstError = "";
+    for (const file of files.slice(0, Math.max(0, 10 - galleryUrls.length))) {
+      const result = await uploadProfileImage(file, "gallery", 1000, 0.8);
+      if (result.publicUrl) {
+        const url = result.publicUrl;
+        added += 1;
+        setGalleryUrls((prev) => [...prev, url]);
+      } else if (!firstError) firstError = result.error || "Upload failed.";
     }
     setUploadingGallery(false);
-    setHasUnsavedChanges(true);
-    toast("Photos added. Save to keep them.");
+    if (added) setHasUnsavedChanges(true);
+    if (firstError && added) toast(`${added} photo${added === 1 ? "" : "s"} added. One or more did not upload: ${firstError}`, "error");
+    else if (firstError) toast(firstError, "error");
+    else toast("Photos added. Save to keep them.");
+  };
+
+  const uploadTeamImage = (onUrl: (url: string) => void) => {
+    pickImage(async (file) => {
+      toast("Uploading photo...");
+      const result = await uploadProfileImage(file, "team", 800, 0.8);
+      if (result.publicUrl) {
+        onUrl(result.publicUrl);
+        markDirty();
+        toast("Photo added. Save to keep it.");
+      } else toast(result.error || "Upload failed.", "error");
+    });
   };
 
   const openLiveProfile = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -395,19 +496,19 @@ function ProfileEditor() {
   };
 
   const educationLines = asLines(profile?.education);
-  const checks = [
-    { done: !!profile?.photo_url, label: "Profile photo", why: "Patients look for a face before they call." },
-    { done: !!(profile?.bio && profile.bio.length >= 20) || !!(profile?.short_intro && profile.short_intro.length >= 20), label: "Bio or intro", why: "Tells patients who you are and what you do." },
-    { done: !!profile?.chiropractic_school, label: "Education", why: "Patients want to know where you trained." },
-    { done: (profile?.specialties || []).length > 0, label: "Specialties", why: "Helps patients find you when searching." },
-    { done: !!profile?.hours, label: "Office hours", why: "Patients check hours before calling." },
-    { done: !!profile?.first_visit_price || !!profile?.payment_model, label: "Cost and insurance", why: "Patients ask this before they book." },
-    { done: !!profile?.phone, label: "Phone number", why: "Many patients prefer to call." },
-    { done: !!profile?.booking_url, label: "Online booking link", why: "Patients who can book online are more likely to show up." },
-    { done: !!profile?.google_reviews_url, label: "Google Reviews link", why: "Reviews help patients decide." },
-  ];
-  const doneCount = checks.filter((item) => item.done).length;
-  const pct = Math.round((doneCount / checks.length) * 100);
+  const checklist = profileChecklist({
+    photoUrl: profile?.photo_url || null,
+    bio: profile?.bio || null,
+    shortIntro: profile?.short_intro || null,
+    listingFormat: listingFormat,
+    coOwnerCount: coOwners.filter((owner) => owner.name).length,
+    city: profile?.city || null,
+    address: profile?.address || null,
+    techniques: (profile?.specialties || []).length,
+    hours: profile?.hours || null,
+  });
+  const checks = checklist.steps;
+  const pct = checklist.percent;
   const missing = checks.filter((item) => !item.done);
 
   return (
@@ -419,11 +520,32 @@ function ProfileEditor() {
       )}
 
       <div ref={headerRef} onClickCapture={openLiveProfile}>
-        <PageHeader
-          title="Your profile"
-          description="This is what patients see on neurochiro.co."
-          secondary={profile?.slug ? { label: "View live profile", href: `/directory/${profile.slug}` } : undefined}
-        />
+        <DoctorBand
+          place="practice"
+          title="Edit my profile"
+          subtitle={`${pct}% complete. Every field is on this page.`}
+        >
+          {profile?.slug ? (
+            <a
+              href={`/directory/${profile.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="dp-ui hidden min-h-11 shrink-0 items-center rounded-xl bg-white px-3 text-[13px] font-extrabold text-[#1E2D3B] sm:inline-flex"
+            >
+              View public profile
+            </a>
+          ) : null}
+        </DoctorBand>
+        {profile?.slug ? (
+          <a
+            href={`/directory/${profile.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="dp-ui mt-3 inline-flex min-h-11 items-center text-[14px] font-extrabold text-[#D66829] sm:hidden"
+          >
+            View public profile
+          </a>
+        ) : null}
       </div>
 
       {loading ? (
@@ -448,74 +570,40 @@ function ProfileEditor() {
             </div>
           )}
 
-          <StudentOptIn />
-          <section className="bg-white border border-portal-border rounded-xl p-4 mb-4">
-            <h2 className="text-lg font-bold text-portal-ink">Profile photo</h2>
-            <div className="mt-4 flex items-center gap-4">
-              <div className="relative w-24 h-24 rounded-xl bg-portal-surface overflow-hidden border border-portal-border shrink-0">
-                {profile?.photo_url ? (
-                  <Image src={profile.photo_url} alt="Profile photo" fill className="object-cover" sizes="96px" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-portal-muted"><Camera className="w-8 h-8" /></div>
-                )}
+          <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_320px]">
+          <div className="space-y-3">
+          <section id="profile-photo" className="rounded-[20px] bg-white p-4">
+            <div className="flex items-center gap-4">
+              <div className="grid h-[66px] w-[66px] shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(#D66829 ${pct}%, #ECEAE5 0)` }}>
+                <span className="grid h-[52px] w-[52px] place-items-center rounded-full bg-white dp-ui text-[15px] font-extrabold text-[#15202B]">{pct}%</span>
               </div>
               <div>
-                <button type="button" onClick={() => fileInputRef.current?.click()} className="min-h-11 px-4 rounded-lg bg-portal-ink text-white text-sm font-bold">
-                  Upload photo
-                </button>
-                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" className="hidden" onChange={handleImageUpload} />
-                <p className="text-sm text-portal-ink-2 mt-1">JPG, PNG, WebP, or HEIC. Max 5MB.</p>
+                <p className="dp-ui text-[16px] font-extrabold text-[#15202B]">Edit my profile</p>
+                <p className="text-[13px] text-[#5b6773]">{missing.length ? `Next: ${missing[0].hint.replace(/^Add /, 'add ')}.` : 'Ready for community members'}</p>
               </div>
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="dp-ui ml-auto inline-flex min-h-11 items-center rounded-xl bg-[#1E2D3B] px-3 text-[13px] font-extrabold text-white">Upload photo</button>
+              <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" className="hidden" onChange={handleImageUpload} />
             </div>
+            {profile?.photo_url ? <img src={profile.photo_url} alt="" className="mt-3 h-16 w-16 rounded-2xl object-cover" /> : null}
+            <ul className="mt-3 space-y-1">
+              {checks.map((item) => (
+                <li key={item.label} className="flex items-center gap-2 text-[13px] text-[#3d4a57]">
+                  <span className={`grid h-5 w-5 place-items-center rounded-full text-[12px] font-extrabold ${item.done ? 'bg-[#E8F5EE] text-[#0e6a36]' : 'bg-[#F5F3EF] text-[#5b6773]'}`}>{item.done ? 'OK' : ''}</span>
+                  {item.label}
+                </li>
+              ))}
+            </ul>
           </section>
+          <form onSubmit={handleSave} onChange={markDirty} className="space-y-3">
+            <section className="rounded-[20px] bg-white p-4 space-y-4">
+              <h2 className="text-lg font-bold text-portal-ink">Bio</h2>
+              <textarea name="bio" defaultValue={profile?.bio || ""} rows={4} className={AREA} placeholder="What community members should know about you." />
+            </section>
+            <input type="hidden" name="seo_keywords" value={profile?.seo_keywords || ""} />
+            <input type="hidden" name="education" value={educationLines} />
 
-          <section className="bg-white border border-portal-border rounded-xl p-4 mb-4">
-            <h2 className="text-lg font-bold text-portal-ink">Profile completeness</h2>
-            <div className="flex items-center gap-3 mt-3 mb-3">
-              <div className="flex-1 h-2 bg-portal-surface rounded-full overflow-hidden">
-                <div className="h-full bg-portal-accent rounded-full" style={{ width: `${pct}%` }} />
-              </div>
-              <span className="text-sm font-bold text-portal-accent">{pct}%</span>
-            </div>
-            {missing.length > 0 && (
-              <ul className="space-y-2">
-                {missing.slice(0, 3).map((item) => (
-                  <li key={item.label} className="text-sm text-portal-ink-2">
-                    <span className="font-bold text-portal-ink">{item.label}.</span> {item.why}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <div className="sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 py-2 bg-portal-canvas">
-            <div role="tablist" aria-label="Profile sections" className="flex gap-1 overflow-x-auto bg-portal-surface p-1 rounded-xl">
-              {TABS.map((item) => {
-                const selected = tab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    id={`profile-tab-${item.id}`}
-                    aria-selected={selected}
-                    aria-controls={`profile-panel-${item.id}`}
-                    onClick={() => selectTab(item.id)}
-                    className={`shrink-0 min-h-11 px-3 rounded-lg text-sm font-bold ${selected ? "bg-white text-portal-ink shadow-sm" : "text-portal-ink-2"}`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <form onSubmit={handleSave} onChange={markDirty} className="mt-4 space-y-4">
-            {profile?.bio ? <input type="hidden" name="bio" value={profile.bio} /> : null}
-            {profile?.seo_keywords ? <input type="hidden" name="seo_keywords" value={profile.seo_keywords} /> : null}
-            {educationLines ? <input type="hidden" name="education" value={educationLines} /> : null}
-
-            <div id="profile-panel-basics" role="tabpanel" aria-labelledby="profile-tab-basics" hidden={tab !== "basics"} className="space-y-4">
+            <ProfileFold title="Basics" openOnDesktop>
+            <div id="profile-panel-basics" className="space-y-4">
               <Section title="Personal info">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Label label="First name">
@@ -560,6 +648,7 @@ function ProfileEditor() {
               </Section>
 
               <Section title="Office hours">
+                <div id="office-hours" />
                 <textarea name="hours" defaultValue={profile?.hours || ""} placeholder={"Monday: 9:00 AM – 6:00 PM\nTuesday: 9:00 AM – 6:00 PM\nWednesday: Closed"} rows={4} className={AREA} />
               </Section>
 
@@ -573,7 +662,7 @@ function ProfileEditor() {
                     <input type="checkbox" name="accepting_new_patients" value="true" defaultChecked={profile?.accepting_new_patients !== false} className="w-5 h-5 accent-[#d66829]" />
                     {/* After the checkbox so FormData.get keeps "true" when it is checked. */}
                     <input type="hidden" name="accepting_new_patients" value="false" />
-                    Accepting new patients
+                    Accepting new community members
                   </label>
                   <label className="flex items-center gap-3 min-h-11 px-3 rounded-lg bg-portal-surface text-base text-portal-ink">
                     <input type="checkbox" name="offers_telehealth" value="true" defaultChecked={profile?.offers_telehealth === true} className="w-5 h-5 accent-[#d66829]" />
@@ -594,9 +683,11 @@ function ProfileEditor() {
               </Section>
             </div>
 
-            <div id="profile-panel-photos" role="tabpanel" aria-labelledby="profile-tab-photos" hidden={tab !== "photos"} className="space-y-4">
+            </ProfileFold>
+            <ProfileFold title="Photos" openOnDesktop>
+            <div id="profile-panel-photos" className="space-y-4">
               <p className="text-sm text-portal-ink-2">Your profile photo is at the top of this page.</p>
-              <Section title="Intro video" hint="Add a short intro video so patients can meet you before they call.">
+              <Section title="Intro video" hint="Add a short intro video so community members can meet you before they call.">
                 <div id="video">
                   <Label label="Video URL">
                     <input name="video_url" defaultValue={profile?.video_url || ""} placeholder="YouTube or Vimeo link" className={INPUT} />
@@ -643,8 +734,10 @@ function ProfileEditor() {
               </Section>
             </div>
 
-            <div id="profile-panel-about" role="tabpanel" aria-labelledby="profile-tab-about" hidden={tab !== "about"} className="space-y-4">
-              <Section title="About you" hint="This is what patients read first. Keep it personal and direct.">
+            </ProfileFold>
+            <ProfileFold title="About" openOnDesktop>
+            <div id="profile-panel-about" className="space-y-4">
+              <Section title="About you" hint="This is what community members read first. Keep it personal and direct.">
                 <Label label="Short intro" hint="2-3 sentences about you and your practice. No URLs or phone numbers.">
                   <textarea
                     name="short_intro"
@@ -669,11 +762,11 @@ function ProfileEditor() {
                 </Label>
               </Section>
 
-              <Section title="Why patients choose you" hint="One highlight per line.">
+              <Section title="Why community members choose you" hint="One highlight per line.">
                 <textarea name="highlights" defaultValue={(profile?.highlights || []).join("\n")} placeholder={"Board certified\nFamily-friendly office"} rows={4} className={AREA} />
               </Section>
 
-              <Section title="Education" hint="Patients want to know where you trained. This shows on your profile.">
+              <Section title="Education" hint="Community members want to know where you trained. This shows on your profile.">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Label label="Chiropractic school">
                     <input name="chiropractic_school" defaultValue={profile?.chiropractic_school || ""} placeholder="Life University" className={INPUT} />
@@ -717,7 +810,39 @@ function ProfileEditor() {
                 </button>
               </Section>
 
-              <Section title="Team members">
+              <Section title="How community members see this office" hint="Lead doctor keeps your name as the page title. Practice-first puts the practice name in the title and shows every co-owner equally. Saving will not rename a practice-first URL back to a doctor slug.">
+                <input type="hidden" name="listing_format" value={listingFormat} />
+                <input type="hidden" name="co_owners" value={JSON.stringify(coOwners)} />
+                <label className="block text-sm font-bold text-portal-ink">
+                  Listing format
+                  <select value={listingFormat} onChange={(e) => { setListingFormat(e.target.value === "practice" ? "practice" : "lead"); markDirty(); }} className={INPUT}>
+                    <option value="lead">Lead doctor</option>
+                    <option value="practice">Practice-first, equal co-owners</option>
+                  </select>
+                </label>
+                {listingFormat === "practice" && (
+                  <div className="space-y-3">
+                    {coOwners.map((owner, i) => (
+                      <div key={i} className="bg-portal-surface rounded-xl p-4 space-y-2">
+                        <input placeholder="Name" value={owner.name} onChange={(e) => { const next = [...coOwners]; next[i] = { ...next[i], name: e.target.value }; setCoOwners(next); markDirty(); }} className={INPUT} />
+                        <input placeholder="Credentials (for example, DC, CACCP)" value={owner.credentials} onChange={(e) => { const next = [...coOwners]; next[i] = { ...next[i], credentials: e.target.value }; setCoOwners(next); markDirty(); }} className={INPUT} />
+                        <textarea placeholder="Bio" value={owner.bio} onChange={(e) => { const next = [...coOwners]; next[i] = { ...next[i], bio: e.target.value }; setCoOwners(next); markDirty(); }} rows={4} className={AREA} />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button type="button" onClick={() => uploadTeamImage((url) => setCoOwners((prev) => prev.map((owner, index) => (index === i ? { ...owner, photo_url: url } : owner))))} className="min-h-11 text-sm font-bold text-portal-accent">Upload photo</button>
+                          <button type="button" onClick={() => { setCoOwners((prev) => prev.filter((_, j) => j !== i)); markDirty(); }} className="min-h-11 inline-flex items-center gap-1 text-sm font-bold text-red-600">
+                            <Trash2 className="w-4 h-4" /> Remove
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    <button type="button" onClick={() => { setCoOwners((prev) => [...prev, { name: "", credentials: "", photo_url: "", bio: "" }]); markDirty(); }} className="min-h-11 inline-flex items-center gap-1 text-sm font-bold text-portal-accent">
+                      <Plus className="w-4 h-4" /> Add co-owner
+                    </button>
+                  </div>
+                )}
+              </Section>
+
+              <Section title="Team members" hint="Staff who are not equal co-owners. On a practice-first page, co-owners are not repeated here.">
                 <input type="hidden" name="team_members" value={JSON.stringify(teamMembers)} />
                 <div className="space-y-3">
                   {teamMembers.map((member, i) => (
@@ -730,7 +855,7 @@ function ProfileEditor() {
                         <input placeholder="Name" value={member.name} onChange={(e) => { const u = [...teamMembers]; u[i] = { ...u[i], name: e.target.value }; setTeamMembers(u); markDirty(); }} className={INPUT} />
                         <input placeholder="Role (for example, Chiropractic Assistant)" value={member.role} onChange={(e) => { const u = [...teamMembers]; u[i] = { ...u[i], role: e.target.value }; setTeamMembers(u); markDirty(); }} className={INPUT} />
                         <div className="flex flex-wrap items-center gap-2">
-                          <button type="button" onClick={() => { const input = document.createElement("input"); input.type = "file"; input.accept = "image/*"; input.onchange = async () => { const f = input.files?.[0]; if (!f) return; const fd = new FormData(); fd.append("file", f); const r = await uploadTeamPhoto(fd); if (r.success && r.publicUrl) { const u = [...teamMembers]; u[i] = { ...u[i], photo_url: r.publicUrl }; setTeamMembers(u); markDirty(); } }; input.click(); }} className="min-h-11 text-sm font-bold text-portal-accent">Upload Photo</button>
+                          <button type="button" onClick={() => uploadTeamImage((url) => setTeamMembers((prev) => prev.map((member, index) => (index === i ? { ...member, photo_url: url } : member))))} className="min-h-11 text-sm font-bold text-portal-accent">Upload Photo</button>
                           <button type="button" onClick={() => { setTeamMembers((prev) => prev.filter((_, j) => j !== i)); markDirty(); }} className="min-h-11 inline-flex items-center gap-1 text-sm font-bold text-red-600">
                             <Trash2 className="w-4 h-4" /> Remove
                           </button>
@@ -745,11 +870,13 @@ function ProfileEditor() {
               </Section>
             </div>
 
-            <div id="profile-panel-services" role="tabpanel" aria-labelledby="profile-tab-services" hidden={tab !== "services"} className="space-y-4">
+            </ProfileFold>
+            <ProfileFold title="Services and pricing" openOnDesktop>
+            <div id="profile-panel-services" className="space-y-4">
               <Section title="Specialties" hint="Comma separated.">
                 <input name="specialties" defaultValue={(profile?.specialties || []).join(", ")} placeholder="Nervous system focused, Pediatric, Upper cervical" className={INPUT} />
               </Section>
-              <Section title="Patients we help" hint="Comma separated.">
+              <Section title="Community members we help" hint="Comma separated.">
                 <input name="conditions_treated" defaultValue={(profile?.conditions_treated || []).join(", ")} placeholder="Back pain, Neck pain, Headaches and migraines" className={INPUT} />
               </Section>
               <Section title="What to expect on the first visit">
@@ -757,9 +884,12 @@ function ProfileEditor() {
               </Section>
               <Section title="Amenities">
                 <input type="hidden" name="amenities" value={amenitiesSelected.join(",")} />
+                {/* Each label is `relative` so the visually hidden (sr-only, position:absolute) checkbox stays inside it.
+                    Without it the checkbox was positioned against <body>, thousands of pixels below the scrolling <main>,
+                    and focusing it on click scrolled the whole portal off screen (looked like being logged out). */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {AMENITY_OPTIONS.map((amenity) => (
-                    <label key={amenity} className={`flex items-center gap-2 min-h-11 px-3 rounded-lg cursor-pointer border text-base ${amenitiesSelected.includes(amenity) ? "bg-portal-accent-50 border-portal-accent text-portal-ink" : "bg-portal-surface border-portal-border text-portal-ink-2"}`}>
+                    <label key={amenity} className={`relative flex items-center gap-2 min-h-11 px-3 rounded-lg cursor-pointer border text-base focus-within:ring-2 focus-within:ring-portal-accent ${amenitiesSelected.includes(amenity) ? "bg-portal-accent-50 border-portal-accent text-portal-ink" : "bg-portal-surface border-portal-border text-portal-ink-2"}`}>
                       <input type="checkbox" checked={amenitiesSelected.includes(amenity)} onChange={(e) => { if (e.target.checked) setAmenitiesSelected((prev) => [...prev, amenity]); else setAmenitiesSelected((prev) => prev.filter((item) => item !== amenity)); markDirty(); }} className="sr-only" />
                       {amenity}
                     </label>
@@ -771,8 +901,10 @@ function ProfileEditor() {
               </Section>
             </div>
 
-            <div id="profile-panel-insurance" role="tabpanel" aria-labelledby="profile-tab-insurance" hidden={tab !== "insurance"} className="space-y-4">
-              <Section title="Insurance and payment" hint="Patients check this before they book. Even “Call for pricing” is better than blank.">
+            </ProfileFold>
+            <ProfileFold title="Insurance and payment" openOnDesktop>
+            <div id="profile-panel-insurance" className="space-y-4">
+              <Section title="Insurance and payment" hint="Community members check this before they book. Even “Call for pricing” is better than blank.">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Label label="First visit price" hint='Or "Call for pricing".'>
                     <input name="first_visit_price" defaultValue={profile?.first_visit_price || ""} placeholder="$150-$250 or Call for pricing" className={INPUT} />
@@ -789,7 +921,7 @@ function ProfileEditor() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <label className="flex items-center gap-3 min-h-11 text-base text-portal-ink">
                     <input type="checkbox" name="files_insurance" value="true" defaultChecked={profile?.files_insurance} className="w-5 h-5 accent-[#d66829]" />
-                    Files insurance for patients
+                    Files insurance for community members
                   </label>
                   <label className="flex items-center gap-3 min-h-11 text-base text-portal-ink">
                     <input type="checkbox" name="payment_plans" value="true" defaultChecked={profile?.payment_plans} className="w-5 h-5 accent-[#d66829]" />
@@ -817,14 +949,16 @@ function ProfileEditor() {
               </Section>
             </div>
 
-            <div id="profile-panel-links" role="tabpanel" aria-labelledby="profile-tab-links" hidden={tab !== "links"} className="space-y-4">
+            </ProfileFold>
+            <ProfileFold title="Links" openOnDesktop>
+            <div id="profile-panel-links" className="space-y-4">
               <Section title="Website and social">
                 <Label label="Website">
                   <input name="website" defaultValue={profile?.website_url || ""} placeholder="https://yourpractice.com" className={INPUT} />
                 </Label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Label label="Instagram">
-                    <input name="instagram_url" defaultValue={profile?.instagram_url || ""} placeholder="https://instagram.com/yourpractice" className={INPUT} />
+                    <input id="instagram" name="instagram_url" defaultValue={profile?.instagram_url || ""} placeholder="https://instagram.com/yourpractice" className={INPUT} />
                   </Label>
                   <Label label="Facebook">
                     <input name="facebook_url" defaultValue={profile?.facebook_url || ""} placeholder="https://facebook.com/yourpractice" className={INPUT} />
@@ -838,13 +972,14 @@ function ProfileEditor() {
                 <Label label="Online booking">
                   <input name="booking_url" defaultValue={profile?.booking_url || ""} placeholder="Jane, ChiroTouch, Fresha, or another booking link" className={INPUT} />
                 </Label>
-                <Label label="Google Reviews" hint="Patients trust reviews more than anything else on this page.">
+                <Label label="Google Reviews" hint="Community members trust reviews more than anything else on this page.">
                   <input name="google_reviews_url" defaultValue={profile?.google_reviews_url || ""} placeholder="https://g.page/your-practice/review" className={INPUT} />
                 </Label>
               </Section>
             </div>
+            </ProfileFold>
 
-            <div className="fixed z-[160] inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] md:bottom-0 md:left-72 bg-white border-t border-portal-border px-4 py-3 flex items-center justify-between gap-3">
+            <div className="fixed z-[160] inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-0 lg:left-64 bg-white border-t border-portal-border px-4 py-3 flex items-center justify-between gap-3">
               <p className="text-sm text-portal-ink-2" aria-live="polite">
                 {saveSuccess ? "Saved" : hasUnsavedChanges ? "Unsaved changes" : ""}
               </p>
@@ -853,8 +988,27 @@ function ProfileEditor() {
               </button>
             </div>
           </form>
+          </div>
+          <aside className="hidden h-fit rounded-[24px] bg-[#F4F7FA] p-4 lg:block">
+            <p className="dp-ui text-[12px] font-extrabold tracking-[0.04em] text-[#5b6773]">Live preview</p>
+            <div className="mt-3 rounded-[20px] bg-white p-4">
+              <div className="flex items-center gap-3">
+                {profile?.photo_url ? <img src={profile.photo_url} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : (
+                  <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#1E2D3B] dp-ui text-[16px] font-extrabold text-white">{(profile?.first_name || 'D').slice(0, 1)}{(profile?.last_name || '').slice(0, 1)}</span>
+                )}
+                <div>
+                  <p className="dp-ui text-[18px] font-extrabold text-[#15202B]">{[profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || 'Your name'}</p>
+                  <p className="text-[13px] text-[#5b6773]">{[profile?.clinic_name, [profile?.city, profile?.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
+                </div>
+              </div>
+              <p className="mt-3 text-[14px] leading-snug text-[#15202B]">{profile?.bio || profile?.short_intro || 'Your bio shows up here.'}</p>
+              <p className="mt-3 text-[13px] text-[#5b6773]">{profile?.hours || 'Hours not added yet'}</p>
+            </div>
+          </aside>
+          </div>
 
-          <div className="mt-8">
+          <div className="mt-8 space-y-4">
+            <StudentOptIn />
             <VerifiedBadge
               doctorSlug={profile?.slug || ""}
               doctorName={profile?.first_name && profile?.last_name ? `Dr. ${profile.first_name} ${profile.last_name}` : ""}

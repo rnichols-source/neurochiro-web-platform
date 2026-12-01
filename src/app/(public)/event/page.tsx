@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Loader2, Check, GraduationCap, Stethoscope } from "lucide-react";
+import { continueAfterAccount } from "@/lib/applications/resume-path";
 import { createFreeAccount } from "../get-started/actions";
 import { createClient } from "@/lib/supabase";
 import { DOCTOR_PRO_FEATURES_COMPACT, STUDENT_FEATURES_COMPACT } from "@/lib/membership-value";
@@ -35,6 +36,11 @@ export default function EventPage() {
     const supabase = createClient();
     const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
 
+    if (result.nextPath) {
+      window.location.href = continueAfterAccount(!loginErr, result.nextPath);
+      return;
+    }
+
     if (loginErr) {
       setSuccess(true);
       setLoading(false);
@@ -42,7 +48,7 @@ export default function EventPage() {
     }
 
     if (role === "doctor") {
-      window.location.href = result.nextPath || "/doctor/onboarding";
+      window.location.href = "/doctor/onboarding";
     } else {
       window.location.href = "/student/dashboard";
     }
@@ -149,7 +155,7 @@ export default function EventPage() {
               boxShadow: "0 4px 14px rgba(214,104,41,0.4)",
             }}>
             {loading && <Loader2 style={{ width: 18, height: 18, animation: "spin 1s linear infinite" }} />}
-            {loading ? "Creating account..." : role === "student" ? "Join Free" : `Join — ${plan.perMonth}`}
+            {loading ? "Creating account..." : role === "student" ? "Join Free" : `Join, ${plan.perMonth}`}
           </button>
 
           <p style={{ textAlign: "center", fontSize: 11, color: "#9ca3af", marginTop: 12 }}>

@@ -22,7 +22,7 @@ export function generateMetadata(): Metadata {
         url: "https://www.neurochiro.co/og-pro.png",
         width: 1200,
         height: 630,
-        alt: `NeuroChiro Pro — ${monthly}, cancel anytime`,
+        alt: `NeuroChiro Pro, ${monthly}, cancel anytime`,
       },
     ],
     type: "website",

@@ -28,6 +28,17 @@ function application(overrides: Partial<ApplicationRecord> = {}): ApplicationRec
     mobileE164: '+18645550100',
     smsConsent: true,
     priceLabel: '$99 per month',
+    checklistAnswers: {
+      practiceApproach: 'We focus on the nervous system and how the body adapts.',
+      heardAbout: 'Instagram',
+      techniques: 'Toggle',
+      usesNervousSystemScans: false,
+      scanTypes: '',
+      yearsInPractice: 8,
+      officeAddress: '123 Main Street',
+      city: 'Greenville',
+      country: 'US',
+    },
     ...overrides,
   }
 }
@@ -60,12 +71,15 @@ describe('approval email and text', () => {
     assert.match(decision.email?.html || '', /https:\/\/neurochiro\.co\/directory\/ada-lovelace/)
     assert.match(decision.email?.html || '', /\$99\.00/)
     assert.match(decision.email?.html || '', /invoice\.stripe\.com/)
-    assert.match(decision.email?.html || '', /Spotlight interview/)
-    assert.match(decision.email?.html || '', /Weekly Adjustment IG Live/)
+    assert.doesNotMatch(decision.email?.html || '', /Spotlight/)
+    assert.doesNotMatch(decision.email?.html || '', /IG Live/)
+    assert.match(decision.email?.html || '', /neurochiro\.co\/login/)
     assert.match(decision.email?.html || '', /Dr\. Ray/)
     assert.match(decision.email?.html || '', new RegExp(ONBOARDING_CALL_URL.replace(/[.]/g, '\\.')))
     assert.equal(decision.sms?.to, '+18645550100')
-    assert.match(decision.sms?.body || '', /Congrats Dr\. Lovelace!/)
+    assert.match(decision.sms?.body || '', /Dr\. Lovelace, your NeuroChiro profile is live/)
+    assert.doesNotMatch(decision.sms?.body || '', /!/)
+    assert.doesNotMatch(decision.sms?.body || '', /Spotlight|IG Live/)
     assert.match(decision.sms?.body || '', /Reply STOP to opt out/)
     assert.ok((decision.sms?.body || '').length <= 320)
     const longText = approvalText('Wolfeschlegelsteinhausenbergerdorff', `https://neurochiro.co/directory/${'a'.repeat(80)}`)
@@ -90,7 +104,9 @@ describe('approval email and text', () => {
     assert.deepEqual(emails, [APPROVED_SUBJECT])
     assert.equal(texts.length, 1)
     assert.equal(texts[0].to, '+18645550100')
-    assert.match(texts[0].content, /Your profile is live: https:\/\/neurochiro\.co\/directory\/ada-lovelace/)
+    assert.match(texts[0].content, /your NeuroChiro profile is live: https:\/\/neurochiro\.co\/directory\/ada-lovelace/)
+    assert.match(texts[0].content, /neurochiro\.co\/login/)
+    assert.doesNotMatch(texts[0].content, /!/)
     assert.deepEqual(delivery.warnings, [])
   })
 
@@ -113,19 +129,20 @@ describe('approval email and text', () => {
     assert.deepEqual(delivery.warnings, [])
   })
 
-  it('does not send the congrats text when the bank still needs a step', async () => {
+  it('texts the Stripe link, not the congrats text, when the bank still needs a step', async () => {
     const decision = await approveApplication(application(), billing({
       subscriptionId: 'sub_sca',
       status: 'incomplete',
       hostedInvoiceUrl: 'https://invoice.stripe.com/i/test',
       paymentState: 'requires_action',
     }), NOW, '')
-    assert.equal(decision.sms, null)
+    assert.match(decision.sms?.body || '', /Stripe confirmation/)
+    assert.equal((decision.sms?.body || '').includes('Congrats'), false)
     assert.match(decision.email?.html || '', /invoice\.stripe\.com/)
     assert.equal(decision.email?.subject.includes(APPROVED_SUBJECT), false)
   })
 
-  it('does not send the congrats text when the card fails', async () => {
+  it('texts a Stripe pay link, not the congrats text, when the card fails', async () => {
     const decision = await approveApplication(application(), billing({
       subscriptionId: 'sub_fail',
       status: 'incomplete',
@@ -133,8 +150,29 @@ describe('approval email and text', () => {
       paymentState: 'failed',
     }), NOW, '')
     assert.equal(decision.ok, false)
-    assert.equal(decision.email, null)
+    assert.match(decision.email?.html || '', /did not go through/)
+    assert.match(decision.sms?.body || '', /doctor\/apply\?step=3/)
+    assert.match(decision.sms?.body || '', /Reply STOP to opt out/)
+    assert.equal((decision.sms?.body || '').includes('buy.stripe.com'), false)
+    assert.equal((decision.sms?.body || '').includes('Congrats'), false)
+  })
+
+  it('does not text a number outside the US and Canada', async () => {
+    const decision = await approveApplication(application({
+      mobileE164: '+447911123456',
+      checklistAnswers: {
+        practiceApproach: 'We focus on the nervous system and how the body adapts.',
+        heardAbout: 'Instagram',
+        techniques: 'Toggle',
+        usesNervousSystemScans: false,
+        yearsInPractice: 8,
+        officeAddress: '123 Main Street',
+        city: 'London',
+        country: 'GB',
+      },
+    }), billing(paid), NOW, '')
     assert.equal(decision.sms, null)
+    assert.equal(decision.email?.subject, APPROVED_SUBJECT)
   })
 
   it('respects the text switch and the test phone, and a failed send does not throw', async () => {

@@ -166,7 +166,7 @@ export default function ROIDashboard({ tier, data, onUpgrade }: ROIDashboardProp
               <div className="p-6 bg-white rounded-2xl border border-neuro-orange/20 shadow-sm relative">
                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-neuro-orange text-white text-xs font-black px-2 py-1 rounded-full uppercase tracking-widest">Recommended</div>
                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Recovery Plan</p>
-                 <p className="text-2xl font-black text-neuro-orange">Pro — {newMemberPrice}</p>
+                 <p className="text-2xl font-black text-neuro-orange">Pro, {newMemberPrice}</p>
               </div>
            </div>
         </section>
@@ -446,7 +446,7 @@ export default function ROIDashboard({ tier, data, onUpgrade }: ROIDashboardProp
               </p>
             </div>
 
-            <Link 
+            <Link prefetch 
               href="/doctor/profile#video"
               className={cn(
                 "w-full py-4 font-black rounded-2xl transition-all text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 shadow-sm border",
@@ -474,7 +474,7 @@ export default function ROIDashboard({ tier, data, onUpgrade }: ROIDashboardProp
                 <p className="text-xs text-white/90 mb-8 leading-relaxed font-bold">
                   Identify exactly which patient sources are driving your highest quality leads.
                 </p>
-                <Link 
+                <Link prefetch 
                   href="/pricing?upgrade=pro"
                   className="w-full py-4 bg-white text-neuro-orange font-black rounded-2xl hover:bg-white/95 transition-all text-[10px] uppercase tracking-widest shadow-2xl active:scale-95 flex items-center justify-center gap-2"
                 >

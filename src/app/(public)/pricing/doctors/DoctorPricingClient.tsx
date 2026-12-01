@@ -18,7 +18,7 @@ export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
     { text: "Patient leads forwarded directly to you", icon: MessageSquare },
     { text: "Featured on The Weekly Adjustment (live every Thursday 8 PM)", icon: Zap },
     { text: "Spotlight interview on YouTube + short-form video clips for your social", icon: Star },
-    { text: "Content rotation — your clips and graphics promoted to our audience", icon: BarChart3 },
+    { text: "Content rotation: your clips and graphics promoted to our audience", icon: BarChart3 },
     { text: "Monthly growth report with views, leads, and city ranking", icon: BarChart3 },
     { text: "Full practice tools (analytics, messaging, jobs, ChiroMatch, seminars)", icon: Briefcase },
     { text: "Verified nervous system chiropractor badge", icon: Shield },

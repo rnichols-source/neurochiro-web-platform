@@ -64,7 +64,8 @@ export default function ContactRequestsPage() {
     document.getElementById(`lead-${focus}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
   }, [focus, loading, requests])
 
-  async function run(id: string, action: () => Promise<{ error?: string; success?: boolean }>) {
+  async function run(id: string, action: () => Promise<{ error?: string; success?: boolean }>, confirm?: string) {
+    if (confirm && !window.confirm(confirm)) return
     setBusy(id)
     setError("")
     const result = await action()
@@ -94,16 +95,16 @@ export default function ContactRequestsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1118] text-white p-4 sm:p-6">
+    <div className="p-1 text-neuro-navy sm:p-2">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-xl font-black uppercase tracking-tight">Contact Requests</h1>
-        <p className="text-sm text-gray-500 mt-1 mb-4">{attention.length} need attention · {requests.length} total</p>
+        <h2 className="text-lg font-black text-neuro-navy">Requests</h2>
+        <p className="text-sm text-neuro-gray mt-1 mb-4">{attention.length} need attention. {requests.length} in this list. Spam is left out of the bell.</p>
         <label className="mb-4 block text-xs font-bold text-gray-400">
           Search
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Patient, doctor, city, state, or ZIP"
+            placeholder="Community member, doctor, city, state, or ZIP"
             className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-normal text-white"
             aria-label="Search contact requests"
           />
@@ -141,14 +142,14 @@ export default function ContactRequestsPage() {
                     <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-white/10 text-gray-300">{row.status}</span>
                     {row.needsAttention ? <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> Attention</span> : null}
                   </div>
-                  <p className="text-xs text-gray-400 mt-1">{row.source || "unknown source"} · {row.hours_elapsed}h · {row.contact_outcome || "no outcome"}{row.patient_checkin_response ? ` · patient said ${row.patient_checkin_response}` : ""}</p>
+                  <p className="text-xs text-gray-400 mt-1">{row.source || "unknown source"} · {row.hours_elapsed}h · {row.contact_outcome || "no outcome"}{row.patient_checkin_response ? ` · community member said ${row.patient_checkin_response}` : ""}</p>
                 </div>
                 <p className="text-xs text-gray-500 flex items-center gap-1"><Clock className="w-3 h-3" /> {formatEt(row.created_at)} ET</p>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3 mt-3 text-sm">
                 <div>
-                  <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-1">Patient</p>
+                  <p className="text-[10px] font-bold tracking-wide text-gray-500 mb-1">Community member</p>
                   {row.phone ? <a className="flex items-center gap-1 text-neuro-orange font-bold" href={`tel:${row.phone}`}><Phone className="w-3 h-3" /> {row.phone}</a> : <p className="text-gray-500">No phone</p>}
                   {row.email ? <a className="flex items-center gap-1 text-neuro-orange" href={`mailto:${row.email}`}><Mail className="w-3 h-3" /> {row.email}</a> : null}
                   {row.preferred_time ? <p className="text-gray-400 text-xs mt-1">Best time: {row.preferred_time}</p> : null}
@@ -176,8 +177,8 @@ export default function ContactRequestsPage() {
               </ol>
 
               <div className="mt-3 flex flex-wrap gap-2">
-                <button disabled={busy === row.id} onClick={() => run(row.id, () => resendLeadToDoctor(row.id))} className="px-3 py-2 rounded-lg bg-white/10 text-xs font-bold min-h-[44px]">Resend to doctor</button>
-                <button disabled={busy === row.id} onClick={() => run(row.id, () => sendLeadReminderNow(row.id))} className="px-3 py-2 rounded-lg bg-white/10 text-xs font-bold min-h-[44px]">Send reminder now</button>
+                <button disabled={busy === row.id} onClick={() => run(row.id, () => resendLeadToDoctor(row.id), `Email ${row.doctor_name || 'the doctor'} this request from ${row.name || 'the patient'} again?`)} className="px-3 py-2 rounded-lg bg-white/10 text-xs font-bold min-h-[44px]">Resend to doctor</button>
+                <button disabled={busy === row.id} onClick={() => run(row.id, () => sendLeadReminderNow(row.id), `Send a reminder now to ${row.doctor_name || 'the doctor'} about ${row.name || 'this patient'}'s visit request?`)} className="px-3 py-2 rounded-lg bg-white/10 text-xs font-bold min-h-[44px]">Send reminder now</button>
                 <button disabled={busy === row.id} onClick={() => run(row.id, () => markLeadContacted(row.id, notes[row.id]))} className="px-3 py-2 rounded-lg bg-green-700 text-xs font-bold min-h-[44px]">Mark contacted</button>
                 <button disabled={busy === row.id} onClick={() => run(row.id, () => markLeadUnreachable(row.id, notes[row.id]))} className="px-3 py-2 rounded-lg bg-red-700 text-xs font-bold min-h-[44px]">Mark doctor unreachable</button>
                 <button disabled={busy === row.id} onClick={() => run(row.id, () => clearLeadAttention(row.id, notes[row.id]))} className="px-3 py-2 rounded-lg bg-white/10 text-xs font-bold min-h-[44px]">Clear attention flag</button>
