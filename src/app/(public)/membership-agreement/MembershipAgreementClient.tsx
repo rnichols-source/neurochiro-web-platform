@@ -55,7 +55,7 @@ export default function MembershipAgreementClient({
 
   return (
     <main className="min-h-dvh bg-neuro-cream">
-      <form noValidate onSubmit={onSubmit} className="mx-auto max-w-2xl space-y-5 px-4 py-8 pb-40">
+      <form noValidate onSubmit={onSubmit} className="nc-flow-page mx-auto max-w-2xl space-y-5 px-4 pt-24 pb-40">
         <div>
           <p className="text-sm font-bold text-neuro-navy">NeuroChiro</p>
           <h1 className="mt-1 text-2xl font-bold text-neuro-navy">Join NeuroChiro</h1>
@@ -78,7 +78,7 @@ export default function MembershipAgreementClient({
 
         <AgreementSigner value={signer} onChange={setSigner} plan={plan} priceLabel={plan === 'monthly' ? monthlyLabel : annualLabel} />
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-[#F5F3EF]/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <div className="nc-flow-cta fixed inset-x-0 bottom-0 z-30 !mb-0 border-t border-black/10 bg-[#F5F3EF]/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
           <div className="mx-auto flex max-w-2xl flex-col gap-2">
             {error ? <p role="alert" className="text-base font-bold text-red-700">{error}</p> : null}
             <button type="submit" disabled={loading} className="min-h-11 w-full rounded-xl bg-neuro-orange px-4 text-base font-bold text-white disabled:opacity-60">
