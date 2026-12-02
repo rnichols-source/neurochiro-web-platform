@@ -36,31 +36,36 @@ export default function MarketplacePage() {
       <section className="bg-[#F5F3EF] px-6 pb-16 pt-32">
         <div className="mx-auto max-w-3xl text-center">
           <p className="mb-4 text-[10px] font-black uppercase tracking-[0.4em] text-[#D66829]">NeuroChiro Synapse</p>
-          <h1 className="mb-4 font-heading text-4xl font-black text-[#1E2D3B] md:text-6xl">Synapse</h1>
+          <h1 className="mb-4 font-heading text-4xl font-black text-[#1E2D3B] md:text-6xl">Partner Perks</h1>
           {loading ? (
-            <p className="text-gray-500">Loading partners…</p>
+            <p className="mb-8 text-gray-500">Loading partners…</p>
           ) : activeSeats === 0 ? (
-            <>
-              <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">Founding partners coming soon.</p>
-              <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">Founding partners coming soon.</p>
+          ) : (
+            <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">
+              {activeSeats} active {activeSeats === 1 ? "seat" : "seats"} across {categories.size} {categories.size === 1 ? "category" : "categories"}.
+            </p>
+          )}
+          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
+            <Link href="/marketplace/pricing" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#D66829] px-6 py-3 text-sm font-bold text-white">
+              Partner with NeuroChiro <ArrowRight className="h-4 w-4" />
+            </Link>
+            {!loading && activeSeats === 0 ? (
+              <>
                 <Link href="/marketplace/request" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1E2D3B] px-6 py-3 text-sm font-bold text-white">
                   Tell us which tools you want member deals on <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link href="/marketplace/founding" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#D66829] px-6 py-3 text-sm font-bold text-white">
+                <Link href="/marketplace/founding" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1E2D3B] bg-transparent px-6 py-3 text-sm font-bold text-[#1E2D3B]">
                   Apply for a founding seat
                 </Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">
-                {activeSeats} active {activeSeats === 1 ? "seat" : "seats"} across {categories.size} {categories.size === 1 ? "category" : "categories"}.
-              </p>
-              <Link href="/marketplace/founding" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#D66829] px-6 py-3 text-sm font-bold text-white">
+              </>
+            ) : null}
+            {!loading && activeSeats > 0 ? (
+              <Link href="/marketplace/founding" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1E2D3B] px-6 py-3 text-sm font-bold text-white">
                 Apply for a seat <ArrowRight className="h-4 w-4" />
               </Link>
-            </>
-          )}
+            ) : null}
+          </div>
         </div>
       </section>
 
