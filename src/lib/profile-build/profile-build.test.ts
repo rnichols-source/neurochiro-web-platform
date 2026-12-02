@@ -113,7 +113,7 @@ describe('profile extraction', () => {
 describe('fill only blank fields', () => {
   const extracted = extractProfile(pages())
   const draft = draftFromExtraction(extracted, {
-    bio: 'Dr. Ada Lovelace helps community members understand how the nervous system adapts.',
+    bio: 'Dr. Ada Lovelace helps patients understand how the nervous system adapts.',
     shortIntro: 'Nervous system focused care in Greenville.',
     philosophy: 'The visit starts with what the nervous system is already doing.',
     faqs: [],
@@ -137,7 +137,7 @@ describe('fill only blank fields', () => {
     assert.equal(patch.clinic_name, 'Harbor Nervous System')
     assert.equal(patch.photo_url, 'https://cdn.example/headshot.jpg')
     assert.match(String(patch.hours), /Monday/)
-    assert.match(String(patch.bio), /community members/)
+    assert.match(String(patch.bio), /patients/)
     assert.equal(patch.timezone, 'America/New_York')
     assert.equal(patch.profile_built_at, NOW)
     assert.equal(patch.state, 'SC')
@@ -218,6 +218,16 @@ describe('fill only blank fields', () => {
     assert.equal(Object.hasOwn(patch, 'phone'), false)
   })
 
+  it('writes hours and first visit price without en or em dashes', () => {
+    const columns = researchColumns({
+      ...draftFromExtraction(extractProfile(pages()), emptyVoice(), '', ''),
+      hours: 'Monday\u2013Friday 8:30 AM\u201310:00 AM',
+      firstVisitPrice: '$120 \u2014 new patient special',
+    })
+    assert.equal(columns.hours, 'Monday-Friday 8:30 AM-10:00 AM')
+    assert.equal(columns.first_visit_price, '$120, new patient special')
+  })
+
   it('does not mark the profile built when research is still incomplete', () => {
     const patch = applyResearch({ profile_built_at: null, hours: '' }, draft, NOW, { complete: false })
     assert.equal(Object.hasOwn(patch, 'profile_built_at'), false)
@@ -226,18 +236,20 @@ describe('fill only blank fields', () => {
 })
 
 describe('NeuroChiro voice', () => {
-  it('says community members and drops AlignLife and Perfect Storm', () => {
-    const clean = sanitizeVoice('Patients love this. AlignLife trained the doctor. The Perfect Storm explains the pain. Community members are welcome.')
-    assert.equal(/patient/i.test(clean), false)
+  it('says patients and drops AlignLife and Perfect Storm', () => {
+    const clean = sanitizeVoice('Community members love this. AlignLife trained the doctor. The Perfect Storm explains the pain. Patients are welcome.')
+    assert.equal(/community member/i.test(clean), false)
     assert.equal(/alignlife/i.test(clean), false)
     assert.equal(/perfect storm/i.test(clean), false)
-    assert.match(clean, /Community members are welcome/)
+    assert.match(clean, /Patients love this/)
+    assert.match(clean, /Patients are welcome/)
     assert.equal(sanitizeVoice('The Perfect Storm.'), '')
   })
 
   it('puts the voice rules in the writing instructions', () => {
     const prompt = `${VOICE_INSTRUCTIONS}\n${buildVoicePrompt('PAGE home https://harbor.example')}`
-    assert.match(prompt, /community members/)
+    assert.match(prompt, /patients/)
+    assert.match(prompt, /cure/)
     assert.match(prompt, /AlignLife/)
     assert.match(prompt, /Perfect Storm/)
     assert.match(prompt, /Only use facts/)

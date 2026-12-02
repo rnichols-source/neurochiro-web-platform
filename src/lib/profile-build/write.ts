@@ -14,7 +14,7 @@ const voiceSchema = z.object({
   faqs: z.array(z.object({
     question: z.string(),
     answer: z.string(),
-  })).max(5),
+  })).max(8),
 })
 
 export async function writeProfileCopy(dossier: string): Promise<VoiceDraft> {
@@ -24,7 +24,7 @@ export async function writeProfileCopy(dossier: string): Promise<VoiceDraft> {
     prompt: buildVoicePrompt(dossier),
     output: Output.object({ schema: voiceSchema }),
     temperature: 0.2,
-    maxOutputTokens: 1200,
+    maxOutputTokens: 1800,
     maxRetries: 1,
     abortSignal: AbortSignal.timeout(25_000),
   })
