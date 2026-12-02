@@ -45,7 +45,7 @@ export const DOCTOR_TOOL_LINKS: DoctorToolLink[] = [
   { href: '/doctor/coming-soon#chiromatch', label: 'ChiroMatch', chipLabel: 'ChiroMatch, coming soon', detail: 'Not open yet. Tap to ask for a note when it is.', place: 'network', group: 'network' },
   { href: '/doctor/coming-soon#community', label: 'Community', chipLabel: 'Community, coming soon', detail: 'The feed is not open yet. Tap to ask for a note when it is.', place: 'network', group: 'network' },
   { href: '/doctor/network/job-seekers', label: 'Job seekers', detail: 'People near you who want to work in an office', place: 'network', group: 'network' },
-  { href: '/doctor/profile', label: 'Profile', detail: 'Edit what community members see', place: 'practice', group: 'account' },
+  { href: '/doctor/profile', label: 'Profile', detail: 'Edit what patients see', place: 'practice', group: 'account' },
   { href: '/doctor/analytics', label: 'Analytics', detail: 'Views and where they came from', place: 'practice', group: 'account' },
   { href: '/doctor/billing', label: 'Billing', detail: 'Plan, invoices, and payment', place: 'practice', group: 'account' },
   { href: '/doctor/settings', label: 'Settings', detail: 'Notifications and account', place: 'practice', group: 'account' },
@@ -341,7 +341,7 @@ export function buildNextSteps(input: {
     steps.push({
       id: 'messages',
       title: input.unread === 1 ? '1 unread message' : `${input.unread} unread messages`,
-      detail: 'Community members, doctors, and students share one inbox',
+      detail: 'Patients, doctors, and students share one inbox',
       percent: null,
       href: '/doctor/messages',
       button: 'Open messages',
@@ -362,27 +362,9 @@ export function buildNextSteps(input: {
   return steps
 }
 
-const CPT_VISIT = /\b(?:New|Established) Patient\b/g
-
-/** Doctor-facing sentences. CPT visit names such as "New Patient" stay, because those are the code titles. */
-export function visibleCommunityCopy(text: string, keepCptVisits = true): string {
-  const held: string[] = []
-  const source = keepCptVisits
-    ? text.replace(CPT_VISIT, (match) => {
-      held.push(match)
-      return `\u0000${held.length - 1}\u0000`
-    })
-    : text.replace(/\bNew Patient\b/g, 'New community member')
-  const replaced = source
-    .replace(/\bPatients'\b/g, "Community members'")
-    .replace(/\bpatients'\b/g, "community members'")
-    .replace(/\bPatient's\b/g, "Community member's")
-    .replace(/\bpatient's\b/g, "community member's")
-    .replace(/\bPatients\b/g, 'Community members')
-    .replace(/\bpatients\b/g, 'community members')
-    .replace(/\bPatient\b/g, 'Community member')
-    .replace(/\bpatient\b/g, 'community member')
-  return replaced.replace(/\u0000(\d+)\u0000/g, (_match, index) => held[Number(index)] ?? '')
+/** Doctor-facing sentences. The copy says "patients", so the text passes through as written. */
+export function visibleCommunityCopy(text: string, _keepCptVisits = true): string {
+  return text
 }
 
 const BILLING_FORM_TYPES = new Set(['script', 'letter', 'template', 'checklist'])
@@ -395,12 +377,6 @@ export function billingGuideCopy(type: string, text: string, field: 'title' | 'c
 
 export function communityMemberCopy(error: string): string {
   return error
-    .replace(/Patient consent is required\./g, 'Consent is required.')
-    .replace(/the patient's/gi, "the community member's")
-    .replace(/this patient/gi, 'this community member')
-    .replace(/a patient/gi, 'a community member')
-    .replace(/patients/gi, 'community members')
-    .replace(/patient/gi, 'community member')
 }
 
 export function agoLabel(iso: string, now = Date.now(), timeZone?: string): string {

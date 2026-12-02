@@ -57,8 +57,8 @@ async function DashboardBody() {
     timeZone,
   });
   const requestCount = displayCount(stats.patientRequests ? stats.patientRequests.total : null, PATIENT_REQUESTS_HINT);
-  const sentCount = displayCount(stats.referralsSent, 'Referrals sent: community members you sent to another doctor this month.');
-  const receivedCount = displayCount(stats.referralsReceived, 'Referrals received: community members other doctors sent you this month.');
+  const sentCount = displayCount(stats.referralsSent, 'Referrals sent: patients you sent to another doctor this month.');
+  const receivedCount = displayCount(stats.referralsReceived, 'Referrals received: patients other doctors sent you this month.');
   const lives = getFeature('lives');
   const showLives = lives && lives.state !== 'hidden' && lives.state !== 'coming_soon';
   const plan = ctx.membership.isFounder
@@ -97,7 +97,7 @@ async function DashboardBody() {
             title="This month"
             rows={[
               { label: 'Profile views', value: monthViews.value, hint: monthViews.hint },
-              { label: 'Community member requests', value: requestCount.value, hint: requestCount.hint },
+              { label: 'Patient requests', value: requestCount.value, hint: requestCount.hint },
               { label: 'Referrals sent', value: sentCount.value, hint: sentCount.hint },
               { label: 'Referrals received', value: receivedCount.value, hint: receivedCount.hint },
             ]}
@@ -106,7 +106,7 @@ async function DashboardBody() {
             <h2 className="text-lg font-bold text-portal-ink">Your membership</h2>
             <p className="text-sm text-portal-ink-2 mt-1">Your plan: {plan}</p>
             <ul className="mt-3 space-y-2 text-sm text-portal-ink-2">
-              <li>Network profile, so community members can find you on neurochiro.co.</li>
+              <li>Network profile, so patients can find you on neurochiro.co.</li>
               {showLives ? <li>The Weekly Adjustment. Thursday at 8 PM ET.</li> : null}
               <li className="flex flex-wrap items-center gap-2">Spotlight interview <StatusPill tone="info" label={spotlight.spotlight} /></li>
               <li className="flex flex-wrap items-center gap-2">Content rotation <StatusPill tone="info" label={spotlight.content} /></li>

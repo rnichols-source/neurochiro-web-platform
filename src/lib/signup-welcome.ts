@@ -1,7 +1,7 @@
 /**
  * Signup welcome routing.
  *
- * Community members are stored as role `patient` and still get the community
+ * Patients are stored as role `patient` and still get the community
  * welcome. Doctors, including applicants created by the membership checkout
  * ingest, do not. Their welcome is the approval email sent from
  * /admin/applications.
@@ -9,7 +9,7 @@
  * The checkout ingest sets `app_metadata.role = doctor` and leaves
  * `user_metadata.role` empty. The auth.users trigger must use the same
  * resolution as `resolvedSignupRole` or it will queue this welcome as a
- * community member.
+ * patient.
  */
 
 export function isDoctorSignupRole(role: string | null | undefined): boolean {

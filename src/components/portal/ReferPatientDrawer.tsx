@@ -161,14 +161,14 @@ export default function ReferPatientDrawer({
   }
 
   const receiver = selected ? doctorTitle(selected) : 'the doctor';
-  const patient = form.first.trim() || 'This community member';
+  const patient = form.first.trim() || 'This patient';
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close referral" title="Close" onClick={onClose} />
       <aside className="relative h-full w-full md:max-w-md bg-portal-canvas shadow-xl overflow-y-auto p-4">
         <div className="flex items-center justify-between gap-3 mb-4">
-          <h2 className="text-lg font-bold text-portal-ink">Refer a community member</h2>
+          <h2 className="text-lg font-bold text-portal-ink">Refer a patient</h2>
           <button type="button" onClick={onClose} className="min-h-11 min-w-11 text-sm font-bold text-portal-ink" aria-label="Close" title="Close">Close</button>
         </div>
         {sentName ? (
@@ -233,7 +233,7 @@ export default function ReferPatientDrawer({
             <div className="flex flex-wrap gap-2">
               <label className="min-h-11 inline-flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={acceptingOnly} onChange={(event) => setAcceptingOnly(event.target.checked)} />
-                Accepting community members
+                Accepting patients
               </label>
               <input
                 value={specialty}

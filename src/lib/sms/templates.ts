@@ -50,7 +50,7 @@ function noteLine(message: string | null | undefined): string {
   return note
 }
 
-/** Office text for a Your NeuroChiro visit request. Community member, never patient. */
+/** Office text for a Your NeuroChiro visit request. Says patient. */
 export function communityVisitOfficeText(input: {
   name: string | null
   phone: string | null
@@ -59,10 +59,10 @@ export function communityVisitOfficeText(input: {
   note: string | null
   detailsUrl?: string | null
 }): string {
-  const name = ascii(input.name) || 'A community member'
+  const name = ascii(input.name) || 'A patient'
   const contact = ascii(input.phone) || ascii(input.email)
   const who = contact ? `${name}, ${contact}` : name
-  const parts = [`NeuroChiro: New community member visit request. ${who}.`]
+  const parts = [`NeuroChiro: New patient visit request. ${who}.`]
   const when = ascii(input.bestTime)
   if (when) parts.push(`Best time: ${when}.`)
   const note = noteLine(input.note)

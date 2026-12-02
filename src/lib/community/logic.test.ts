@@ -20,13 +20,13 @@ import {
   signupChoiceLabel,
 } from './logic.ts'
 
-test('stored patient role is presented as a community member', () => {
+test('stored patient role is presented as a patient', () => {
   assert.equal(isStoredCommunityRole('patient'), true)
   assert.equal(roleLabel('patient'), COMMUNITY_ROLE_LABEL)
-  assert.equal(signupChoiceLabel('patient'), 'Community member')
+  assert.equal(signupChoiceLabel('patient'), 'Patient')
   assert.equal(signupChoiceLabel('doctor'), 'Doctor')
-  assert.equal(discordSignupLabel('patient'), 'COMMUNITY MEMBER')
-  assert.equal(networkJoinLine('patient'), 'New community member joined the network')
+  assert.equal(discordSignupLabel('patient'), 'PATIENT')
+  assert.equal(networkJoinLine('patient'), 'New patient joined the network')
   assert.equal(networkJoinLine('doctor'), 'New doctor joined the network')
 })
 
@@ -141,9 +141,9 @@ test('doctor notice omits contact details that were not shared', () => {
     preferredWindow: null,
   })
   assert.equal(notice.title, 'Visit request')
-  assert.match(notice.body, /A community member/)
+  assert.match(notice.body, /A patient/)
   assert.doesNotMatch(notice.body, /5125550100/)
-  assert.doesNotMatch(notice.body, /patient/i)
+  assert.doesNotMatch(notice.body, /community member/i)
 })
 
 test('duplicate visit requests inside a day are recognized', () => {
@@ -181,9 +181,9 @@ test('household line stays short', () => {
   assert.equal(householdLine(['Leo', 'Ava', 'Sam']), 'Leo and 2 others are under this roof with you.')
 })
 
-test('welcome copy names Your NeuroChiro and stays off the word patient', () => {
+test('welcome copy names Your NeuroChiro and stays off the words community member', () => {
   const welcome = communityWelcome('Maya Chen')
   assert.equal(welcome.ctaUrl, 'https://neurochiro.co/portal')
   assert.match(welcome.html, /Your NeuroChiro/)
-  assert.doesNotMatch(`${welcome.subject} ${welcome.html}`, /patient/i)
+  assert.doesNotMatch(`${welcome.subject} ${welcome.html}`, /community member/i)
 })

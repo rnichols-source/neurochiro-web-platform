@@ -6,7 +6,7 @@ export const APPLICATION_SMS_CONSENT =
 
 /** The apply checkbox blocked the card step when it was unchecked. */
 export const APPLICATION_SMS_CONSENT_REQUIRED_ERROR =
-  'Check the box so we can text you about new community member requests.'
+  'Check the box so we can text you about new patient requests.'
 
 export function applicationSmsConsentError(consent: unknown): string | null {
   return consent === true ? null : APPLICATION_SMS_CONSENT_REQUIRED_ERROR

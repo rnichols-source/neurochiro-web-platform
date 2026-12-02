@@ -16,7 +16,7 @@ export default async function MePage() {
     loadExercises(session.userId),
     loadWorkInterests(session.userId),
   ])
-  const name = displayFirstName(session.fullName) || 'Community member'
+  const name = displayFirstName(session.fullName) || 'Patient'
   const doctor = snapshot.homeDoctor
   const people = snapshot.family.map((person) => person.firstName).filter(Boolean)
   const open = work.interests.find((interest) => interest.status !== 'closed') || null

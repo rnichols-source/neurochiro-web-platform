@@ -34,7 +34,7 @@ export function TodayView({ data, intro }: { data: TodayData; intro?: React.Reac
     practice: `${data.checklist.percent}%`,
   }
   const doing = data.memberCount === 0 ? '0' : `${data.doingWell} of ${data.memberCount}`
-  const doingLabel = data.memberCount === 0 ? 'community members yet' : 'doing well this week'
+  const doingLabel = data.memberCount === 0 ? 'patients yet' : 'doing well this week'
 
   return (
     <div data-patient-requests={data.requestCount ?? ''}>

@@ -365,7 +365,7 @@ export const executeAutomation = async (queueId: string, eventType: string, payl
             payload.userId, 
             community ? 'Your NeuroChiro is ready' : 'Welcome to NeuroChiro! 🧠', 
             community
-              ? 'Community membership is free. You decide what is shared.'
+              ? 'Joining is free. You decide what is shared.'
               : 'Your account is active. Complete your profile to get the most out of the platform.',
             'system',
             community ? '/portal' : '/settings'
@@ -374,7 +374,7 @@ export const executeAutomation = async (queueId: string, eventType: string, payl
 
         // Notify Admins via Discord
         {
-          const joinedAs = payload.role === 'patient' ? 'community member' : payload.role;
+          const joinedAs = payload.role === 'patient' ? 'patient' : payload.role;
           await sendDiscordNotification(`🆕 New ${joinedAs} joined the network: **${payload.name || payload.full_name || 'Anonymous'}** (${payload.email})`);
         }
 
@@ -440,7 +440,7 @@ export const executeAutomation = async (queueId: string, eventType: string, payl
             await enqueue('vendor_profile_reminder', payload, 24 * 60); // 24 hours later
             await enqueue('vendor_optimization_tips', payload, 3 * 24 * 60); // 3 days later
           } else if (payload.role === 'patient') {
-            // Community member only — stored role stays `patient`. Not the fallback for unknown roles.
+            // Patient only — stored role stays `patient`. Not the fallback for unknown roles.
             const welcome = communityWelcome(payload.name || payload.full_name);
             await sendPremiumEmail({
               to: payload.email,
@@ -604,7 +604,7 @@ export const executeAutomation = async (queueId: string, eventType: string, payl
                 title: 'Incomplete Registration',
                 body: `<h1>Dr. ${payload.name || payload.full_name || ''}, your clinic is missing from the map.</h1>
                        <p>You started setting up your NeuroChiro profile, but haven't finalized your membership yet.</p>
-                       <p>Community members and students are actively searching your area. Complete your setup now to secure your spot.</p>`,
+                       <p>Patients and students are actively searching your area. Complete your setup now to secure your spot.</p>`,
                 ctaText: 'Complete Your Profile',
                 ctaUrl: 'https://neurochiro.co/doctor/profile'
               });

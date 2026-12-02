@@ -579,7 +579,7 @@ function ProfileEditor() {
               </div>
               <div>
                 <p className="dp-ui text-[16px] font-extrabold text-[#15202B]">Edit my profile</p>
-                <p className="text-[13px] text-[#5b6773]">{missing.length ? `Next: ${missing[0].hint.replace(/^Add /, 'add ')}.` : 'Ready for community members'}</p>
+                <p className="text-[13px] text-[#5b6773]">{missing.length ? `Next: ${missing[0].hint.replace(/^Add /, 'add ')}.` : 'Ready for patients'}</p>
               </div>
               <button type="button" onClick={() => fileInputRef.current?.click()} className="dp-ui ml-auto inline-flex min-h-11 items-center rounded-xl bg-[#1E2D3B] px-3 text-[13px] font-extrabold text-white">Upload photo</button>
               <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" className="hidden" onChange={handleImageUpload} />
@@ -597,7 +597,7 @@ function ProfileEditor() {
           <form onSubmit={handleSave} onChange={markDirty} className="space-y-3">
             <section className="rounded-[20px] bg-white p-4 space-y-4">
               <h2 className="text-lg font-bold text-portal-ink">Bio</h2>
-              <textarea name="bio" defaultValue={profile?.bio || ""} rows={4} className={AREA} placeholder="What community members should know about you." />
+              <textarea name="bio" defaultValue={profile?.bio || ""} rows={4} className={AREA} placeholder="What patients should know about you." />
             </section>
             <input type="hidden" name="seo_keywords" value={profile?.seo_keywords || ""} />
             <input type="hidden" name="education" value={educationLines} />
@@ -662,7 +662,7 @@ function ProfileEditor() {
                     <input type="checkbox" name="accepting_new_patients" value="true" defaultChecked={profile?.accepting_new_patients !== false} className="w-5 h-5 accent-[#d66829]" />
                     {/* After the checkbox so FormData.get keeps "true" when it is checked. */}
                     <input type="hidden" name="accepting_new_patients" value="false" />
-                    Accepting new community members
+                    Accepting new patients
                   </label>
                   <label className="flex items-center gap-3 min-h-11 px-3 rounded-lg bg-portal-surface text-base text-portal-ink">
                     <input type="checkbox" name="offers_telehealth" value="true" defaultChecked={profile?.offers_telehealth === true} className="w-5 h-5 accent-[#d66829]" />
@@ -687,7 +687,7 @@ function ProfileEditor() {
             <ProfileFold title="Photos" openOnDesktop>
             <div id="profile-panel-photos" className="space-y-4">
               <p className="text-sm text-portal-ink-2">Your profile photo is at the top of this page.</p>
-              <Section title="Intro video" hint="Add a short intro video so community members can meet you before they call.">
+              <Section title="Intro video" hint="Add a short intro video so patients can meet you before they call.">
                 <div id="video">
                   <Label label="Video URL">
                     <input name="video_url" defaultValue={profile?.video_url || ""} placeholder="YouTube or Vimeo link" className={INPUT} />
@@ -737,7 +737,7 @@ function ProfileEditor() {
             </ProfileFold>
             <ProfileFold title="About" openOnDesktop>
             <div id="profile-panel-about" className="space-y-4">
-              <Section title="About you" hint="This is what community members read first. Keep it personal and direct.">
+              <Section title="About you" hint="This is what patients read first. Keep it personal and direct.">
                 <Label label="Short intro" hint="2-3 sentences about you and your practice. No URLs or phone numbers.">
                   <textarea
                     name="short_intro"
@@ -762,11 +762,11 @@ function ProfileEditor() {
                 </Label>
               </Section>
 
-              <Section title="Why community members choose you" hint="One highlight per line.">
+              <Section title="Why patients choose you" hint="One highlight per line.">
                 <textarea name="highlights" defaultValue={(profile?.highlights || []).join("\n")} placeholder={"Board certified\nFamily-friendly office"} rows={4} className={AREA} />
               </Section>
 
-              <Section title="Education" hint="Community members want to know where you trained. This shows on your profile.">
+              <Section title="Education" hint="Patients want to know where you trained. This shows on your profile.">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Label label="Chiropractic school">
                     <input name="chiropractic_school" defaultValue={profile?.chiropractic_school || ""} placeholder="Life University" className={INPUT} />
@@ -810,7 +810,7 @@ function ProfileEditor() {
                 </button>
               </Section>
 
-              <Section title="How community members see this office" hint="Lead doctor keeps your name as the page title. Practice-first puts the practice name in the title and shows every co-owner equally. Saving will not rename a practice-first URL back to a doctor slug.">
+              <Section title="How patients see this office" hint="Lead doctor keeps your name as the page title. Practice-first puts the practice name in the title and shows every co-owner equally. Saving will not rename a practice-first URL back to a doctor slug.">
                 <input type="hidden" name="listing_format" value={listingFormat} />
                 <input type="hidden" name="co_owners" value={JSON.stringify(coOwners)} />
                 <label className="block text-sm font-bold text-portal-ink">
@@ -876,7 +876,7 @@ function ProfileEditor() {
               <Section title="Specialties" hint="Comma separated.">
                 <input name="specialties" defaultValue={(profile?.specialties || []).join(", ")} placeholder="Nervous system focused, Pediatric, Upper cervical" className={INPUT} />
               </Section>
-              <Section title="Community members we help" hint="Comma separated.">
+              <Section title="Patients we help" hint="Comma separated.">
                 <input name="conditions_treated" defaultValue={(profile?.conditions_treated || []).join(", ")} placeholder="Back pain, Neck pain, Headaches and migraines" className={INPUT} />
               </Section>
               <Section title="What to expect on the first visit">
@@ -904,7 +904,7 @@ function ProfileEditor() {
             </ProfileFold>
             <ProfileFold title="Insurance and payment" openOnDesktop>
             <div id="profile-panel-insurance" className="space-y-4">
-              <Section title="Insurance and payment" hint="Community members check this before they book. Even “Call for pricing” is better than blank.">
+              <Section title="Insurance and payment" hint="Patients check this before they book. Even “Call for pricing” is better than blank.">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Label label="First visit price" hint='Or "Call for pricing".'>
                     <input name="first_visit_price" defaultValue={profile?.first_visit_price || ""} placeholder="$150-$250 or Call for pricing" className={INPUT} />
@@ -921,7 +921,7 @@ function ProfileEditor() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <label className="flex items-center gap-3 min-h-11 text-base text-portal-ink">
                     <input type="checkbox" name="files_insurance" value="true" defaultChecked={profile?.files_insurance} className="w-5 h-5 accent-[#d66829]" />
-                    Files insurance for community members
+                    Files insurance for patients
                   </label>
                   <label className="flex items-center gap-3 min-h-11 text-base text-portal-ink">
                     <input type="checkbox" name="payment_plans" value="true" defaultChecked={profile?.payment_plans} className="w-5 h-5 accent-[#d66829]" />
@@ -972,7 +972,7 @@ function ProfileEditor() {
                 <Label label="Online booking">
                   <input name="booking_url" defaultValue={profile?.booking_url || ""} placeholder="Jane, ChiroTouch, Fresha, or another booking link" className={INPUT} />
                 </Label>
-                <Label label="Google Reviews" hint="Community members trust reviews more than anything else on this page.">
+                <Label label="Google Reviews" hint="Patients trust reviews more than anything else on this page.">
                   <input name="google_reviews_url" defaultValue={profile?.google_reviews_url || ""} placeholder="https://g.page/your-practice/review" className={INPUT} />
                 </Label>
               </Section>

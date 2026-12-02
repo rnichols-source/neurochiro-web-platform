@@ -75,7 +75,7 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
   const storedRole = ((profile as { role?: string | null } | null)?.role ?? '') as string
   let role = storedRole || 'doctor'
 
-  // A community member stays a community member. The stored role is `patient`.
+  // The stored role is `patient`, and the copy says patient.
   // An email that looks like a clinic is not a reason to become a doctor.
   // A blank role, or a patient row that already owns a doctors record, is the
   // existing correction for a claimed doctor profile.
@@ -284,7 +284,7 @@ export async function createAccountAction(formData: FormData, role: string, _tie
     try {
       const discordUrl = process.env.DISCORD_WEBHOOK_URL;
       if (discordUrl) {
-        const roleLabel = role === 'doctor' ? 'DOCTOR' : role === 'student' ? 'STUDENT' : 'COMMUNITY MEMBER';
+        const roleLabel = role === 'doctor' ? 'DOCTOR' : role === 'student' ? 'STUDENT' : 'PATIENT';
         const approachLabels: Record<string, string> = {
           nervous_system: '🧠 Nervous System Focused',
           structural: '🦴 Structural / Manual',
@@ -294,12 +294,12 @@ export async function createAccountAction(formData: FormData, role: string, _tie
           other: '❓ Other',
         };
         const approachLine = chiropracticApproach ? `\n**Approach:** ${approachLabels[chiropracticApproach] || chiropracticApproach}` : '';
-        const who = cleanDoctorName(name).firstName || (role === 'patient' ? 'New community member' : 'New doctor');
+        const who = cleanDoctorName(name).firstName || (role === 'patient' ? 'New patient' : 'New doctor');
         const headline = role === 'patient'
-          ? `🆕 **NEW COMMUNITY MEMBER**`
+          ? `🆕 **NEW PATIENT**`
           : `🆕 **NEW ${roleLabel} SIGNUP${flow ? ' — APPLICATION' : ' — PENDING APPROVAL'}**`;
         const footer = role === 'patient'
-          ? 'Free community membership. No approval step.'
+          ? 'Free to join. No approval step.'
           : flow
             ? 'Review at: https://neurochiro.co/admin/applications'
             : '⏳ Approve at: https://neurochiro.co/admin/moderation';

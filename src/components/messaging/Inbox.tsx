@@ -9,7 +9,7 @@ export type InboxTab = (typeof TABS)[number];
 function roleBadge(role: string) {
   if (role === 'doctor') return 'Doctor';
   if (role === 'student') return 'Student';
-  if (role === 'patient' || role === 'member') return 'Community member';
+  if (role === 'patient' || role === 'member') return 'Patient';
   if (role === 'admin' || role === 'super_admin' || role === 'founder' || role === 'regional_admin') return 'Team';
   if (!role) return 'Member';
   return role.charAt(0).toUpperCase() + role.slice(1);
@@ -77,7 +77,7 @@ export function Inbox(props: {
         ) : visible.length === 0 ? (
           <div className="px-4 py-10 text-center">
             <MessageSquare className="w-6 h-6 text-portal-muted mx-auto mb-3" />
-            <p className="text-sm text-portal-ink-2">{props.emptyMessage || 'This inbox is for community members, doctors, and students. When you accept a referral, the conversation with that doctor starts here.'}</p>
+            <p className="text-sm text-portal-ink-2">{props.emptyMessage || 'This inbox is for patients, doctors, and students. When you accept a referral, the conversation with that doctor starts here.'}</p>
             <button type="button" onClick={props.onCompose} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-[#1E2D3B] px-4 text-sm font-extrabold text-white">New message</button>
           </div>
         ) : visible.map((item) => (

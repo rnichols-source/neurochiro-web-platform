@@ -21,7 +21,7 @@ function profileHref(viewerRole: string, otherRole: string): string | null {
 function roleLabel(role: string) {
   if (role === 'doctor') return 'Doctor';
   if (role === 'student') return 'Student';
-  if (role === 'patient' || role === 'member') return 'Community member';
+  if (role === 'patient' || role === 'member') return 'Patient';
   if (role === 'admin' || role === 'super_admin' || role === 'founder' || role === 'regional_admin') return 'NeuroChiro team';
   return '';
 }
@@ -92,7 +92,7 @@ export const Thread = forwardRef<ThreadScroller, {
           )
         ) : null}
         {props.onRefer && props.item.otherUser.role === 'doctor' ? (
-            <button type="button" onClick={props.onRefer} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-[#D7DEE6] px-3 text-sm font-bold text-[#15202B]" aria-label="Refer a community member to this doctor" title="Refer a community member to this doctor">
+            <button type="button" onClick={props.onRefer} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-[#D7DEE6] px-3 text-sm font-bold text-[#15202B]" aria-label="Refer a patient to this doctor" title="Refer a patient to this doctor">
             <UserPlus className="w-4 h-4" aria-hidden />
             <span className="hidden md:inline">Refer</span>
           </button>

@@ -1074,7 +1074,7 @@ export type PromotionPlan =
   | { action: 'exclude'; reason: 'student' | 'vendor' | 'admin' }
   | { action: 'link_existing'; promoteRole: boolean }
 
-/** An existing community member becomes a doctor on the same auth user. Students stay students. */
+/** An existing patient becomes a doctor on the same auth user. Students stay students. */
 export function promotionPlan(input: {
   hasAccount: boolean
   hasDoctor: boolean

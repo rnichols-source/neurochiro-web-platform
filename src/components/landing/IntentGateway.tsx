@@ -42,7 +42,7 @@ export default function IntentGateway() {
             }`}
           >
             <User className={activeTab === "patient" ? "w-6 h-6" : "w-5 h-5"} />
-            Community member
+            Patient
           </button>
         </div>
 
@@ -61,7 +61,7 @@ export default function IntentGateway() {
                 className="flex flex-col md:flex-row gap-8 items-center"
               >
                 <div className="flex-1 space-y-4">
-                  <h3 className="text-2xl font-heading font-bold text-neuro-navy">Find a nervous system chiropractor. Community membership is free.</h3>
+                  <h3 className="text-2xl font-heading font-bold text-neuro-navy">Find a nervous system chiropractor. Joining is free.</h3>
                   <div className="flex gap-3 flex-wrap">
                     {["Migraines", "Anxiety", "Sleep", "Regulation", "Wellness"].map((tag) => (
                       <Link 

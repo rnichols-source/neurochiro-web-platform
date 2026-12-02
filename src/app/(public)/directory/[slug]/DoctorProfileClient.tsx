@@ -571,8 +571,8 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
         <Section bg="cream" style={{ paddingTop: 32, paddingBottom: 0 }}>
           <div style={{ background: "linear-gradient(135deg, rgba(214,104,41,0.08) 0%, rgba(214,104,41,0.03) 100%)", border: "1px solid rgba(214,104,41,0.15)", borderRadius: 20, padding: "24px 32px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
             <div>
-              <p style={{ fontWeight: 900, fontSize: 14, color: "#1E2D3B" }}>This is how community members see your profile</p>
-              <p style={{ fontSize: 12, color: "#718096", marginTop: 4 }}>Your phone, website, and booking link are hidden. Upgrade to Pro so community members can reach you.</p>
+              <p style={{ fontWeight: 900, fontSize: 14, color: "#1E2D3B" }}>This is how patients see your profile</p>
+              <p style={{ fontSize: 12, color: "#718096", marginTop: 4 }}>Your phone, website, and booking link are hidden. Upgrade to Pro so patients can reach you.</p>
             </div>
             <Link href="/doctor/billing" style={{ padding: "12px 24px", background: "#D66829", color: "white", borderRadius: 12, fontWeight: 800, fontSize: 13, textDecoration: "none", whiteSpace: "nowrap" }}>Upgrade to Pro, {checkoutPrice.monthlyWithUnit}</Link>
           </div>
@@ -644,7 +644,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: stories.length > 0 ? 24 : 0 }}>
               <Star style={{ width: 16, height: 16, color: "#facc15", fill: "#facc15" }} />
               <a href={d.google_reviews_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, fontWeight: 700, color: "#1E2D3B", textDecoration: "none" }}>
-                Read community member reviews on Google &rarr;
+                Read patient reviews on Google &rarr;
               </a>
             </div>
           )}
@@ -1147,7 +1147,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
           <div style={{ textAlign: "center" }}>
             {session && userRole === 'doctor' ? (
               <Link href={`/doctor/referrals?to=${doctor.id}`} style={{ padding: "14px 32px", background: "#D66829", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 16, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44 }}>
-                <Users style={{ width: 16, height: 16 }} /> Refer a community member to {name}
+                <Users style={{ width: 16, height: 16 }} /> Refer a patient to {name}
               </Link>
             ) : (
               <Link href={`/login?next=/directory/${slug}`} style={{ padding: "14px 32px", background: "#1E2D3B", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 16, textDecoration: "none", display: "inline-flex", alignItems: "center", minHeight: 44 }}>
@@ -1209,7 +1209,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
           Can't find a nervous system chiropractor near you?
         </p>
         <a href="/list?source=profile_footer" style={{ color: "#D66829", fontWeight: 800, fontSize: 14, textDecoration: "none" }}>
-          Join the community member list and get notified when one joins your area →
+          Join the patient list and get notified when one joins your area →
         </a>
       </div>
         </div>

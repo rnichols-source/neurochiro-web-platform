@@ -6,7 +6,7 @@ import type { Channel } from '@/lib/founder/audience'
 
 const AUDIENCES: { id: string; label: string }[] = [
   { id: 'doctors', label: 'Doctors' },
-  { id: 'members', label: 'Community members' },
+  { id: 'members', label: 'Patients' },
   { id: 'students', label: 'Students' },
   { id: 'subscribers', label: 'Subscribers' },
   { id: 'everyone', label: 'Everyone' },

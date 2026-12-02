@@ -37,7 +37,7 @@ async function BillingLoaded({ membership }: { membership: Membership }) {
         ? `Your plan: Pro ${membership.priceLabel || PRO_PRICE_LABEL}. ${membership.status === 'canceled' ? 'Ends' : 'Renews'} ${renews || 'on your Stripe date'}.`
         : view === 'error'
           ? "We couldn't load your billing details right now."
-          : 'Your plan: Free. Activate Pro when you want community members to reach you.';
+          : 'Your plan: Free. Activate Pro when you want patients to reach you.';
   const showStripe = view === 'stripe' || view === 'included_with_stripe';
   const newMember = activeUsdDoctorPlan();
 

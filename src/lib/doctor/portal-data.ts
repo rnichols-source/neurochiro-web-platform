@@ -149,7 +149,7 @@ export async function loadToday(ctx: PortalContext, skipProfile = false): Promis
   const thenItems: ThenItem[] = []
   const newestVisit = visitRows.find((item: { status?: string }) => item.status === 'requested') || visitRows[0]
   if (newestVisit) {
-    const who = newestVisit.shared_first_name || 'A community member'
+    const who = newestVisit.shared_first_name || 'A patient'
     thenItems.push({
       id: newestVisit.id,
       kind: 'Visit request',

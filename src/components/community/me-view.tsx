@@ -38,7 +38,7 @@ export function MeView({
           <span className="grid h-[66px] w-[66px] place-items-center rounded-full border-[3px] border-white/70 bg-[#D66829] nc-ui text-[26px] font-extrabold text-white">{initial}</span>
           <div>
             <h1 className="nc-ui text-[28px] font-extrabold leading-tight tracking-[-0.03em] text-white">{name}</h1>
-            <span className="nc-ui mt-1.5 inline-block rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-bold text-white">Community member</span>
+            <span className="nc-ui mt-1.5 inline-block rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-bold text-white">Patient</span>
           </div>
         </div>
       </header>

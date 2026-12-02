@@ -22,11 +22,11 @@ export default async function IntroductionsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Introductions"
-        description="A community member on the road can introduce themselves with only what they chose to share. This is not a chart."
+        description="A patient on the road can introduce themselves with only what they chose to share. This is not a chart."
       />
       {!loaded.ready ? <p className="text-sm text-portal-ink-2">Introductions will show here when someone sends one.</p> : null}
       {loaded.ready && loaded.rows.length === 0 ? (
-        <EmptyState icon={Heart} title="No introductions" sentence="When a community member sends you a passport introduction, it shows up here." />
+        <EmptyState icon={Heart} title="No introductions" sentence="When a patient sends you a passport introduction, it shows up here." />
       ) : null}
       <ul className="space-y-3">
         {loaded.rows.map((row) => {
