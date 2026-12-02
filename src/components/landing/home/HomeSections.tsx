@@ -231,6 +231,9 @@ export function DoctorStrip({ counts }: { counts: PublicDirectoryCounts }) {
           <Link href="/seminars" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-white">
             Seminars
           </Link>
+          <Link href="/marketplace/pricing" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-white">
+            Become a Partner
+          </Link>
           <Link href="/login" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-white">
             Log in
           </Link>

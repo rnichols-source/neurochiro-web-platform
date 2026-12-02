@@ -10,28 +10,7 @@ import RegionSwitcher from "./RegionSwitcher";
 import { CartButton } from "@/components/store/CartButton";
 import NotificationBell from "./NotificationBell";
 import { createClient } from "@/lib/supabase";
-
-const PATIENT_LINKS = [
-  { name: "Find a doctor", href: "/directory" },
-  { name: "Learn", href: "/learn" },
-  { name: "Take the quiz", href: "/quiz?source=navbar" },
-];
-
-const CHIRO_LINKS = [
-  { name: "Membership", href: "/pro?source=nav" },
-  { name: "Seminars", href: "/seminars" },
-  { name: "Marketplace", href: "/marketplace" },
-  { name: "Careers", href: "/jobs" },
-  { name: "Store", href: "/store" },
-];
-
-const MOBILE_PATIENT_LINKS = [
-  { name: "Find a doctor", href: "/directory" },
-  { name: "Take the 60-second quiz", href: "/quiz?source=navbar" },
-  { name: "What is nervous system chiropractic?", href: "/learn/foundations" },
-  { name: "FAQ", href: "/learn/faq" },
-  { name: "Join the patient list", href: "/list?source=nav" },
-];
+import { buildMenus, COMPANY_ITEMS, QUIZ_LINK, type NavMenu } from "./nav-config";
 
 type SessionUser = { id: string };
 
@@ -47,10 +26,10 @@ export default function Navbar({
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [menuPath, setMenuPath] = useState<string | null>(null);
-  const [chiroPath, setChiroPath] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<{ id: NavMenu["id"]; path: string } | null>(null);
   const [user, setUser] = useState<SessionUser | null>(null);
   const pathname = usePathname();
-  const chiroRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -75,17 +54,17 @@ export default function Navbar({
   }, []);
 
   if (menuPath && menuPath !== pathname) setMenuPath(null);
-  if (chiroPath && chiroPath !== pathname) setChiroPath(null);
+  if (openMenu && openMenu.path !== pathname) setOpenMenu(null);
   const mobileMenuOpen = menuPath === pathname;
-  const chiroOpen = chiroPath === pathname;
+  const openId = openMenu && openMenu.path === pathname ? openMenu.id : null;
 
   useEffect(() => {
-    if (!chiroOpen) return;
+    if (!openId) return;
     const onPointer = (event: MouseEvent) => {
-      if (chiroRef.current && !chiroRef.current.contains(event.target as Node)) setChiroPath(null);
+      if (navRef.current && !navRef.current.contains(event.target as Node)) setOpenMenu(null);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setChiroPath(null);
+      if (event.key === "Escape") setOpenMenu(null);
     };
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -93,7 +72,7 @@ export default function Navbar({
       document.removeEventListener("mousedown", onPointer);
       document.removeEventListener("keydown", onKey);
     };
-  }, [chiroOpen]);
+  }, [openId]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -136,10 +115,10 @@ export default function Navbar({
   };
 
   const isDirectoryPage = pathname === "/directory";
-  const linkClass = "inline-flex min-h-11 items-center text-sm font-bold text-gray-300 hover:text-white";
-  const chiroLinks = [{ name: joinMenuLabel, href: JOIN_MENU_HREF }, ...CHIRO_LINKS];
+  const linkClass = "inline-flex min-h-11 items-center whitespace-nowrap text-sm font-bold text-gray-300 hover:text-white";
+  const menus = buildMenus(joinMenuLabel, JOIN_MENU_HREF);
   const joinButtonClass =
-    "inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border-2 border-white/80 bg-transparent px-4 text-sm font-bold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+    "inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border-2 border-white/80 bg-transparent px-3 text-sm font-bold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
   return (
     <>
@@ -156,69 +135,74 @@ export default function Navbar({
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
-            {PATIENT_LINKS.map((link) => (
-              <Link key={link.href} href={link.href} className={`${linkClass} px-2 ${pathname === link.href ? "text-white" : ""}`}>
-                {link.name}
-              </Link>
-            ))}
-            <div className="relative" ref={chiroRef}>
-              <button
-                type="button"
-                className={`${linkClass} gap-1 px-2`}
-                aria-expanded={chiroOpen}
-                aria-controls="chiro-menu"
-                onClick={() => setChiroPath(chiroOpen ? null : pathname)}
-              >
-                For chiropractors
-                <ChevronDown className={`h-4 w-4 transition-transform ${chiroOpen ? "rotate-180" : ""}`} aria-hidden />
-              </button>
-              {chiroOpen && (
-                <div id="chiro-menu" className="absolute right-0 top-full z-[120] mt-2 w-64 rounded-2xl border border-gray-100 bg-white p-2 shadow-2xl">
-                  {chiroLinks.map((link, index) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-bold hover:bg-gray-50 ${
-                        index === 0 ? "text-neuro-orange-ink" : "text-neuro-navy"
-                      }`}
-                      onClick={() => setChiroPath(null)}
+          <nav ref={navRef} className="hidden items-center xl:flex" aria-label="Primary">
+            {menus.map((menu) => {
+              const open = openId === menu.id;
+              return (
+                <div key={menu.id} className="relative">
+                  <button
+                    type="button"
+                    className={`${linkClass} gap-1 px-1.5`}
+                    aria-expanded={open}
+                    aria-controls={`${menu.id}-menu`}
+                    onClick={() => setOpenMenu(open ? null : { id: menu.id, path: pathname })}
+                  >
+                    {menu.label}
+                    <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+                  </button>
+                  {open && (
+                    <div
+                      id={`${menu.id}-menu`}
+                      className="absolute left-0 top-full z-[120] mt-2 w-80 rounded-2xl border border-gray-100 bg-white p-2 shadow-2xl"
                     >
-                      {link.name}
-                    </Link>
-                  ))}
+                      {menu.items.map((link, index) => (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          className="flex min-h-11 flex-col justify-center rounded-xl px-3 py-2 hover:bg-gray-50"
+                          onClick={() => setOpenMenu(null)}
+                        >
+                          <span className={`text-sm font-bold ${index === 0 ? "text-neuro-orange-ink" : "text-neuro-navy"}`}>{link.name}</span>
+                          {link.desc && <span className="mt-0.5 text-xs leading-snug text-gray-600">{link.desc}</span>}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })}
+            <Link href={QUIZ_LINK.href} className={`${linkClass} px-1.5 ${pathname === "/quiz" ? "text-white" : ""}`}>
+              {QUIZ_LINK.name}
+            </Link>
           </nav>
 
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="hidden items-center gap-1 xl:flex">
             <CartButton />
             <RegionSwitcher />
             {user ? (
               <>
-                <Link href="/dashboard" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-white hover:text-neuro-orange-light">
+                <Link href="/dashboard" className="inline-flex min-h-11 items-center px-1.5 text-sm font-bold text-white hover:text-neuro-orange-light">
                   Dashboard
                 </Link>
                 <NotificationBell />
-                <button type="button" onClick={signOut} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-white">
+                <button type="button" onClick={signOut} className="inline-flex min-h-11 items-center px-1.5 text-sm font-bold text-white">
                   Sign out
                 </button>
               </>
             ) : (
-              <Link href="/login" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-white">
+              <Link href="/login" className="inline-flex min-h-11 items-center px-1.5 text-sm font-bold text-white">
                 Log in
               </Link>
             )}
             <Link href={JOIN_HREF} className={joinButtonClass}>
               {joinCtaLabel}
             </Link>
-            <Link href="/directory" className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-neuro-orange-ink px-4 text-sm font-bold text-white">
+            <Link href="/directory" className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-neuro-orange-ink px-3 text-sm font-bold text-white">
               Find a doctor
             </Link>
           </div>
 
-          <div className="flex items-center lg:hidden">
+          <div className="flex items-center xl:hidden">
             <CartButton />
             <button
               type="button"
@@ -265,58 +249,72 @@ export default function Navbar({
               </button>
             </div>
 
-            <div className="flex-1 space-y-8 overflow-y-auto p-6">
+            <div className="flex-1 space-y-5 overflow-y-auto px-6 pb-2 pt-5">
+              {menus.map((menu, menuIndex) => (
+                <div key={menu.id}>
+                  <p className="text-xs font-bold uppercase tracking-widest text-gray-300">{menu.mobileHeading}</p>
+                  <div className="mt-2">
+                    {menuIndex === 0 && (
+                      <Link href={QUIZ_LINK.href} className="flex min-h-11 items-center text-base font-bold text-white">
+                        {QUIZ_LINK.name}
+                      </Link>
+                    )}
+                    {menu.items.map((link, index) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        className={`flex min-h-11 items-center text-base font-bold ${
+                          menuIndex === 0 || index === 0 ? "text-white" : "text-gray-300"
+                        }`}
+                      >
+                        {link.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ))}
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-gray-300">For patients</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-gray-300">NeuroChiro</p>
                 <div className="mt-2">
-                  {MOBILE_PATIENT_LINKS.map((link) => (
-                    <Link key={link.href} href={link.href} className="flex min-h-11 items-center text-base font-bold text-white">
+                  {COMPANY_ITEMS.map((link) => (
+                    <Link key={link.href} href={link.href} className="flex min-h-11 items-center text-base font-bold text-gray-300">
                       {link.name}
                     </Link>
                   ))}
                 </div>
               </div>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-gray-300">For chiropractors</p>
-                <div className="mt-2">
-                  {chiroLinks.map((link, index) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      className={`flex min-h-11 items-center text-base font-bold ${index === 0 ? "text-white" : "text-gray-300"}`}
-                    >
-                      {link.name}
-                    </Link>
-                  ))}
-                </div>
-              </div>
+              <div aria-hidden className="pointer-events-none sticky bottom-0 -mt-4 h-8 bg-gradient-to-t from-neuro-navy to-transparent" />
             </div>
 
-            <div className="space-y-3 border-t border-white/10 p-6">
-              <RegionSwitcher labeled />
-              {user ? (
-                <div className="flex gap-2">
-                  <Link href="/dashboard" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white/10 text-sm font-bold">
-                    Dashboard
+            <div className="space-y-2 border-t border-white/10 p-4">
+              <div className="flex items-center gap-2">
+                <RegionSwitcher labeled />
+                {user ? (
+                  <>
+                    <Link href="/dashboard" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white/10 text-sm font-bold">
+                      Dashboard
+                    </Link>
+                    <button type="button" onClick={signOut} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white/10 text-sm font-bold">
+                      Sign out
+                    </button>
+                  </>
+                ) : (
+                  <Link href="/login" className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white/10 text-sm font-bold">
+                    <User className="h-5 w-5" aria-hidden /> Log in
                   </Link>
-                  <button type="button" onClick={signOut} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white/10 text-sm font-bold">
-                    Sign out
-                  </button>
-                </div>
-              ) : (
-                <Link href="/login" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/10 text-sm font-bold">
-                  <User className="h-5 w-5" aria-hidden /> Log in
+                )}
+              </div>
+              <div className="flex gap-2">
+                <Link
+                  href={JOIN_HREF}
+                  className="flex min-h-11 flex-1 items-center justify-center rounded-xl border-2 border-white px-2 text-sm font-bold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  {joinCtaLabel}
                 </Link>
-              )}
-              <Link
-                href={JOIN_HREF}
-                className="flex min-h-11 items-center justify-center rounded-xl border-2 border-white px-4 text-base font-bold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                {joinCtaLabel}
-              </Link>
-              <Link href="/directory" className="flex h-[52px] items-center justify-center rounded-xl bg-neuro-orange-ink text-base font-bold text-white">
-                Find a doctor
-              </Link>
+                <Link href="/directory" className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-neuro-orange-ink px-2 text-sm font-bold text-white">
+                  Find a doctor
+                </Link>
+              </div>
             </div>
           </motion.div>
         )}
