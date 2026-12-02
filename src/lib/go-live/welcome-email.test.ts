@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { goLiveWelcomeEmail, welcomeDayPart, welcomeHasOtherBookingLink, WELCOME_REPLY_TO } from './welcome-email.ts'
+import { goLiveWelcomeEmail, safeReceiptUrl, welcomeDayPart, welcomeHasOtherBookingLink, WELCOME_REPLY_TO } from './welcome-email.ts'
 
 const AFTER_FIVE = new Date('2026-11-16T22:00:00.000Z')
 const BEFORE_FIVE = new Date('2026-11-16T21:59:00.000Z')
@@ -86,10 +86,30 @@ describe('go-live welcome email', () => {
     const token = 'a'.repeat(43)
     const url = `https://neurochiro.co/agreement/sign/${token}`
     const withLink = goLiveWelcomeEmail({ ...base, agreementUrl: url })
-    assert.match(withLink.html, new RegExp(`Sign your membership agreement \\(2 minutes\\): <a href="${url}">`))
+    assert.match(withLink.html, /Sign your membership agreement \(2 minutes\)/)
+    assert.match(withLink.html, new RegExp(`<a href="${url}">${url}</a>`))
     assert.equal(welcomeHasOtherBookingLink(withLink.html), false)
     assert.equal(goLiveWelcomeEmail(base).html.includes('membership agreement'), false)
     assert.equal(goLiveWelcomeEmail({ ...base, agreementUrl: 'https://evil.example/agreement/sign/' + token }).html.includes('membership agreement'), false)
+    const fromWww = goLiveWelcomeEmail({ ...base, agreementUrl: `https://www.neurochiro.co/agreement/sign/${token}` })
+    assert.match(fromWww.html, new RegExp(`<a href="${url}">${url}</a>`))
+    assert.equal(fromWww.html.includes('www.neurochiro.co'), false)
+  })
+
+  it('adds a Stripe receipt link and ignores anything else', () => {
+    const base = {
+      to: 'ada@example.com', firstName: 'Ada', lastName: 'Lovelace', practiceName: 'Harbor', city: 'Greenville', area: '',
+      profileUrl: 'https://neurochiro.co/directory/ada-lovelace', at: AFTER_FIVE,
+    }
+    const receipt = 'https://invoice.stripe.com/i/acct_test/live_abc'
+    const mail = goLiveWelcomeEmail({ ...base, receiptUrl: receipt })
+    assert.match(mail.html, /Your receipt/)
+    assert.match(mail.html, new RegExp(`href="${receipt}"`))
+    assert.equal(welcomeHasOtherBookingLink(mail.html), false)
+    assert.equal(goLiveWelcomeEmail({ ...base, receiptUrl: 'https://evil.example/receipt' }).html.includes('Your receipt'), false)
+    assert.equal(safeReceiptUrl(receipt), receipt)
+    assert.equal(safeReceiptUrl('https://pay.stripe.com/receipts/invoices/abc'), 'https://pay.stripe.com/receipts/invoices/abc')
+    assert.equal(safeReceiptUrl('https://evil.example/receipt'), '')
   })
 
   it('fails the guard only when another Calendly link is present', () => {
