@@ -435,7 +435,29 @@ function readHours(nodes: JsonNode[]): string {
 function readHoursText(text: string): string {
   const lines = text.split('\n').map((line) => line.trim()).filter(Boolean)
   const picked = lines.filter((line) => /monday|tuesday|wednesday|thursday|friday|saturday|sunday|\bmon\b|\btue\b|\bwed\b|\bthu\b|\bfri\b|\bsat\b|\bsun\b/i.test(line) && /\d/.test(line))
-  return unique(picked).join('; ').slice(0, 1000)
+  return tidyHoursLines(picked).join('; ').slice(0, 1000)
+}
+
+const WEEKDAY_START = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b/i
+
+/**
+ * Hours tables on site builders print a row of hyphens for a closed block, and repeat the
+ * week for mobile. Hyphen runs are dropped and each weekday is kept once, the first time it appears.
+ */
+export function tidyHoursLines(lines: string[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of lines) {
+    const line = raw.replace(/\s*[-\u2013\u2014]{2,}\s*/g, ' ').replace(/\s+/g, ' ').trim()
+    if (!line) continue
+    const day = line.match(WEEKDAY_START)?.[1]?.toLowerCase().slice(0, 3)
+    if (day) {
+      if (seen.has(day)) continue
+      seen.add(day)
+    }
+    if (!out.includes(line)) out.push(line)
+  }
+  return out
 }
 
 function formatCompactHours(value: string): string {

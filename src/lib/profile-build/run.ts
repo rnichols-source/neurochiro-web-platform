@@ -6,9 +6,10 @@ import { readSiteFacts, searchWebForUrls } from './ai.ts'
 import { discoverWebsite } from './discover.ts'
 import { finishProfile } from './enrich-run.ts'
 import { extractProfile } from './extract.ts'
-import { collectSitePages, fetchHtml } from './fetch-site.ts'
+import { collectSitePages, fetchHtml, fetchImage } from './fetch-site.ts'
 import { applyResearch, draftFromExtraction, isBlank } from './fill.ts'
 import { storeHeadshot } from './headshot.ts'
+import { vetGalleryPhotos } from './images.ts'
 import { emptyReport, noteFilled, noteNeedsPerson, noteSkipped, type ProfileReport } from './report.ts'
 import type { ExtractedProfile, PageDocument } from './types.ts'
 import { isBookingHost } from './urls.ts'
@@ -119,6 +120,7 @@ async function processJob(admin: Admin, job: JobRow, now: string, options: { dis
     return report
   }
   const extracted = extractProfile(pages)
+  extracted.galleryUrls = await vetGalleryPhotos(extracted.galleryUrls, fetchImage)
   const facts = readSiteFacts({
     dossier: extracted.dossier,
     doctorHint: [`Dr. ${text(doctor.first_name)} ${text(doctor.last_name)}`.trim(), text(doctor.city), text(doctor.state)].filter(Boolean).join(', '),
@@ -130,7 +132,7 @@ async function processJob(admin: Admin, job: JobRow, now: string, options: { dis
   if (isBlank(doctor.photo_url) && extracted.headshotUrl) {
     try {
       photoUrl = (await storeHeadshot(job.doctor_id, extracted.headshotUrl)) || ''
-      if (!photoUrl) photoNote = 'Headshot could not be saved.'
+      if (!photoUrl) photoNote = 'the picture on the site was too small or could not be saved'
     } catch {
       photoNote = 'Headshot could not be saved.'
     }

@@ -5,7 +5,7 @@ import { discoverWebsite, searchQueries, type DiscoverInput } from './discover.t
 import { emptyFacts, isGrounded, planFacts, type FactsContext, type SiteFacts } from './facts.ts'
 import { planFlags, planIdentity, planPortalProfile } from './finalize.ts'
 import { canonicalState, emailWebsiteCandidate, isPracticeSiteCandidate, splitTrailingZip, stripCredentials, surnameFromMiddleName, verifyPracticeSite } from './identity.ts'
-import { imageSize, isBannerShape, photoForPerson, rankBannerCandidates, readSiteImages } from './images.ts'
+import { imageSize, isBannerShape, isUsablePhotoSize, photoForPerson, rankBannerCandidates, readSiteImages, vetGalleryPhotos } from './images.ts'
 import { emptyReport, noteFilled, reportLines } from './report.ts'
 import { planCoOwners } from './team.ts'
 import type { PageDocument } from './types.ts'
@@ -496,5 +496,50 @@ describe('site builder photos and two line addresses', () => {
     assert.equal(extracted.city, 'Spartanburg')
     assert.equal(extracted.state, 'SC')
     assert.equal(extracted.zipCode, '29301')
+  })
+})
+
+describe('icons, tiny pictures and messy hours from site builders', () => {
+  function png(width: number, height: number): Uint8Array {
+    const bytes = new Uint8Array(64)
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    const view = new DataView(bytes.buffer)
+    view.setUint32(16, width)
+    view.setUint32(20, height)
+    return bytes
+  }
+
+  it('does not treat a 200 px social icon as a photo, and keeps real pictures and unknown sizes', () => {
+    assert.equal(isUsablePhotoSize({ width: 200, height: 200 }), false)
+    assert.equal(isUsablePhotoSize({ width: 1600, height: 900 }), true)
+    assert.equal(isUsablePhotoSize({ width: 800, height: 1200 }), true)
+    assert.equal(isUsablePhotoSize({ width: 1600, height: 200 }), false)
+    assert.equal(isUsablePhotoSize(null), true)
+  })
+
+  it('vets gallery candidates by size and keeps what it cannot measure', async () => {
+    const sizes: Record<string, Uint8Array | null> = {
+      'https://x.example/icon.png': png(200, 200),
+      'https://x.example/photo.jpg': png(1600, 1067),
+      'https://x.example/huge.jpg': null,
+    }
+    const kept = await vetGalleryPhotos(Object.keys(sizes), async (url) => (sizes[url] ? { bytes: sizes[url] as Uint8Array } : null))
+    assert.deepEqual(kept, ['https://x.example/photo.jpg', 'https://x.example/huge.jpg'])
+    const failing = await vetGalleryPhotos(['https://x.example/a.jpg'], async () => { throw new Error('network') })
+    assert.deepEqual(failing, ['https://x.example/a.jpg'])
+  })
+
+  it('drops hyphen filler and repeated weekdays from hours text', async () => {
+    const { tidyHoursLines, extractProfile } = await import('./extract.ts')
+    assert.deepEqual(tidyHoursLines([
+      'Monday 8:00a - 11:00a 3:00p - 7:00p',
+      'Tuesday -------------- 3:00p - 7:00p',
+      'Wednesday 8:00a - 11:00a --------------',
+      'Tuesday ------------ 3:00p - 7:00p',
+      'Wednesday 8:00a - 11:00a ------------',
+    ]), ['Monday 8:00a - 11:00a 3:00p - 7:00p', 'Tuesday 3:00p - 7:00p', 'Wednesday 8:00a - 11:00a'])
+    const html = '<html><body><p>Monday 8:00a - 11:00a</p><p>Tuesday ------ 3:00p - 7:00p</p></body></html>'
+    const extracted = extractProfile([{ url: 'https://x.example/', html, kind: 'home' }] as PageDocument[])
+    assert.doesNotMatch(extracted.hours, /--/)
   })
 })
