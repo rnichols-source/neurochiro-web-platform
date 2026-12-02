@@ -5,6 +5,7 @@ import {
   baselinePayingCount,
   FALLBACK_FX,
   fxFromFrankfurter,
+  isNeuroChiroProduct,
   mergeProducts,
   missingProductIds,
   parseFxOverride,
@@ -256,4 +257,9 @@ test('FX override and Frankfurter payloads become a rate table', () => {
   assert.equal(live?.date, '2026-11-12')
   assert.equal(live?.perUsd.CAD, 1.41)
   assert.equal(live?.perUsd.USD, 1)
+})
+
+test('NeuroChiro TV add-on products stay out of membership MRR', () => {
+  assert.equal(isNeuroChiroProduct({ id: 'prod_tv', name: 'NeuroChiro TV Branded (Member)', metadata: { type: 'neurochiro_tv' } }), false)
+  assert.equal(isNeuroChiroProduct({ id: 'prod_pro', name: 'NeuroChiro Pro Membership', metadata: {} }), true)
 })

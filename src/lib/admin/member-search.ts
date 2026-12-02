@@ -128,6 +128,8 @@ export type MemberDetail = {
   lastSignIn: string
   /** Membership agreement status for doctors. Absent when it could not be read. */
   agreement?: { label: 'Signed' | 'Not signed'; signedAt: string | null; sentAt: string | null; agreementId: string | null } | null
+  /** NeuroChiro TV subscriptions for this doctor (by doctor id or email). Absent when it could not be read. */
+  tv?: Array<{ tier: string; billing: string; screens: number; status: string; shipped: boolean; yodeckPaired: boolean; intakeDone: boolean }> | null
   stripe: {
     customerId: string | null
     unavailable: boolean

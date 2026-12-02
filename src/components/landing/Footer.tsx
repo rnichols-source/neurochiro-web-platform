@@ -16,6 +16,7 @@ const PATIENT_LINKS = [
 
 const CHIRO_LINKS = [
   { name: "Membership", href: "/pro?source=site_footer" },
+  { name: "NeuroChiro TV", href: "/tv" },
   { name: "Seminars", href: "/seminars" },
   { name: "Associate jobs", href: "/jobs" },
   { name: "Students", href: "/students" },
