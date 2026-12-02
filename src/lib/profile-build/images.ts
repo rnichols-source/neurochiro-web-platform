@@ -1,5 +1,5 @@
 import type { PageDocument } from './types.ts'
-import { resolveHref } from './urls.ts'
+import { fullSizeImageUrl, resolveHref } from './urls.ts'
 
 export type SiteImage = { src: string; alt: string; page: string; pageUrl: string; index: number }
 
@@ -19,7 +19,8 @@ export function readSiteImages(pages: PageDocument[]): SiteImage[] {
       const tag = found[0]
       const raw = attr(tag, 'data-src') || attr(tag, 'data-image') || attr(tag, 'src')
       if (!raw) continue
-      const src = resolveHref(page.url, raw)
+      const resolved = resolveHref(page.url, raw)
+      const src = resolved ? fullSizeImageUrl(resolved) : ''
       if (!src || seen.has(src)) continue
       const alt = attr(tag, 'alt')
       if (NOT_A_PHOTO.test(`${src} ${alt} ${attr(tag, 'class')}`)) continue

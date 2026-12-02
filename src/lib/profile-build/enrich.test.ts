@@ -467,3 +467,34 @@ describe('a Stripe-created listing end to end (no model, no network)', () => {
     assert.equal(reportLines(report).some((line) => /[\u2013\u2014]/.test(line)), false)
   })
 })
+
+describe('site builder photos and two line addresses', () => {
+  const WIX_THUMB = 'https://static.wixstatic.com/media/abc123_def~mv2.jpeg/v1/fill/w_123,h_82,al_c,q_80,usm_0.66_1.00_0.01,blur_2,enc_avif,quality_auto/abc123_def~mv2.jpeg'
+
+  it('swaps a Wix blurred placeholder for a sharp web sized copy and leaves other hosts alone', async () => {
+    const { fullSizeImageUrl } = await import('./urls.ts')
+    assert.equal(fullSizeImageUrl(WIX_THUMB), 'https://static.wixstatic.com/media/abc123_def~mv2.jpeg/v1/fit/w_1600,h_1600,q_85/abc123_def~mv2.jpeg')
+    assert.equal(fullSizeImageUrl('https://static.wixstatic.com/media/plain.jpg'), 'https://static.wixstatic.com/media/plain.jpg')
+    assert.equal(fullSizeImageUrl('https://example.com/a.jpg'), 'https://example.com/a.jpg')
+  })
+
+  it('reads the site images, headshot and gallery at the sharp size', async () => {
+    const { extractProfile } = await import('./extract.ts')
+    const html = `<html><head><title>Tree</title></head><body><h1>Meet Dr. Elessa</h1><img src="${WIX_THUMB}" alt="Dr. Elessa Jacobs"><footer>1111 WO Ezell Blvd<br>Spartanburg, SC 29301</footer></body></html>`
+    const pages = [{ url: 'https://tree.example/', html, kind: 'home' }] as PageDocument[]
+    assert.match(readSiteImages(pages)[0].src, /\/v1\/fit\/w_1600,h_1600,q_85\//)
+    const extracted = extractProfile(pages)
+    assert.match(extracted.galleryUrls[0], /\/v1\/fit\/w_1600,h_1600,q_85\//)
+    assert.doesNotMatch(extracted.galleryUrls.join(' ') + extracted.headshotUrl, /blur_2/)
+  })
+
+  it('finds a street address that sits on its own line above the city', async () => {
+    const { extractProfile } = await import('./extract.ts')
+    const html = '<html><body><h1>Tree of Life</h1><p>1111 WO Ezell Blvd</p><p>Spartanburg, SC 29301</p></body></html>'
+    const extracted = extractProfile([{ url: 'https://tree.example/', html, kind: 'home' }] as PageDocument[])
+    assert.equal(extracted.address, '1111 WO Ezell Blvd')
+    assert.equal(extracted.city, 'Spartanburg')
+    assert.equal(extracted.state, 'SC')
+    assert.equal(extracted.zipCode, '29301')
+  })
+})
