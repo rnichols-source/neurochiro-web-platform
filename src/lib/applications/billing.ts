@@ -7,7 +7,7 @@ import { chargeApprovalCopy } from './charge-copy.ts'
 import { setupIntentConfirmsCard } from './status.ts'
 import { formatStripeAmount } from './prices.ts'
 import type { BillingPort, ChargeResult } from './decide.ts'
-import { agreementMetadataForApplication, linkAgreementToSubscription } from '@/lib/membership-agreement/stripe-link'
+import { stampCommitmentOnSubscription } from '@/lib/membership-agreement/stripe-link'
 
 function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || 'https://neurochiro.co').replace(/\/$/, '')
@@ -75,21 +75,18 @@ async function classify(sub: Stripe.Subscription): Promise<ChargeResult> {
 export function stripeBilling(): BillingPort {
   return {
     async createSubscription(input): Promise<ChargeResult> {
-      // The signed membership agreement (and its 6-month commitment on monthly) rides on the subscription.
-      const agreement = await agreementMetadataForApplication(input.metadata.applicationId || '')
       const subscription = await stripe.subscriptions.create({
         customer: input.customerId,
         items: [{ price: input.priceId }],
         default_payment_method: input.paymentMethodId,
         payment_behavior: 'allow_incomplete',
         payment_settings: { save_default_payment_method: 'on_subscription' },
-        metadata: { ...input.metadata, ...agreement },
+        metadata: input.metadata,
         expand: ['latest_invoice.payments'],
       }, { idempotencyKey: input.idempotencyKey })
       const result = await classify(subscription)
-      if (result.paymentState !== 'failed' && agreement.agreement_id) {
-        await linkAgreementToSubscription(subscription)
-      }
+      // Monthly plans carry a 6-month commitment, counted from the subscription start (never from signing).
+      if (result.paymentState !== 'failed') await stampCommitmentOnSubscription(subscription)
       if (result.paymentState === 'failed') {
         try {
           await stripe.subscriptions.cancel(subscription.id)
@@ -187,7 +184,7 @@ export async function createCardSetupIntent(input: {
   doctorId: string
   userId: string
   plan: 'monthly' | 'annual'
-  agreementId?: string
+  termsVersion?: string
 }): Promise<{ clientSecret: string; customerId: string; setupIntentId: string }> {
   const customerId = await ensureCustomer(input)
   const intent = await stripe.setupIntents.create({
@@ -201,7 +198,7 @@ export async function createCardSetupIntent(input: {
       userId: input.userId,
       plan: input.plan,
       priceId: input.priceId,
-      agreementId: input.agreementId || '',
+      agreement_terms_version: input.termsVersion || '',
     },
   })
   if (!intent.client_secret) throw new Error('Stripe did not return a card form.')
@@ -219,7 +216,7 @@ export async function createSetupCheckout(input: {
   userId: string
   plan: 'monthly' | 'annual'
   chargeCopy: string
-  agreementId?: string
+  termsVersion?: string
 }): Promise<{ url: string; customerId: string }> {
   const price = await stripe.prices.retrieve(input.priceId)
   if (price.currency !== input.currency.toLowerCase()) {
@@ -246,7 +243,7 @@ export async function createSetupCheckout(input: {
       userId: input.userId,
       plan: input.plan,
       priceId: input.priceId,
-      agreementId: input.agreementId || '',
+      agreement_terms_version: input.termsVersion || '',
     },
     setup_intent_data: {
       metadata: {

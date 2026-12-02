@@ -121,7 +121,7 @@ function SignaturePad({ onChange }: { onChange: (dataUrl: string) => void }) {
 
 /**
  * Fill in and sign. Controlled: the parent keeps the state and submits it with the plan.
- * Used on the application's plan step and on /membership-agreement.
+ * Used on the personal signing page, /agreement/sign/<token>.
  */
 export function AgreementSigner({
   value,
@@ -145,7 +145,7 @@ export function AgreementSigner({
         <h2 id="agreement-heading" className="text-xl font-bold text-neuro-navy">Membership agreement</h2>
         <p className="mt-1 text-base text-neuro-navy/80">Read it, fill in your details, and sign. A signed copy is emailed to you.</p>
       </div>
-      <div className="max-h-96 overflow-y-auto rounded-xl" tabIndex={0} aria-label="Membership agreement text">
+      <div className="max-h-96 overflow-y-auto rounded-xl print:max-h-none print:overflow-visible" tabIndex={0} aria-label="Membership agreement text">
         <AgreementText />
       </div>
       <p className="rounded-xl bg-white px-3 py-3 text-base font-bold text-neuro-navy">

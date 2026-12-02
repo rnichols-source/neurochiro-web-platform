@@ -1,9 +1,9 @@
 # Signature field map
 
-Source agreement version: 2026-12-02b.
+Source agreement version: 2026-12-02c.
 Coordinates use the PDF origin at the bottom left of a US Letter page (612 x 792 points). DocuSign's API often wants inches from the top left; those columns are included.
 
-Fillable PDF pages: 7. Template PDF pages: 7. Pages 1-5 are the agreement text. Page 6 is the fill-in and initials page. Page 7 is the signature page. Field coordinates below are the same in both PDFs.
+Fillable PDF pages: 7. Template PDF pages: 7. Pages 1-5 are the agreement text. Later pages are the fill-in, initials, and signature pages. Field coordinates below are the same in both PDFs.
 
 The live path is built-in signing on neurochiro.co, which already stores an ESIGN/UETA audit trail and emails a signed PDF with a certificate of completion. This map is only for the static PDF, if you ever want to upload the template to a signing tool.
 

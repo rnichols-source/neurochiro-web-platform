@@ -109,7 +109,7 @@ export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
         <h2 className="text-2xl font-heading font-black text-neuro-navy text-center mb-6">Common Questions</h2>
         <div className="space-y-4">
           {[
-            { q: "How does billing work?", a: `Monthly is ${plan.perMonth} with a 6-month commitment, then month to month. Annual is ${plan.perYear}, paid up front, which saves ${aboutSavings(plan.monthly, plan.annual)}. You sign a short membership agreement online before you pay, and a signed copy is emailed to you.` },
+            { q: "How does billing work?", a: `Monthly is ${plan.perMonth} with a 6-month commitment, then month to month. Annual is ${plan.perYear}, paid up front, which saves ${aboutSavings(plan.monthly, plan.annual)}. Checkout links the membership agreement, and after you pay you sign it online from the link in your welcome email. A signed copy is emailed to you.` },
             { q: "Can I cancel?", a: "Yes. Monthly members can cancel any time after their first 6 months, from the dashboard or by email. Annual members can cancel any time before renewal. There is no extra cancellation fee. If you cancel, your profile goes to an unclaimed state with masked contact info." },
             { q: "What's the difference between NeuroChiro and NeurOS?", a: "NeuroChiro is the network. It gets you found by patients. NeurOS is a separate practice operating system (care plans, P&L, KPIs) at neuros.co. They're different products." },
             { q: "I'm already listed. Do I need to pay?", a: "If you have a claimed profile, you're already on a plan. Check your dashboard for your current status. Founding members keep their locked price forever." },

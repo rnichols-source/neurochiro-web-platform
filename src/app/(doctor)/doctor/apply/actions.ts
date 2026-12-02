@@ -14,7 +14,7 @@ import { ensureDraftApplication, loadApplicationByDoctor, saveAnswers, saveDraft
 import { rememberApplicantReferral } from '@/lib/member-referrals/db'
 import { MEMBER_REF_COOKIE, persistedRef } from '@/lib/member-referrals/logic'
 import { cookies } from 'next/headers'
-import { reusableAgreement, signAgreement } from '@/lib/membership-agreement/sign'
+import { AGREEMENT_VERSION } from '@/lib/membership-agreement/text'
 
 export type PlanChoice = {
   cycle: BillingCycle
@@ -30,7 +30,7 @@ async function requireDoctor() {
   const admin = createAdminClient()
   const { data: doctor } = await admin
     .from('doctors')
-    .select('id, first_name, last_name, email, country, city, clinic_name, phone')
+    .select('id, first_name, last_name, email, country, city')
     .eq('user_id', user.id)
     .maybeSingle()
   if (!doctor) {
@@ -41,7 +41,7 @@ async function requireDoctor() {
       phone: typeof user.user_metadata?.phone === 'string' ? user.user_metadata.phone : '',
     })
     if (!repaired) return { error: 'Your doctor profile is not ready yet.' as const }
-    const again = await admin.from('doctors').select('id, first_name, last_name, email, country, city, clinic_name, phone').eq('id', repaired.id).maybeSingle()
+    const again = await admin.from('doctors').select('id, first_name, last_name, email, country, city').eq('id', repaired.id).maybeSingle()
     if (!again.data) return { error: 'Your doctor profile is not ready yet.' as const }
     return { user, doctor: again.data, email: user.email || again.data.email || '' }
   }
@@ -146,15 +146,14 @@ export async function prepareCardSetup(input: {
   plan: BillingCycle
   referralCode?: string
   referrerName?: string | null
-  /** Filled-in, signed membership agreement. Required before the card form opens. */
-  agreement?: unknown
-  /** A signature already made on this application for this plan. Lets Back and Continue skip re-signing. */
-  agreementId?: string
-}): Promise<{ error?: string; url?: string; clientSecret?: string; chargeCopy?: string; returnUrl?: string; agreementId?: string }> {
+  /** The doctor ticked "I agree to the membership agreement" (link to the public text). Signing comes later, from the welcome email. */
+  termsAccepted?: boolean
+}): Promise<{ error?: string; url?: string; clientSecret?: string; chargeCopy?: string; returnUrl?: string }> {
   if (!isApplicationFlowEnabled()) return { error: 'Applications are not open yet.' }
   const session = await requireDoctor()
   if ('error' in session) return { error: session.error }
   if (input.plan !== 'monthly' && input.plan !== 'annual') return { error: 'Choose monthly or annual.' }
+  if (input.termsAccepted !== true) return { error: 'Please confirm you agree to the membership agreement.' }
 
   const ready = await ensureDraftApplication({
     doctorId: session.doctor.id,
@@ -202,26 +201,6 @@ export async function prepareCardSetup(input: {
   const chargeCopy = chargeCopyFromLabel(label, input.plan)
   const name = `${session.doctor.first_name || ''} ${session.doctor.last_name || ''}`.trim()
 
-  // Every new member signs the membership agreement before the card form opens.
-  let agreementId = ''
-  const reused = await reusableAgreement(input.agreementId, { applicationId: existing.id, plan: input.plan })
-  if (reused) {
-    agreementId = reused.id
-  } else {
-    const signed = await signAgreement({
-      raw: input.agreement,
-      plan: input.plan,
-      source: 'application',
-      currency,
-      priceLabel: label,
-      userId: session.user.id,
-      doctorId: session.doctor.id,
-      applicationId: existing.id,
-    })
-    if ('error' in signed) return { error: signed.error }
-    agreementId = signed.agreement.id
-  }
-
   try {
     const card = cardElementsEnabled()
       ? await createCardSetupIntent({
@@ -233,7 +212,7 @@ export async function prepareCardSetup(input: {
         doctorId: session.doctor.id,
         userId: session.user.id,
         plan: input.plan,
-        agreementId,
+        termsVersion: AGREEMENT_VERSION,
       })
       : await createSetupCheckout({
         customerId: existing.stripeCustomerId,
@@ -246,7 +225,7 @@ export async function prepareCardSetup(input: {
         userId: session.user.id,
         plan: input.plan,
         chargeCopy,
-        agreementId,
+        termsVersion: AGREEMENT_VERSION,
       })
     await savePlan(session.doctor.id, {
       plan: input.plan,
@@ -262,9 +241,9 @@ export async function prepareCardSetup(input: {
     const jar = await cookies()
     jar.delete(MEMBER_REF_COOKIE)
     if ('clientSecret' in card) {
-      return { clientSecret: card.clientSecret, chargeCopy, returnUrl: applicationReturnUrl(), agreementId }
+      return { clientSecret: card.clientSecret, chargeCopy, returnUrl: applicationReturnUrl() }
     }
-    return { url: card.url, chargeCopy, agreementId }
+    return { url: card.url, chargeCopy }
   } catch (error) {
     console.error('[application] card setup failed', error instanceof Error ? error.name : 'error')
     const message = error instanceof Error ? error.message : ''
@@ -286,11 +265,6 @@ export async function loadApplyState() {
     enabled: true as const,
     doctorId: session.doctor.id,
     doctorName: session.doctor.first_name || '',
-    agreementPrefill: {
-      fullName: `${session.doctor.first_name || ''} ${session.doctor.last_name || ''}`.trim(),
-      practiceName: session.doctor.clinic_name || '',
-      phone: session.doctor.phone || '',
-    },
     email: session.email,
     country,
     application,

@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { DOCTOR_PRO_FEATURES_FULL } from "@/lib/membership-value";
 import { doctorCheckoutPrice } from "@/lib/portal/checkout-price";
-import { agreementPagePath } from "@/lib/membership-agreement/links";
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -24,8 +23,23 @@ export default function UpgradeModal({ isOpen, onClose, currentTier = "free", us
     if (!userId) return;
     setLoading(true);
     setError(null);
-    // New members sign the membership agreement first. That page opens Stripe checkout after signing.
-    window.location.href = agreementPagePath("monthly", "upgrade_modal");
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ billing: "monthly", tier: "pro" }),
+      });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        setError(data.error || "Something went wrong. Please try again.");
+      }
+    } catch (err) {
+      console.error("Checkout error:", err);
+      setError("Something went wrong. Please try again.");
+    }
+    setLoading(false);
   };
 
   return (

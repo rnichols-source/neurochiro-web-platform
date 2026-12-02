@@ -35,7 +35,7 @@ export default async function AdminAgreementDetailPage({
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
       <p>
-        <Link href="/admin/agreements" className="text-sm font-bold text-neuro-orange">Back to agreements</Link>
+        <Link href="/admin/agreements" className="text-sm font-bold text-neuro-orange">Back to membership agreements</Link>
       </p>
       <header>
         <h1 className="font-heading text-2xl font-black text-white">{row.fullName}</h1>

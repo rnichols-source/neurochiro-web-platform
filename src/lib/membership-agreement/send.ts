@@ -3,7 +3,10 @@ import 'server-only'
 import { Resend } from 'resend'
 import { wrapEmail } from '@/lib/email-template'
 import { signedCopyHtml, signedCopyPdf, type SignedRecord } from './copy.ts'
-import { markCopyEmailed } from './store.ts'
+import { markCopyEmailed, markSent } from './store.ts'
+import type { SigningRequest } from './store.ts'
+import { signingUrl, siteBase } from './tokens.ts'
+import { welcomeAgreementHtml } from './welcome-copy.ts'
 
 export const AGREEMENT_COPY_OWNER = 'drray@neurochirodirectory.com'
 
@@ -52,5 +55,36 @@ export async function sendSignedCopy(record: SignedRecord): Promise<boolean> {
   } catch (error) {
     console.error('[membership-agreement] signed copy email failed', error instanceof Error ? error.name : 'error')
     return false
+  }
+}
+
+/**
+ * Emails a member their personal signing link (the admin "Resend link" button). Never throws.
+ * Like the signed copy, it only sends from production unless MEMBERSHIP_AGREEMENT_EMAILS=true.
+ */
+export async function sendSigningLink(request: SigningRequest): Promise<{ sent: boolean; reason?: string }> {
+  if (request.signedAt) return { sent: false, reason: 'This member already signed.' }
+  if (!request.email.includes('@')) return { sent: false, reason: 'No email on file.' }
+  if (!agreementEmailsEnabled()) return { sent: false, reason: 'Emails are off outside production.' }
+  const key = process.env.RESEND_API_KEY
+  if (!key) return { sent: false, reason: 'Email is not set up.' }
+  try {
+    const owner = (process.env.MEMBERSHIP_AGREEMENT_COPY_TO || AGREEMENT_COPY_OWNER).trim()
+    const first = request.fullName.split(' ')[0] || 'Doctor'
+    const url = signingUrl(request.token, siteBase())
+    const resend = new Resend(key)
+    const result = await resend.emails.send({
+      from: 'Dr. Ray <ray@neurochirodirectory.com>',
+      to: [request.email],
+      replyTo: owner,
+      subject: 'Your NeuroChiro membership agreement',
+      html: wrapEmail(`<p>Hi Dr. ${first.replace(/[<>&"]/g, '')},</p>${welcomeAgreementHtml(url, request.plan)}<p>Dr. Ray</p>`),
+    })
+    if (result.error) return { sent: false, reason: 'The email could not be sent.' }
+    await markSent(request.id, 'emailed')
+    return { sent: true }
+  } catch (error) {
+    console.error('[membership-agreement] link email failed', error instanceof Error ? error.name : 'error')
+    return { sent: false, reason: 'The email could not be sent.' }
   }
 }

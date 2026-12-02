@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { approvalSmsFor } from '@/lib/applications/approval-sms'
+import { signingLinkForDoctor } from '@/lib/membership-agreement/link-service'
 import { goLiveWelcomeEmail, welcomeHasOtherBookingLink, welcomeInputFromListing } from '@/lib/go-live/welcome-email'
 import { enqueueDoctorNotification } from '@/lib/doctor-joined-notify'
 import { queueInstagramBatch } from '@/lib/instagram/queue'
@@ -343,11 +344,22 @@ export async function runDoctorGoLive(input: {
   }
 }
 
+async function agreementLinkFor(doctorId: string): Promise<string | null> {
+  if (!doctorId || process.env.MEMBERSHIP_AGREEMENT_WELCOME_LINK === 'false') return null
+  try {
+    const link = await signingLinkForDoctor(doctorId)
+    return 'error' in link ? null : link.url
+  } catch {
+    return null
+  }
+}
+
 async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Promise<GoLiveStepResult> {
   const email = text(doctor.email)
   const lastName = text(doctor.last_name) || text(doctor.first_name) || 'there'
   const url = profileUrl(text(doctor.slug))
-  const mail = goLiveWelcomeEmail(welcomeInputFromListing(doctor, url))
+  const welcomeInput = welcomeInputFromListing(doctor, url)
+  let mail = goLiveWelcomeEmail(welcomeInput)
   const mobile = firstAlert(doctor.lead_alert_phones)
   const prompt = smsPromptRequired({ phone: mobile, consent: Boolean(mobile) })
   if (prompt) {
@@ -370,6 +382,9 @@ async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Prom
       detail: { subject: mail.subject, sms: sms?.body || null, profileUrl: url },
     }
   }
+  // Personal membership agreement link. Never blocks the welcome: if it cannot be made, the email goes without it.
+  const agreementUrl = await agreementLinkFor(text(doctor.id))
+  if (agreementUrl) mail = goLiveWelcomeEmail({ ...welcomeInput, agreementUrl })
   let emailOk = false
   let smsReason = sms ? 'not sent' : 'No text consent or mobile on file.'
   if (email.includes('@')) emailOk = await sendPlainWelcome(mail)

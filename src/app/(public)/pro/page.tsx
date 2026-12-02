@@ -8,8 +8,7 @@ import ProDemandLookup from "./ProDemandLookup";
 import ProCTA from "./ProCTA";
 import ProFAQ from "./ProFAQ";
 import { HeroMathBlock, PriceRef } from "./ProPriceDisplay";
-import { activeUsdDoctorPlan } from "@/lib/pricing";
-import { agreementPagePath } from "@/lib/membership-agreement/links";
+import { activeUsdDoctorPlan, prospectStripeLinks } from "@/lib/pricing";
 
 export const revalidate = 300;
 
@@ -68,8 +67,7 @@ function proFaqs(monthlyDollars: string) {
 
 export default async function ProPage() {
   const plan = activeUsdDoctorPlan();
-  // Join buttons open the fill-in-and-sign agreement page, which then sends them to Stripe.
-  const joinLinks = { monthly: agreementPagePath("monthly"), annual: agreementPagePath("annual") };
+  const joinLinks = prospectStripeLinks();
   const faqs = proFaqs(plan.monthlyDollars);
   const joinLabel = doctorJoinCtaLabel();
   const [stats, mapData] = await Promise.all([
@@ -237,7 +235,7 @@ export default async function ProPage() {
           <div style={{ maxWidth: 660, margin: "0 auto", padding: "0 22px" }}>
             <h2 style={{ fontFamily: "Archivo, sans-serif", fontSize: 27, lineHeight: 1.2, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 18px" }}>How it works</h2>
             {[
-              { title: "Sign and pay", desc: "Sign the membership agreement online in about two minutes. Monthly is a 6-month commitment, or go annual and save about $400." },
+              { title: "Join, then sign", desc: "Pay on the next page, then sign the membership agreement online from the link in your welcome email. It takes about two minutes. Monthly is a 6-month commitment, or go annual and save about $400." },
               { title: "Book your onboarding call", desc: "Thirty minutes with me. We build your profile and schedule your two interviews." },
               { title: "Record, then let it run", desc: "We record the Spotlight and the Instagram Live. After that the clips post on schedule and you get back to adjusting people." },
             ].map((step, i) => (

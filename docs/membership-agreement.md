@@ -1,10 +1,10 @@
 # NeuroChiro Pro Membership Agreement
 
-> DRAFT for Dr. Ray's review. Version 2026-12-02b. Built from the original Pro Membership Agreement PDF, with the 6-month monthly commitment and electronic signature terms added. Have a South Carolina lawyer glance at this before it goes live.
+> DRAFT for Dr. Ray's review. Version 2026-12-02c. Built from the original Pro Membership Agreement PDF, with the 6-month monthly commitment and electronic signature terms added. Have a South Carolina lawyer glance at this before it goes live.
 >
 > The live text is generated from src/lib/membership-agreement/text.ts. Edit that file (and bump AGREEMENT_VERSION), then regenerate this page.
 
-> A branded fillable PDF and a non-fillable template (with a field map) are in this folder: NeuroChiro-Membership-Agreement-fillable.pdf, NeuroChiro-Membership-Agreement-template.pdf, and membership-agreement-field-map.md. Doctors sign on neurochiro.co; these files are the printable / uploadable copies.
+> A branded fillable PDF and a non-fillable template (with a field map) are in this folder: NeuroChiro-Membership-Agreement-fillable.pdf, NeuroChiro-Membership-Agreement-template.pdf, and membership-agreement-field-map.md. Members sign online from a personal link in their welcome email; these files are printable copies.
 
 This Pro Membership Agreement (the "Agreement") is between Aligned Ventures, LLC, a South Carolina limited liability company doing business as NeuroChiro ("NeuroChiro," "we," or "us"), and the doctor and practice named on the signature page ("Member" or "you"). By signing, you confirm that you have read, understand, and agree to every term below. This Agreement takes effect on the Start Date.
 
@@ -147,6 +147,8 @@ All notices under this Agreement must be in writing and sent by email: to you, a
 ## 15. Electronic signature and consent
 
 By checking "I agree," checking "I consent to sign electronically," and typing your name (and, if you choose, drawing your signature), you are signing this Agreement electronically under the U.S. Electronic Signatures in Global and National Commerce Act (ESIGN) and the Uniform Electronic Transactions Act (UETA). Your electronic signature has the same legal effect as a handwritten signature.
+
+When you accept. You accept this Agreement when you pay for your membership, because checkout links to it, and you confirm your acceptance by signing the form we email you after payment. If you sign after your first payment, this Agreement still applies from your Start Date, and the Commitment Period still counts from your Start Date, not from the day you sign.
 
 You agree to receive this Agreement, your signed copy, and notices electronically. A signed copy, including a certificate of completion with the date and time, your IP address, your browser, the agreement version, and a SHA-256 hash of the signed record, is emailed to you and to NeuroChiro and is stored in our records.
 

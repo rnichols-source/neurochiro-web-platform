@@ -2,9 +2,10 @@ import 'server-only'
 
 import { headers } from 'next/headers'
 import { validateSignInput } from './sign-input.ts'
-import { AGREEMENT_VERSION, type AgreementPlan } from './text.ts'
-import { loadAgreement, recordSignature, type AgreementSource, type StoredAgreement } from './store.ts'
+import type { AgreementPlan } from './text.ts'
+import { loadAgreementForRequest, recordSignature, requestByToken, type StoredAgreement } from './store.ts'
 import { sendSignedCopy } from './send.ts'
+import { looksLikeToken } from './tokens.ts'
 
 async function requestMeta(): Promise<{ ip: string | null; userAgent: string | null }> {
   try {
@@ -17,44 +18,39 @@ async function requestMeta(): Promise<{ ip: string | null; userAgent: string | n
   }
 }
 
-/** Validates, stores, and emails the signed copy. Returns the stored agreement or a message to show. */
-export async function signAgreement(input: {
+/**
+ * Sign from a personal link: validate, store with the audit trail, email the signed copy to the member and Dr. Ray.
+ * One signature per link. A second submit returns the first signature without emailing again.
+ */
+export async function signFromLink(input: {
+  token: string
   raw: unknown
   plan: AgreementPlan
-  source: AgreementSource
-  currency: string
-  priceLabel: string
-  userId?: string | null
-  doctorId?: string | null
-  applicationId?: string | null
-}): Promise<{ agreement: StoredAgreement } | { error: string }> {
+}): Promise<{ agreement: StoredAgreement; duplicate: boolean } | { error: string }> {
+  if (!looksLikeToken(input.token)) return { error: 'This signing link is not valid.' }
+  const request = await requestByToken(input.token)
+  if (!request) return { error: 'This signing link is not valid. Ask us for a new one.' }
+  if (request.signedAt || request.agreementId) {
+    const existing = await loadAgreementForRequest(request.id)
+    if (existing) return { agreement: existing, duplicate: true }
+  }
   const source = input.raw && typeof input.raw === 'object' ? input.raw as Record<string, unknown> : {}
-  const parsed = validateSignInput({ ...source, plan: input.plan })
+  const plan: AgreementPlan = request.plan || input.plan
+  const parsed = validateSignInput({ ...source, plan })
   if (!parsed.ok) return { error: parsed.error }
   const meta = await requestMeta()
-  const agreement = await recordSignature({
+  const saved = await recordSignature({
     value: parsed.value,
-    source: input.source,
-    userId: input.userId,
-    doctorId: input.doctorId,
-    applicationId: input.applicationId,
-    currency: input.currency,
-    priceLabel: input.priceLabel,
+    source: 'signing_link',
+    requestId: request.id,
+    userId: request.userId,
+    doctorId: request.doctorId,
+    currency: request.currency,
+    priceLabel: request.priceLabel,
     ip: meta.ip,
     userAgent: meta.userAgent,
   })
-  if (!agreement) return { error: 'We could not save your signature. Please try again in a minute.' }
-  await sendSignedCopy(agreement)
-  return { agreement }
-}
-
-/** A signature this application already made on the current version for the same plan, so going back does not re-sign. */
-export async function reusableAgreement(id: string | undefined, match: { applicationId: string; plan: AgreementPlan }): Promise<StoredAgreement | null> {
-  if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return null
-  const agreement = await loadAgreement(id)
-  if (!agreement) return null
-  if (agreement.applicationId !== match.applicationId) return null
-  if (agreement.plan !== match.plan) return null
-  if (agreement.agreementVersion !== AGREEMENT_VERSION) return null
-  return agreement
+  if (!saved) return { error: 'We could not save your signature. Please try again in a minute.' }
+  if (!saved.duplicate) await sendSignedCopy(saved.agreement)
+  return saved
 }

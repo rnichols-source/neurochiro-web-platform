@@ -2,32 +2,58 @@ import 'server-only'
 
 import { createHash } from 'crypto'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { AGREEMENT_VERSION, agreementPlainText, commitmentEndDate } from './text.ts'
+import { AGREEMENT_VERSION, agreementPlainText, type AgreementPlan } from './text.ts'
 import { signedRecordPlainText, type CleanSignInput } from './sign-input.ts'
+import { newSigningToken } from './tokens.ts'
 import type { SignedRecord } from './copy.ts'
 
-export type AgreementSource = 'application' | 'agreement_page' | 'upgrade'
+export type AgreementSource = 'signing_link' | 'admin'
 
 export type StoredAgreement = SignedRecord & {
+  requestId: string | null
   userId: string | null
   doctorId: string | null
-  applicationId: string | null
   currency: string
   commitmentMonths: number
-  stripeCustomerId: string | null
-  stripeCheckoutSessionId: string | null
-  stripeSubscriptionId: string | null
-  commitmentStartsAt: string | null
-  commitmentEndsAt: string | null
   copyEmailedAt: string | null
 }
 
-// The generated Supabase types do not know this table until the migration is applied.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function table(): any {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (createAdminClient() as any).from('membership_agreements')
+/** One personal signing link, for one paid member. */
+export type SigningRequest = {
+  id: string
+  token: string
+  doctorId: string | null
+  userId: string | null
+  email: string
+  fullName: string
+  practiceName: string
+  phone: string
+  plan: AgreementPlan | null
+  currency: string
+  priceLabel: string
+  stripeCustomerId: string | null
+  stripeSubscriptionId: string | null
+  paidAt: string | null
+  commitmentEndsAt: string | null
+  sentAt: string | null
+  lastSentAt: string | null
+  sendCount: number
+  viewedAt: string | null
+  agreementId: string | null
+  signedAt: string | null
+  createdAt: string
 }
+
+// The generated Supabase types do not know these tables until the migration is applied.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function db(): any {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return createAdminClient() as any
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const agreements = (): any => db().from('membership_agreements')
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const requests = (): any => db().from('membership_agreement_requests')
 
 export function sha256Hex(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex')
@@ -46,10 +72,13 @@ export function signedPayloadHash(input: {
   return sha256Hex(signedRecordPlainText(input))
 }
 
-function fromRow(row: Record<string, unknown>): StoredAgreement {
-  const s = (key: string) => (typeof row[key] === 'string' ? (row[key] as string) : null)
+const str = (row: Record<string, unknown>, key: string): string | null => (typeof row[key] === 'string' ? (row[key] as string) : null)
+
+function agreementFromRow(row: Record<string, unknown>): StoredAgreement {
+  const s = (key: string) => str(row, key)
   return {
     id: String(row.id),
+    requestId: s('request_id'),
     agreementVersion: s('agreement_version') || '',
     agreementHash: s('agreement_hash') || '',
     fullName: s('full_name') || '',
@@ -82,46 +111,78 @@ function fromRow(row: Record<string, unknown>): StoredAgreement {
     signedPayloadHash: s('signed_payload_hash'),
     userId: s('user_id'),
     doctorId: s('doctor_id'),
-    applicationId: s('application_id'),
     currency: s('currency') || 'USD',
     commitmentMonths: typeof row.commitment_months === 'number' ? row.commitment_months : 0,
-    stripeCustomerId: s('stripe_customer_id'),
-    stripeCheckoutSessionId: s('stripe_checkout_session_id'),
-    stripeSubscriptionId: s('stripe_subscription_id'),
-    commitmentStartsAt: s('commitment_starts_at'),
-    commitmentEndsAt: s('commitment_ends_at'),
     copyEmailedAt: s('copy_emailed_at'),
   }
 }
 
+export function requestFromRow(row: Record<string, unknown>): SigningRequest {
+  const s = (key: string) => str(row, key)
+  return {
+    id: String(row.id),
+    token: s('token') || '',
+    doctorId: s('doctor_id'),
+    userId: s('user_id'),
+    email: s('email') || '',
+    fullName: s('full_name') || '',
+    practiceName: s('practice_name') || '',
+    phone: s('phone') || '',
+    plan: row.plan === 'annual' ? 'annual' : row.plan === 'monthly' ? 'monthly' : null,
+    currency: s('currency') || 'USD',
+    priceLabel: s('price_label') || '',
+    stripeCustomerId: s('stripe_customer_id'),
+    stripeSubscriptionId: s('stripe_subscription_id'),
+    paidAt: s('paid_at'),
+    commitmentEndsAt: s('commitment_ends_at'),
+    sentAt: s('sent_at'),
+    lastSentAt: s('last_sent_at'),
+    sendCount: typeof row.send_count === 'number' ? row.send_count : 0,
+    viewedAt: s('viewed_at'),
+    agreementId: s('agreement_id'),
+    signedAt: s('signed_at'),
+    createdAt: s('created_at') || new Date().toISOString(),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Signed records
+// ---------------------------------------------------------------------------
+
+export async function loadAgreement(id: string): Promise<StoredAgreement | null> {
+  const { data } = await agreements().select('*').eq('id', id).maybeSingle()
+  return data ? agreementFromRow(data) : null
+}
+
+export async function loadAgreementForRequest(requestId: string): Promise<StoredAgreement | null> {
+  const { data } = await agreements().select('*').eq('request_id', requestId).maybeSingle()
+  return data ? agreementFromRow(data) : null
+}
+
+/** Saves one signature for one link. A second try on the same link returns the first signature. */
 export async function recordSignature(input: {
   value: CleanSignInput
   source: AgreementSource
+  requestId: string
   userId?: string | null
   doctorId?: string | null
-  applicationId?: string | null
   currency: string
   priceLabel: string
   ip?: string | null
   userAgent?: string | null
-}): Promise<StoredAgreement | null> {
+}): Promise<{ agreement: StoredAgreement; duplicate: boolean } | null> {
   const v = input.value
   const signedAt = new Date().toISOString()
-  const payloadHash = signedPayloadHash({
-    value: v,
-    signedAt,
-    ip: input.ip,
-    userAgent: input.userAgent,
-  })
-  const { data, error } = await table()
+  const payloadHash = signedPayloadHash({ value: v, signedAt, ip: input.ip, userAgent: input.userAgent })
+  const { data, error } = await agreements()
     .insert({
+      request_id: input.requestId,
       agreement_version: AGREEMENT_VERSION,
       agreement_hash: currentAgreementHash(),
       signed_payload_hash: payloadHash,
       source: input.source,
       user_id: input.userId || null,
       doctor_id: input.doctorId || null,
-      application_id: input.applicationId || null,
       full_name: v.fullName,
       credentials: v.credentials || null,
       practice_name: v.practiceName,
@@ -154,78 +215,31 @@ export async function recordSignature(input: {
     })
     .select('*')
     .single()
+  if (error?.code === '23505') {
+    const existing = await loadAgreementForRequest(input.requestId)
+    return existing ? { agreement: existing, duplicate: true } : null
+  }
   if (error || !data) {
     console.error('[membership-agreement] could not save signature', error?.code || 'no row')
     return null
   }
+  const agreement = agreementFromRow(data)
+  await requests()
+    .update({ agreement_id: agreement.id, signed_at: agreement.signedAt, updated_at: new Date().toISOString() })
+    .eq('id', input.requestId)
   if (input.doctorId) {
     // Feeds the existing onboarding checklist, which already reads this column.
-    await createAdminClient().from('doctors').update({ agreement_signed_at: new Date().toISOString() } as never).eq('id', input.doctorId)
+    await createAdminClient().from('doctors').update({ agreement_signed_at: agreement.signedAt } as never).eq('id', input.doctorId)
   }
-  return fromRow(data)
-}
-
-export async function loadAgreement(id: string): Promise<StoredAgreement | null> {
-  const { data } = await table().select('*').eq('id', id).maybeSingle()
-  return data ? fromRow(data) : null
-}
-
-/** Latest signature on the current version for this application, or null. */
-export async function currentAgreementForApplication(applicationId: string): Promise<StoredAgreement | null> {
-  const { data } = await table()
-    .select('*')
-    .eq('application_id', applicationId)
-    .eq('agreement_version', AGREEMENT_VERSION)
-    .order('signed_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  return data ? fromRow(data) : null
+  return { agreement, duplicate: false }
 }
 
 export async function markCopyEmailed(id: string): Promise<void> {
-  await table().update({ copy_emailed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', id)
-}
-
-/**
- * Ties a signature to the Stripe payment once it goes through, and starts the clock on a monthly commitment.
- * Safe to call more than once. The first start date wins.
- */
-export async function linkAgreementToStripe(id: string, stripe: {
-  customerId?: string | null
-  checkoutSessionId?: string | null
-  subscriptionId?: string | null
-  startedAt?: Date | null
-}): Promise<StoredAgreement | null> {
-  const current = await loadAgreement(id)
-  if (!current) return null
-  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() }
-  if (stripe.customerId && !current.stripeCustomerId) patch.stripe_customer_id = stripe.customerId
-  if (stripe.checkoutSessionId && !current.stripeCheckoutSessionId) patch.stripe_checkout_session_id = stripe.checkoutSessionId
-  if (stripe.subscriptionId && !current.stripeSubscriptionId) patch.stripe_subscription_id = stripe.subscriptionId
-  if (!current.commitmentStartsAt && stripe.startedAt) {
-    patch.commitment_starts_at = stripe.startedAt.toISOString()
-    if (current.commitmentMonths > 0) {
-      patch.commitment_ends_at = commitmentEndDate(stripe.startedAt, current.commitmentMonths).toISOString()
-    }
-  }
-  const { data } = await table().update(patch).eq('id', id).select('*').maybeSingle()
-  return data ? fromRow(data) : current
-}
-
-/** Signed agreement still inside its monthly commitment for this Stripe customer, or null. */
-export async function openCommitmentForCustomer(customerId: string, now: Date = new Date()): Promise<StoredAgreement | null> {
-  const { data } = await table()
-    .select('*')
-    .eq('stripe_customer_id', customerId)
-    .gt('commitment_ends_at', now.toISOString())
-    .order('commitment_ends_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  return data ? fromRow(data) : null
+  await agreements().update({ copy_emailed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', id)
 }
 
 export async function listAgreements(limit = 100): Promise<StoredAgreement[]> {
-  const { data, error } = await table()
+  const { data, error } = await agreements()
     .select('*')
     .order('signed_at', { ascending: false })
     .limit(Math.min(Math.max(limit, 1), 500))
@@ -233,6 +247,131 @@ export async function listAgreements(limit = 100): Promise<StoredAgreement[]> {
     console.error('[membership-agreement] could not list signatures', error?.code || 'no rows')
     return []
   }
-  return (data as Record<string, unknown>[]).map(fromRow)
+  return (data as Record<string, unknown>[]).map(agreementFromRow)
 }
 
+// ---------------------------------------------------------------------------
+// Signing links
+// ---------------------------------------------------------------------------
+
+export async function requestByToken(token: string): Promise<SigningRequest | null> {
+  const { data } = await requests().select('*').eq('token', token).maybeSingle()
+  return data ? requestFromRow(data) : null
+}
+
+export async function requestById(id: string): Promise<SigningRequest | null> {
+  const { data } = await requests().select('*').eq('id', id).maybeSingle()
+  return data ? requestFromRow(data) : null
+}
+
+export async function requestForDoctor(doctorId: string): Promise<SigningRequest | null> {
+  const { data } = await requests().select('*').eq('doctor_id', doctorId).maybeSingle()
+  return data ? requestFromRow(data) : null
+}
+
+export type RequestFields = {
+  doctorId: string | null
+  userId?: string | null
+  email: string
+  fullName?: string
+  practiceName?: string
+  phone?: string
+  plan?: AgreementPlan | null
+  currency?: string
+  priceLabel?: string
+  stripeCustomerId?: string | null
+  stripeSubscriptionId?: string | null
+  paidAt?: string | null
+  commitmentEndsAt?: string | null
+}
+
+/**
+ * One link per member. Creates the row with a fresh token the first time, and fills in blanks on later calls.
+ * The token never changes unless an admin rotates it.
+ */
+export async function ensureRequest(input: RequestFields): Promise<SigningRequest | null> {
+  const existing = input.doctorId ? await requestForDoctor(input.doctorId) : null
+  if (existing) {
+    const patch: Record<string, unknown> = {}
+    const fill = (column: string, current: unknown, next: unknown) => {
+      if ((current === null || current === undefined || current === '') && next) patch[column] = next
+    }
+    fill('user_id', existing.userId, input.userId)
+    fill('full_name', existing.fullName, input.fullName)
+    fill('practice_name', existing.practiceName, input.practiceName)
+    fill('phone', existing.phone, input.phone)
+    fill('plan', existing.plan, input.plan)
+    fill('price_label', existing.priceLabel, input.priceLabel)
+    fill('stripe_customer_id', existing.stripeCustomerId, input.stripeCustomerId)
+    fill('stripe_subscription_id', existing.stripeSubscriptionId, input.stripeSubscriptionId)
+    fill('paid_at', existing.paidAt, input.paidAt)
+    fill('commitment_ends_at', existing.commitmentEndsAt, input.commitmentEndsAt)
+    if (input.email && input.email !== existing.email && !existing.signedAt) patch.email = input.email
+    if (Object.keys(patch).length === 0) return existing
+    patch.updated_at = new Date().toISOString()
+    const { data } = await requests().update(patch).eq('id', existing.id).select('*').maybeSingle()
+    return data ? requestFromRow(data) : existing
+  }
+  const { data, error } = await requests()
+    .insert({
+      token: newSigningToken(),
+      doctor_id: input.doctorId,
+      user_id: input.userId || null,
+      email: input.email,
+      full_name: input.fullName || null,
+      practice_name: input.practiceName || null,
+      phone: input.phone || null,
+      plan: input.plan || null,
+      currency: input.currency || 'USD',
+      price_label: input.priceLabel || null,
+      stripe_customer_id: input.stripeCustomerId || null,
+      stripe_subscription_id: input.stripeSubscriptionId || null,
+      paid_at: input.paidAt || null,
+      commitment_ends_at: input.commitmentEndsAt || null,
+    })
+    .select('*')
+    .single()
+  if (error?.code === '23505' && input.doctorId) return requestForDoctor(input.doctorId)
+  if (error || !data) {
+    console.error('[membership-agreement] could not create signing link', error?.code || 'no row')
+    return null
+  }
+  return requestFromRow(data)
+}
+
+export async function markViewed(id: string): Promise<void> {
+  await requests().update({ viewed_at: new Date().toISOString() }).eq('id', id).is('viewed_at', null)
+}
+
+/** Records that the link was handed over (copied for the welcome email) or emailed. First time sets the sent date. */
+export async function markSent(id: string, how: 'copied' | 'emailed'): Promise<SigningRequest | null> {
+  const current = await requestById(id)
+  if (!current) return null
+  const now = new Date().toISOString()
+  const patch: Record<string, unknown> = { last_sent_at: now, updated_at: now }
+  if (!current.sentAt) patch.sent_at = now
+  if (how === 'emailed') patch.send_count = current.sendCount + 1
+  const { data } = await requests().update(patch).eq('id', id).select('*').maybeSingle()
+  return data ? requestFromRow(data) : current
+}
+
+/** Gives a member a new token. The old link stops working. Only for an unsigned request. */
+export async function rotateToken(id: string): Promise<SigningRequest | null> {
+  const current = await requestById(id)
+  if (!current || current.signedAt) return current
+  const { data } = await requests()
+    .update({ token: newSigningToken(), updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .select('*')
+    .maybeSingle()
+  return data ? requestFromRow(data) : current
+}
+
+export async function listRequests(): Promise<SigningRequest[]> {
+  const { data, error } = await requests().select('*').order('created_at', { ascending: false }).limit(1000)
+  if (error || !data) {
+    if (error) console.error('[membership-agreement] could not list signing links', error.code || 'error')
+    return []
+  }
+  return (data as Record<string, unknown>[]).map(requestFromRow)
+}

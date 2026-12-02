@@ -2,9 +2,9 @@ import 'server-only'
 
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
-import { agreementIdFromReference } from './links.ts'
-import { currentAgreementForApplication, linkAgreementToStripe, openCommitmentForCustomer, type StoredAgreement } from './store.ts'
-import { commitmentState, subscriptionCommitmentMetadata, type CommitmentState } from './commitment.ts'
+import { commitmentState, type CommitmentState } from './commitment.ts'
+import { commitmentMetadataForSubscription } from './commitment-meta.ts'
+import type { AgreementPlan } from './text.ts'
 
 function idOf(value: unknown): string | null {
   if (typeof value === 'string') return value
@@ -12,91 +12,105 @@ function idOf(value: unknown): string | null {
   return null
 }
 
-async function stampSubscription(subscriptionId: string, agreement: StoredAgreement): Promise<void> {
-  await stripe.subscriptions.update(subscriptionId, {
-    metadata: subscriptionCommitmentMetadata({
-      agreementId: agreement.id,
-      agreementVersion: agreement.agreementVersion,
-      commitmentMonths: agreement.commitmentMonths,
-      commitmentEndsAt: agreement.commitmentEndsAt,
-    }),
-  })
+function intervalOf(sub: Stripe.Subscription): string | null {
+  return sub.items?.data?.[0]?.price?.recurring?.interval || null
 }
 
 /**
- * checkout.session.completed: if the session carries a signed agreement (Payment Link client_reference_id
- * "agr_<id>" or metadata.agreementId from our own Checkout Session), link the payment to it and start the
- * monthly commitment. Never throws, so the rest of the webhook still runs.
+ * Writes the 6-month commitment onto a monthly subscription, counted from the subscription start date.
+ * Signing does not matter here: the lock holds whether or not the member has signed yet.
+ * Safe to call twice (an existing commitment_ends_at is never changed). Never throws.
  */
-export async function linkAgreementFromCheckout(session: Stripe.Checkout.Session): Promise<void> {
+export async function stampCommitmentOnSubscription(sub: Stripe.Subscription): Promise<void> {
   try {
-    const agreementId = agreementIdFromReference(session.client_reference_id) || agreementIdFromReference(`agr_${session.metadata?.agreementId || ''}`)
-    if (!agreementId) return
+    const metadata = commitmentMetadataForSubscription({
+      interval: intervalOf(sub),
+      startDate: sub.start_date,
+      metadata: sub.metadata as Record<string, string> | null,
+    })
+    if (!metadata) return
+    await stripe.subscriptions.update(sub.id, { metadata })
+  } catch (error) {
+    console.error('[membership-agreement] could not stamp commitment', error instanceof Error ? error.name : 'error')
+  }
+}
+
+/** checkout.session.completed: a new membership subscription gets its commitment. Never throws. */
+export async function stampCommitmentFromCheckout(session: Stripe.Checkout.Session): Promise<void> {
+  try {
+    if (session.mode !== 'subscription') return
     const subscriptionId = idOf(session.subscription)
-    let startedAt = new Date((session.created || Math.floor(Date.now() / 1000)) * 1000)
-    if (subscriptionId) {
-      const sub = await stripe.subscriptions.retrieve(subscriptionId)
-      if (sub.start_date) startedAt = new Date(sub.start_date * 1000)
-    }
-    const linked = await linkAgreementToStripe(agreementId, {
-      customerId: idOf(session.customer),
-      checkoutSessionId: session.id,
-      subscriptionId,
-      startedAt,
-    })
-    if (linked && subscriptionId) await stampSubscription(subscriptionId, linked)
+    if (!subscriptionId) return
+    const sub = await stripe.subscriptions.retrieve(subscriptionId)
+    await stampCommitmentOnSubscription(sub)
   } catch (error) {
-    console.error('[membership-agreement] could not link checkout', error instanceof Error ? error.name : 'error')
-  }
-}
-
-/** Metadata to add when an approved application's subscription is created. Empty when there is no signature. */
-export async function agreementMetadataForApplication(applicationId: string): Promise<Record<string, string>> {
-  try {
-    const agreement = applicationId ? await currentAgreementForApplication(applicationId) : null
-    if (!agreement) return {}
-    return { agreement_id: agreement.id, agreement_version: agreement.agreementVersion, commitment_months: String(agreement.commitmentMonths) }
-  } catch {
-    return {}
-  }
-}
-
-/** After an application's subscription is charged: link the agreement and write the commitment end date onto the subscription. */
-export async function linkAgreementToSubscription(sub: Stripe.Subscription): Promise<void> {
-  try {
-    const agreementId = sub.metadata?.agreement_id
-    if (!agreementId) return
-    const linked = await linkAgreementToStripe(agreementId, {
-      customerId: idOf(sub.customer),
-      subscriptionId: sub.id,
-      startedAt: new Date((sub.start_date || Math.floor(Date.now() / 1000)) * 1000),
-    })
-    if (linked) await stampSubscription(sub.id, linked)
-  } catch (error) {
-    console.error('[membership-agreement] could not link subscription', error instanceof Error ? error.name : 'error')
+    console.error('[membership-agreement] could not read checkout subscription', error instanceof Error ? error.name : 'error')
   }
 }
 
 /**
- * Is this customer inside a monthly commitment? Checks the agreement table first, then the active
- * subscriptions' metadata, so it still works if one of the two is missing.
+ * Is this customer inside a monthly commitment? Reads commitment_ends_at from their subscriptions.
+ * No database needed, so the billing page and the portal lock work even before the agreement tables exist.
  */
 export async function commitmentForCustomer(customerId: string, now: Date = new Date()): Promise<CommitmentState> {
   try {
-    const row = await openCommitmentForCustomer(customerId, now)
-    if (row?.commitmentEndsAt) return commitmentState(row.commitmentEndsAt, now)
-  } catch {
-    // Table may not exist yet. Fall through to Stripe.
-  }
-  try {
-    const subs = await stripe.subscriptions.list({ customer: customerId, status: 'active', limit: 10 })
+    const subs = await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 10 })
     let latest: string | null = null
     for (const sub of subs.data) {
+      if (sub.status !== 'active' && sub.status !== 'past_due' && sub.status !== 'trialing') continue
       const end = sub.metadata?.commitment_ends_at
       if (end && (!latest || end > latest)) latest = end
     }
     return commitmentState(latest, now)
   } catch {
     return { inCommitment: false, endsAt: null }
+  }
+}
+
+export type SubscriptionFacts = {
+  plan: AgreementPlan
+  priceLabel: string
+  currency: string
+  customerId: string | null
+  subscriptionId: string
+  commitmentEndsAt: string | null
+}
+
+function moneyLabel(amountCents: number, currency: string, plan: AgreementPlan): string {
+  const code = (currency || 'usd').toUpperCase()
+  const whole = amountCents % 100 === 0
+  const text = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: code,
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  }).format(amountCents / 100)
+  return `${text} per ${plan === 'annual' ? 'year' : 'month'}`
+}
+
+function factsFrom(sub: Stripe.Subscription): SubscriptionFacts {
+  const price = sub.items?.data?.[0]?.price
+  const plan: AgreementPlan = price?.recurring?.interval === 'year' ? 'annual' : 'monthly'
+  return {
+    plan,
+    priceLabel: typeof price?.unit_amount === 'number' ? moneyLabel(price.unit_amount, price.currency, plan) : '',
+    currency: (price?.currency || 'usd').toUpperCase(),
+    customerId: idOf(sub.customer),
+    subscriptionId: sub.id,
+    commitmentEndsAt: (sub.metadata?.commitment_ends_at as string | undefined) || null,
+  }
+}
+
+/** Plan, price and commitment date for a member, from their Stripe subscription. Null when there is none. */
+export async function subscriptionFacts(input: { subscriptionId?: string | null; customerId?: string | null }): Promise<SubscriptionFacts | null> {
+  try {
+    if (input.subscriptionId) return factsFrom(await stripe.subscriptions.retrieve(input.subscriptionId))
+    if (!input.customerId) return null
+    const subs = await stripe.subscriptions.list({ customer: input.customerId, status: 'all', limit: 5 })
+    const live = subs.data.find((sub) => sub.status === 'active' || sub.status === 'trialing' || sub.status === 'past_due')
+    return live ? factsFrom(live) : null
+  } catch (error) {
+    console.error('[membership-agreement] could not read subscription', error instanceof Error ? error.name : 'error')
+    return null
   }
 }

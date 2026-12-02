@@ -2,7 +2,7 @@
 
 export type CommitmentState = { inCommitment: boolean; endsAt: string | null }
 
-/** Reads commitment_ends_at from Stripe subscription metadata or the agreement row. */
+/** Reads commitment_ends_at from Stripe subscription metadata. */
 export function commitmentState(endsAt: string | null | undefined, now: Date = new Date()): CommitmentState {
   if (!endsAt) return { inCommitment: false, endsAt: null }
   const end = new Date(endsAt)
@@ -17,21 +17,6 @@ export function commitmentEndLabel(endsAt: string): string {
 
 export function commitmentNotice(endsAt: string): string {
   return `Your 6-month commitment ends ${commitmentEndLabel(endsAt)}. After that you can cancel here any time. Questions before then? Email support@neurochirodirectory.com.`
-}
-
-/** Metadata written onto the Stripe subscription so the commitment travels with it. */
-export function subscriptionCommitmentMetadata(input: {
-  agreementId: string
-  agreementVersion: string
-  commitmentMonths: number
-  commitmentEndsAt: string | null
-}): Record<string, string> {
-  return {
-    agreement_id: input.agreementId,
-    agreement_version: input.agreementVersion,
-    commitment_months: String(input.commitmentMonths),
-    commitment_ends_at: input.commitmentEndsAt || '',
-  }
 }
 
 /** 12 x 199 - 1,990 = 398, shown as "about $400". */

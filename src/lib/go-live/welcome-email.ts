@@ -18,6 +18,8 @@ export type GoLiveWelcomeInput = {
   profileUrl: string
   /** When the membership checkout happened. */
   at: Date
+  /** Personal link to sign the membership agreement. Adds one line to the email only when given. */
+  agreementUrl?: string
 }
 
 export const WELCOME_REPLY_TO = 'drray@neurochirodirectory.com'
@@ -99,6 +101,12 @@ function locationSentence(practice: string, city: string, area: string): string 
   return `I'm excited to start putting ${name} in front of more families in ${escapeHtml(place)} and across ${region}.`
 }
 
+/** Only a personal signing link on neurochiro.co is allowed in the welcome email. */
+function safeAgreementUrl(value: string | undefined): string {
+  const url = (value || '').trim()
+  return /^https:\/\/neurochiro\.co\/agreement\/sign\/[A-Za-z0-9_-]{32,64}$/.test(url) ? url : ''
+}
+
 export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
   const when = welcomeDayPart(input.at)
   const profile = safeProfileUrl(input.profileUrl)
@@ -107,6 +115,10 @@ export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
   const resetHref = escapeHtml(reset)
   const profileHref = escapeHtml(profile)
   const hello = greeting(input.firstName, input.lastName)
+  const agreementUrl = safeAgreementUrl(input.agreementUrl)
+  const agreementBlock = agreementUrl
+    ? `\n<p>Sign your membership agreement (2 minutes): <a href="${escapeHtml(agreementUrl)}">${escapeHtml(agreementUrl)}</a></p>`
+    : ''
   const html = `
 <p>${hello}</p>
 <p>Welcome to NeuroChiro! I saw your membership come through ${when}, and ${locationSentence(input.practiceName, input.city, input.area)}</p>
@@ -117,7 +129,7 @@ export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
 <li>On that page, click "Didn't get the code? Resend it". You'll get an 8-digit code at this email, sent from ${CODE_FROM}. It expires in 15 minutes.</li>
 <li>Enter the code and set your password.</li>
 <li>Then log in at <a href="${LOGIN_URL}">${LOGIN_URL}</a></li>
-</ol>
+</ol>${agreementBlock}
 <p>When you have a minute, book a short onboarding call with me here: <a href="${ONBOARDING_CALL_URL}">${ONBOARDING_CALL_URL}</a></p>
 <p>On that call, we'll dial in anything on your profile you'd like changed, and we'll also schedule your NeuroChiro Spotlight interview and Weekly Adjustment Instagram Live. The Spotlight is a relaxed 20 to 30 minute conversation. The full episode goes on YouTube and the NeuroChiro Spotlight podcast, and clips get shared on Instagram, TikTok, and YouTube.</p>
 <p>Excited to have you on board!</p>

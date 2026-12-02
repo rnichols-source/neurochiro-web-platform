@@ -84,7 +84,7 @@ async function BillingLoaded({ membership }: { membership: Membership }) {
       {view === 'free' ? (
         <section className="bg-white border border-portal-border rounded-xl p-6">
           <h2 className="text-lg font-bold text-portal-ink">Activate Pro</h2>
-          <p className="mt-1 text-sm text-portal-ink-2">{newMember.perMonth} with a 6-month commitment, or {newMember.perYearSlash}. You sign the membership agreement first.</p>
+          <p className="mt-1 text-sm text-portal-ink-2">{newMember.perMonth} with a 6-month commitment, or {newMember.perYearSlash}. Checkout links the membership agreement, and you sign it after you pay.</p>
           <div className="mt-4"><ActivateProButtons /></div>
         </section>
       ) : null}

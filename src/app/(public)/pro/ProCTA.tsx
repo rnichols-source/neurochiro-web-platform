@@ -83,7 +83,7 @@ export default function ProCTA({
           </a>
         </div>
         <p style={{ fontSize: 14, color: "#93A0AC", margin: "10px 0 0" }}>
-          {commitmentLine}
+          {commitmentLine} <a href="/membership-agreement" style={{ color: "#93A0AC", textDecoration: "underline" }}>Read the agreement.</a>
         </p>
         <p style={{ fontSize: 14, color: "#93A0AC", margin: "6px 0 0" }}>
           Fit call: fifteen minutes. I&rsquo;ll pull up your city and show you exactly who&rsquo;s asking.
@@ -133,7 +133,7 @@ export default function ProCTA({
           Book a Fit Call
         </a>
       </div>
-      <p style={{ fontSize: 14, color: "#93A0AC", margin: "10px 0 0" }}>{commitmentLine}</p>
+      <p style={{ fontSize: 14, color: "#93A0AC", margin: "10px 0 0" }}>{commitmentLine} <a href="/membership-agreement" style={{ color: "#93A0AC", textDecoration: "underline" }}>Read the agreement.</a></p>
       </>
     );
   }

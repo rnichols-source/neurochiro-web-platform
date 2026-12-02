@@ -126,6 +126,8 @@ export type MemberDetail = {
   membershipStatus: string
   needsCall: boolean
   lastSignIn: string
+  /** Membership agreement status for doctors. Absent when it could not be read. */
+  agreement?: { label: 'Signed' | 'Not signed'; signedAt: string | null; sentAt: string | null; agreementId: string | null } | null
   stripe: {
     customerId: string | null
     unavailable: boolean

@@ -1,5 +1,5 @@
 /**
- * NeuroChiro Pro membership agreement, version 2026-12-02b.
+ * NeuroChiro Pro membership agreement, version 2026-12-02c.
  *
  * Built from the original Pro Membership Agreement PDF, with the 6-month
  * monthly commitment and electronic signature terms added. This file is the
@@ -12,7 +12,7 @@
  * neurochiro.co only, no other brand names.
  */
 
-export const AGREEMENT_VERSION = '2026-12-02b'
+export const AGREEMENT_VERSION = '2026-12-02c'
 export const AGREEMENT_TITLE = 'NeuroChiro Pro Membership Agreement'
 export const COMMITMENT_MONTHS = 6
 /** Real inbox. neurochiro.co has no mail server yet, so notices go here. */
@@ -202,6 +202,7 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
     heading: '15. Electronic signature and consent',
     paragraphs: [
       'By checking "I agree," checking "I consent to sign electronically," and typing your name (and, if you choose, drawing your signature), you are signing this Agreement electronically under the U.S. Electronic Signatures in Global and National Commerce Act (ESIGN) and the Uniform Electronic Transactions Act (UETA). Your electronic signature has the same legal effect as a handwritten signature.',
+      'When you accept. You accept this Agreement when you pay for your membership, because checkout links to it, and you confirm your acceptance by signing the form we email you after payment. If you sign after your first payment, this Agreement still applies from your Start Date, and the Commitment Period still counts from your Start Date, not from the day you sign.',
       'You agree to receive this Agreement, your signed copy, and notices electronically. A signed copy, including a certificate of completion with the date and time, your IP address, your browser, the agreement version, and a SHA-256 hash of the signed record, is emailed to you and to NeuroChiro and is stored in our records.',
       'If you do not want to sign electronically, do not complete the form. You may instead email us at the address in Section 13 to ask about signing on paper.',
     ],

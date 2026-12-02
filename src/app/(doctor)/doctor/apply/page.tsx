@@ -67,7 +67,6 @@ export default async function ApplyPage({
     <ApplyForm
       doctorName={state.doctorName}
       doctorEmail={state.email}
-      agreementPrefill={state.agreementPrefill}
       canceled={params.canceled === '1'}
       resumed={params.resume === '1'}
       referralCode={referralCode}

@@ -2,8 +2,13 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { agreementPlainText, commitmentEndDate, hasDash, planSummary, AGREEMENT_SECTIONS } from './text.ts'
 import { signatureMatchesName, signedRecordPlainText, validateSignInput } from './sign-input.ts'
-import { agreementIdFromReference, agreementPagePath, joinHref, paymentLinkWithAgreement } from './links.ts'
-import { aboutSavings, commitmentState, membershipPriceLine, subscriptionCommitmentMetadata } from './commitment.ts'
+import { joinHref } from './links.ts'
+import { aboutSavings, commitmentState, membershipPriceLine } from './commitment.ts'
+import { commitmentMetadataForSubscription } from './commitment-meta.ts'
+import { agreementStatus, matchesFilter, parseFilter, requiredFrom } from './status.ts'
+import { looksLikeToken, newSigningToken, signingPath, signingUrl } from './tokens.ts'
+import { welcomeAgreementDetail, welcomeAgreementHtml, welcomeAgreementLine } from './welcome-copy.ts'
+import { AGREEMENT_PUBLIC_URL, checkoutConsentParams, submitNote, termsAcceptanceMessage } from './checkout-consent.ts'
 import { PDFDocument } from 'pdf-lib'
 import { signedCopyHtml, signedCopyPdf, type SignedRecord } from './copy.ts'
 
@@ -77,11 +82,6 @@ describe('commitment dates', () => {
     assert.equal(commitmentState('', now).inCommitment, false)
     assert.equal(commitmentState('garbage', now).inCommitment, false)
   })
-  it('writes subscription metadata', () => {
-    assert.deepEqual(subscriptionCommitmentMetadata({ agreementId: ID, agreementVersion: 'v', commitmentMonths: 6, commitmentEndsAt: null }), {
-      agreement_id: ID, agreement_version: 'v', commitment_months: '6', commitment_ends_at: '',
-    })
-  })
   it('prints public price copy', () => {
     assert.equal(aboutSavings(199, 1990), 'about $400')
     assert.equal(membershipPriceLine({ monthly: 199, annual: 1990, perMonth: '$199/mo', perYear: '$1,990/yr' }), '$199/mo, 6-month commitment, or $1,990/yr, save about $400.')
@@ -115,20 +115,125 @@ describe('sign input', () => {
   })
 })
 
-describe('links', () => {
-  it('builds the page path and the Stripe link', () => {
-    assert.equal(agreementPagePath('monthly', 'pro hero!'), '/membership-agreement?plan=monthly&source=prohero')
-    const url = paymentLinkWithAgreement('https://buy.stripe.com/bJeeVfb793ZO36e1jC7wA1f', ID, 'jane@example.com')
-    assert.match(url, /client_reference_id=agr_3f2c1d4e/)
-    assert.match(url, /prefilled_email=jane%40example\.com/)
-    assert.equal(agreementIdFromReference(`agr_${ID}`), ID)
-    assert.equal(agreementIdFromReference('pro_direct'), null)
-    assert.equal(agreementIdFromReference('agr_not-a-uuid'), null)
-  })
+describe('join links', () => {
   it('keeps old tracking on Stripe links and adds source on internal paths', () => {
-    assert.equal(joinHref('/membership-agreement?plan=monthly', 'direct'), '/membership-agreement?plan=monthly&source=direct')
+    assert.equal(joinHref('/somewhere?plan=monthly', 'direct'), '/somewhere?plan=monthly&source=direct')
     assert.equal(joinHref('https://buy.stripe.com/x', 'direct'), 'https://buy.stripe.com/x?client_reference_id=pro_direct')
     assert.equal(joinHref('', 'direct'), '#')
+  })
+})
+
+describe('commitment metadata on the subscription', () => {
+  const start = Date.UTC(2026, 11, 2, 13, 18) / 1000
+  it('starts at the subscription start date for monthly plans', () => {
+    const meta = commitmentMetadataForSubscription({ interval: 'month', startDate: start, metadata: {} })
+    assert.deepEqual(meta, {
+      commitment_months: '6',
+      commitment_starts_at: '2026-12-02T13:18:00.000Z',
+      commitment_ends_at: '2027-06-02T13:18:00.000Z',
+    })
+  })
+  it('never applies to annual plans, existing commitments, opt-outs, or a missing start', () => {
+    assert.equal(commitmentMetadataForSubscription({ interval: 'year', startDate: start }), null)
+    assert.equal(commitmentMetadataForSubscription({ interval: 'month', startDate: start, metadata: { commitment_ends_at: '2027-01-01T00:00:00Z' } }), null)
+    assert.equal(commitmentMetadataForSubscription({ interval: 'month', startDate: start, metadata: { commitment_months: '0' } }), null)
+    assert.equal(commitmentMetadataForSubscription({ interval: 'month', startDate: null }), null)
+  })
+})
+
+describe('signing tokens', () => {
+  it('makes long unguessable tokens and recognizes them', () => {
+    const a = newSigningToken()
+    const b = newSigningToken()
+    assert.notEqual(a, b)
+    assert.equal(looksLikeToken(a), true)
+    assert.equal(a.length >= 43, true)
+    assert.equal(looksLikeToken('short'), false)
+    assert.equal(looksLikeToken('x'.repeat(31)), false)
+    assert.equal(looksLikeToken('has spaces and symbols!!!!!!!!!!!!!!!!!!!!!!!!!!!'), false)
+    assert.equal(looksLikeToken(null), false)
+  })
+  it('builds neurochiro.co links', () => {
+    assert.equal(signingPath('abc'), '/agreement/sign/abc')
+    assert.equal(signingUrl('abc', 'https://neurochiro.co/'), 'https://neurochiro.co/agreement/sign/abc')
+  })
+})
+
+describe('agreement status', () => {
+  const now = new Date('2026-12-20T12:00:00Z')
+  const from = '2026-12-02T05:00:00.000Z'
+  it('shows Signed once signed and never flags', () => {
+    const s = agreementStatus({ signedAt: '2026-12-10T00:00:00Z', sentAt: '2026-12-05T00:00:00Z', paidAt: '2026-12-05T00:00:00Z' }, now, from)
+    assert.equal(s.label, 'Signed')
+    assert.equal(s.reminder, null)
+  })
+  it('flags unsigned members at 3 and 7 days from the sent date', () => {
+    const base = { signedAt: null, paidAt: '2026-12-03T00:00:00Z' }
+    assert.equal(agreementStatus({ ...base, sentAt: '2026-12-19T12:00:00Z' }, now, from).reminder, null)
+    assert.equal(agreementStatus({ ...base, sentAt: '2026-12-17T12:00:00Z' }, now, from).reminder, 3)
+    assert.equal(agreementStatus({ ...base, sentAt: '2026-12-12T12:00:00Z' }, now, from).reminder, 7)
+  })
+  it('counts from payment when the link was never sent', () => {
+    const s = agreementStatus({ signedAt: null, sentAt: null, paidAt: '2026-12-10T00:00:00Z' }, now, from)
+    assert.equal(s.neverSent, true)
+    assert.equal(s.reminder, 7)
+  })
+  it('does not chase members who paid before the agreement started', () => {
+    const s = agreementStatus({ signedAt: null, sentAt: null, paidAt: '2026-11-01T00:00:00Z' }, now, from)
+    assert.equal(s.label, 'Not signed')
+    assert.equal(s.required, false)
+    assert.equal(s.reminder, null)
+  })
+  it('filters', () => {
+    const unsigned = agreementStatus({ signedAt: null, sentAt: null, paidAt: '2026-12-10T00:00:00Z' }, now, from)
+    const signed = agreementStatus({ signedAt: '2026-12-11T00:00:00Z', sentAt: null, paidAt: '2026-12-10T00:00:00Z' }, now, from)
+    assert.equal(matchesFilter(unsigned, 'unsigned'), true)
+    assert.equal(matchesFilter(signed, 'unsigned'), false)
+    assert.equal(matchesFilter(signed, 'signed'), true)
+    assert.equal(matchesFilter(unsigned, 'overdue'), true)
+    assert.equal(parseFilter('nonsense'), 'all')
+    assert.equal(parseFilter('unsigned'), 'unsigned')
+  })
+  it('reads the required-from setting', () => {
+    assert.equal(requiredFrom({}), '2026-12-02T05:00:00.000Z')
+    assert.equal(requiredFrom({ MEMBERSHIP_AGREEMENT_REQUIRED_FROM: '2027-01-01T00:00:00Z' }), '2027-01-01T00:00:00.000Z')
+    assert.equal(requiredFrom({ MEMBERSHIP_AGREEMENT_REQUIRED_FROM: 'junk' }), '2026-12-02T05:00:00.000Z')
+  })
+})
+
+describe('welcome email block', () => {
+  const url = 'https://neurochiro.co/agreement/sign/abc'
+  it('has the link and no dashes', () => {
+    assert.equal(welcomeAgreementLine(url), `Sign your membership agreement (2 minutes): ${url}`)
+    for (const plan of [null, 'monthly', 'annual'] as const) {
+      assert.equal(hasDash(welcomeAgreementDetail(plan)), false)
+      const html = welcomeAgreementHtml(url, plan)
+      assert.equal(hasDash(html.replace(/<[^>]+>/g, ' ')), false)
+      assert.match(html, /agreement\/sign\/abc/)
+    }
+  })
+})
+
+describe('checkout consent', () => {
+  it('always shows a note that links the public agreement, even with the checkbox off', () => {
+    const params = checkoutConsentParams('monthly', {})
+    assert.equal(params.consent_collection, undefined)
+    assert.match(params.custom_text.submit.message, /neurochiro\.co\/membership-agreement/)
+    assert.match(params.custom_text.submit.message, /6-month/)
+    assert.equal(params.custom_text.terms_of_service_acceptance, undefined)
+  })
+  it('adds the Stripe terms checkbox only when switched on', () => {
+    const params = checkoutConsentParams('annual', { MEMBERSHIP_CHECKOUT_TERMS: 'true' })
+    assert.deepEqual(params.consent_collection, { terms_of_service: 'required' })
+    assert.match(params.custom_text.terms_of_service_acceptance?.message || '', new RegExp(AGREEMENT_PUBLIC_URL.replace(/[.]/g, '\\.')))
+    assert.equal(checkoutConsentParams('annual', { MEMBERSHIP_CHECKOUT_TERMS: 'false' }).consent_collection, undefined)
+  })
+  it('has no dashes and fits Stripe length limits', () => {
+    for (const plan of ['monthly', 'annual'] as const) {
+      assert.equal(hasDash(submitNote(plan)), false)
+      assert.equal(hasDash(termsAcceptanceMessage(plan)), false)
+      assert.equal(submitNote(plan).length < 1200, true)
+    }
   })
 })
 
