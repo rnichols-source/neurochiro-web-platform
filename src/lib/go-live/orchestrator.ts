@@ -5,6 +5,9 @@ import { signingLinkForDoctor } from '@/lib/membership-agreement/link-service'
 import { markSent } from '@/lib/membership-agreement/store'
 import { canonicalizeSigningUrl, signingUrl } from '@/lib/membership-agreement/tokens'
 import { goLiveWelcomeEmail, welcomeHasOtherBookingLink, welcomeInputFromListing } from '@/lib/go-live/welcome-email'
+import { receiptFromInvoice, type ReceiptDetails } from '@/lib/go-live/receipt'
+import { welcomeProfileFor } from '@/lib/go-live/welcome-profile'
+import { handoffJson, handoffLines, launchHandoffFor } from '@/lib/go-live/launch-handoff'
 import { enqueueDoctorNotification } from '@/lib/doctor-joined-notify'
 import { queueInstagramBatch } from '@/lib/instagram/queue'
 import { reportLines } from '@/lib/profile-build/report'
@@ -365,7 +368,7 @@ async function agreementLinkFor(doctorId: string): Promise<{ url: string; reques
 }
 
 
-async function receiptUrlForDoctor(doctor: Record<string, unknown>): Promise<string | null> {
+async function receiptForDoctor(doctor: Record<string, unknown>): Promise<ReceiptDetails | null> {
   const subscriptionId = text(doctor.stripe_subscription_id)
   const customerId = text(doctor.stripe_customer_id)
   if (!subscriptionId && !customerId) return null
@@ -375,19 +378,23 @@ async function receiptUrlForDoctor(doctor: Record<string, unknown>): Promise<str
       status: 'paid',
       limit: 1,
     })
-    const url = invoices.data[0]?.hosted_invoice_url
-    return typeof url === 'string' && url.startsWith('https://invoice.stripe.com/') ? url : null
+    return receiptFromInvoice(invoices.data[0] as unknown as Record<string, unknown>)
   } catch (error) {
     console.error('[go-live] could not load receipt', error instanceof Error ? error.name : 'error')
     return null
   }
 }
 
+/** The first-week note in the welcome is on only while Member Onboarding is covering that week. */
+function firstWeekNoteWanted(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.GO_LIVE_FIRST_WEEK_NOTE === 'true' || env.GO_LIVE_FIRST_WEEK_NOTE === '1'
+}
+
 async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Promise<GoLiveStepResult> {
   const email = text(doctor.email)
   const lastName = text(doctor.last_name) || text(doctor.first_name) || 'there'
   const url = profileUrl(text(doctor.slug))
-  const welcomeInput = welcomeInputFromListing(doctor, url)
+  const welcomeInput = { ...welcomeInputFromListing(doctor, url), profile: welcomeProfileFor(doctor), firstWeek: firstWeekNoteWanted() }
   let mail = goLiveWelcomeEmail(welcomeInput)
   const mobile = firstAlert(doctor.lead_alert_phones)
   const prompt = smsPromptRequired({ phone: mobile, consent: Boolean(mobile) })
@@ -413,12 +420,13 @@ async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Prom
   }
   // Personal membership agreement link and receipt. Never blocks the welcome: if either cannot be made, the email still goes.
   const agreement = await agreementLinkFor(text(doctor.id))
-  const receiptUrl = await receiptUrlForDoctor(doctor)
-  if (agreement || receiptUrl) {
-    mail = goLiveWelcomeEmail({ ...welcomeInput, agreementUrl: agreement?.url, receiptUrl: receiptUrl || undefined })
+  const receipt = await receiptForDoctor(doctor)
+  const receiptUrl = receipt?.url || ''
+  if (agreement || receipt) {
+    mail = goLiveWelcomeEmail({ ...welcomeInput, agreementUrl: agreement?.url, receipt })
   }
   const agreementIncluded = Boolean(agreement && mail.html.includes('/agreement/sign/'))
-  const receiptIncluded = Boolean(receiptUrl && mail.html.includes('Your receipt'))
+  const receiptIncluded = Boolean(receiptUrl && mail.html.includes('YOUR RECEIPT'))
   let emailOk = false
   let smsReason = sms ? 'not sent' : 'No text consent or mobile on file.'
   if (email.includes('@')) emailOk = await sendPlainWelcome(mail)
@@ -548,7 +556,7 @@ async function sendSummary(doctor: Record<string, unknown>, steps: GoLiveStepRes
       : []
   ))
   const lines = [
-    ...steps.map((step) => `${step.step}: ${step.status} — ${step.reason}`),
+    ...steps.map((step) => `${step.step}: ${step.status}. ${step.reason}`),
     ...profileLines,
     ...note.text.split('\n').filter((line) => line.startsWith('Profile went live') || line.startsWith('Missing:') || line.startsWith('No text sent')),
     ...(flagged ? ['Welcome was sent even though the profile step is still failing.'] : []),
@@ -562,7 +570,11 @@ async function sendSummary(doctor: Record<string, unknown>, steps: GoLiveStepRes
   try {
     const { Resend } = await import('resend')
     const resend = new Resend(key)
-    const html = `<h1>${subject}</h1><ul>${lines.map((line) => `<li>${line.replace(/</g, '')}</li>`).join('')}</ul>`
+    const handoff = launchHandoffFor(fresh, profileUrl(text(fresh.slug)), steps)
+    const clean = (line: string) => line.replace(/</g, '')
+    const html = `<h1>${subject}</h1><ul>${lines.map((line) => `<li>${clean(line)}</li>`).join('')}</ul>`
+      + `<h2>Hand off to Member Onboarding</h2><ul>${handoffLines(handoff).map((line) => `<li>${clean(line)}</li>`).join('')}</ul>`
+      + `<pre>${clean(handoffJson(handoff))}</pre>`
     const result = await resend.emails.send({
       from: 'NeuroChiro <support@neurochirodirectory.com>',
       to: [ADMIN_EMAIL],

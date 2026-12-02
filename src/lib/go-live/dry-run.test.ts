@@ -24,7 +24,7 @@ describe('doctor go-live dry run', () => {
   })
 
   it('welcomes with the personal note and the onboarding link only', () => {
-    assert.equal(report.welcome.subject, 'Welcome to NeuroChiro, Dr. Lovelace')
+    assert.equal(report.welcome.subject, 'Your NeuroChiro profile is live, Dr. Ada')
     assert.equal(report.welcome.hasOnboarding, true)
     assert.equal(report.welcome.hasLogin, true)
     assert.equal(report.welcome.mentionsSpotlight, true)
