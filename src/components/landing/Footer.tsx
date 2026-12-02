@@ -25,7 +25,7 @@ const CHIRO_LINKS = [
 
 const PARTNER_LINKS = [
   { name: "Become a Partner", href: "/marketplace/pricing" },
-  { name: "Partner Perks", href: "/marketplace" },
+  { name: "Member Discounts", href: "/marketplace" },
 ];
 
 const COMPANY_LINKS = [

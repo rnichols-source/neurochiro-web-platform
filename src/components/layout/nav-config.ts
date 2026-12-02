@@ -19,7 +19,7 @@ export const LEARN_ITEMS: NavItem[] = [
 
 export const PARTNER_ITEMS: NavItem[] = [
   { name: "Become a Partner", href: "/marketplace/pricing", desc: "Packages for brands that want to reach nervous system chiropractors." },
-  { name: "Partner Perks", href: "/marketplace", desc: "Member deals from our partner companies." },
+  { name: "Member Discounts", href: "/marketplace", desc: "Exclusive deals on supplements, equipment and tools from NeuroChiro partners." },
 ];
 
 /** The first chiropractor item is the join link, so its label comes from a flag. */
