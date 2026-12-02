@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, User, Briefcase, GraduationCap, Calendar,
   MessageSquare, BarChart3, Bell, CreditCard, LogOut, X, Settings, Calculator, TrendingUp, Activity, Receipt, DollarSign, Target, ChevronDown,
-  Lock, ShoppingBag, Shuffle, Award, Users, ShieldCheck, Video, Heart,
+  Lock, ShoppingBag, Shuffle, Award, Users, ShieldCheck, Video, Heart, Tv,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -58,6 +58,7 @@ const coreNavSections = [
     label: "ADD-ONS",
     items: [
       { name: "Care Plan Closer", href: "/doctor/care-plan-closer", icon: Calculator },
+      { name: "NeuroChiro TV", href: "/tv", icon: Tv },
     ],
   },
   {

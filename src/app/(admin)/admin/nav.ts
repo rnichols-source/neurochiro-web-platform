@@ -15,6 +15,7 @@ import {
   ScrollText,
   Stethoscope,
   Store,
+  Tv,
   Wallet,
 } from 'lucide-react'
 
@@ -48,6 +49,7 @@ export const moreNav: AdminNavItem[] = [
   { name: 'Notifications', href: '/admin/notifications', icon: Bell },
   { name: 'Agents', href: '/admin/agents', icon: Bot },
   { name: 'Agreements', href: '/admin/agreements', icon: FileText },
+  { name: 'NeuroChiro TV', href: '/admin/tv', icon: Tv },
   { name: 'Logs', href: '/admin/logs', icon: ScrollText },
   { name: 'Message reports', href: '/admin/message-reports', icon: Flag },
 ]
