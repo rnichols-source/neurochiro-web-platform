@@ -6,7 +6,7 @@ import { joinHref } from './links.ts'
 import { aboutSavings, commitmentState, membershipPriceLine } from './commitment.ts'
 import { commitmentMetadataForSubscription } from './commitment-meta.ts'
 import { agreementStatus, matchesFilter, parseFilter, requiredFrom } from './status.ts'
-import { looksLikeToken, newSigningToken, signingPath, signingUrl } from './tokens.ts'
+import { canonicalizeSigningUrl, looksLikeToken, newSigningToken, publicSigningOrigin, signingPath, signingUrl } from './tokens.ts'
 import { welcomeAgreementDetail, welcomeAgreementHtml, welcomeAgreementLine } from './welcome-copy.ts'
 import { AGREEMENT_PUBLIC_URL, checkoutConsentParams, submitNote, termsAcceptanceMessage } from './checkout-consent.ts'
 import { PDFDocument } from 'pdf-lib'
@@ -156,6 +156,15 @@ describe('signing tokens', () => {
   it('builds neurochiro.co links', () => {
     assert.equal(signingPath('abc'), '/agreement/sign/abc')
     assert.equal(signingUrl('abc', 'https://neurochiro.co/'), 'https://neurochiro.co/agreement/sign/abc')
+  })
+  it('rewrites www and preview hosts to neurochiro.co, and keeps localhost', () => {
+    const token = 'b'.repeat(43)
+    assert.equal(publicSigningOrigin('https://www.neurochiro.co/'), 'https://neurochiro.co')
+    assert.equal(signingUrl(token, 'https://www.neurochiro.co'), `https://neurochiro.co/agreement/sign/${token}`)
+    assert.equal(signingUrl(token, 'https://master-neurochiro-mdnr.vercel.app'), `https://neurochiro.co/agreement/sign/${token}`)
+    assert.equal(signingUrl(token, 'http://localhost:3000'), `http://localhost:3000/agreement/sign/${token}`)
+    assert.equal(canonicalizeSigningUrl(`https://www.neurochiro.co/agreement/sign/${token}/`), `https://neurochiro.co/agreement/sign/${token}`)
+    assert.equal(canonicalizeSigningUrl(`https://evil.example/agreement/sign/${token}`), '')
   })
 })
 
