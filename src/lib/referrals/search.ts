@@ -271,7 +271,7 @@ export async function searchReferableDoctors(input: {
         doctors: [],
         ms: Date.now() - started,
         label: growth.message || 'More than one place matches. Pick one.',
-        note: 'You can refer a community member to a NeuroChiro doctor anywhere in the world.',
+        note: 'You can refer a patient to a NeuroChiro doctor anywhere in the world.',
       };
     }
     if (growth?.resolved) {
@@ -383,7 +383,7 @@ export async function searchReferableDoctors(input: {
   const note = doctors.length
     ? ''
     : acceptingHid
-      ? 'No doctors there are marked as accepting new community members. Turn off that filter to see every active member.'
+      ? 'No doctors there are marked as accepting new patients. Turn off that filter to see every active member.'
       : blockedSearchNote(blocked);
   const showingNearest = widened && pool.length > 0 && Boolean(origin);
   const where = origin ? placeLabel(origin) : '';
@@ -417,7 +417,7 @@ export async function receiverBlockReason(admin: any, doctorId: string, selfDoct
     membershipStatus: membership.status,
     hidden: !allowTest && Boolean(row.user_id && hidden.has(row.user_id)),
   });
-  if (reason === 'self') return 'Pick another doctor. You cannot refer a community member to yourself.';
+  if (reason === 'self') return 'Pick another doctor. You cannot refer a patient to yourself.';
   if (reason === 'unapproved') return 'That doctor is not approved yet, so they cannot take a referral.';
   if (reason === 'inactive') return 'That doctor is not an active member, so they cannot take a referral.';
   if (reason === 'no-account' || reason === 'hidden') return 'That doctor cannot receive referrals yet.';

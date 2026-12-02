@@ -21,7 +21,7 @@ const testimonials = [
   },
   {
     quote: "We have snowbirds heading to Traverse City, MI and the nearest doc on the directory is over 3 hours away. The community is actively looking — we need more doctors in this area!",
-    name: "Community Member",
+    name: "Patient",
     role: "patient" as const,
     location: "Traverse City, MI",
     context: "From our community",

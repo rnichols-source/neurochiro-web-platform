@@ -58,7 +58,7 @@ describe('application mobile numbers', () => {
       website: '',
       instagram: '',
       heardAbout: 'Instagram',
-      whyJoin: 'I want community members who are looking for nervous system care.',
+      whyJoin: 'I want patients who are looking for nervous system care.',
       mobile: '(864) 555-0100',
       smsConsent: true,
     }
@@ -80,7 +80,7 @@ describe('application mobile numbers', () => {
     assert.equal(applicationMobileHelper('IN'), 'Use a mobile number in the country you selected.')
     assert.equal(applicationMobileHelper('GB'), 'Use a mobile number in the country you selected.')
     assert.equal(applicationMobileHelper('OTHER'), 'Start with + and the country code.')
-    assert.equal(applicationSmsConsentError(false), 'Check the box so we can text you about new community member requests.')
+    assert.equal(applicationSmsConsentError(false), 'Check the box so we can text you about new patient requests.')
     assert.equal(applicationSmsConsentError(true), null)
   })
 })

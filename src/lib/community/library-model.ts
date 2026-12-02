@@ -101,11 +101,11 @@ export const LIBRARY_COPY = {
   shoppingIntro: 'Stock the house before you need it. Checks stay on your account.',
   kidsNote: 'This is the safety table from the family guide. It does not calculate a dose.',
   doctorLibrary: 'NeuroChiro library',
-  doctorIntro: 'Browse the library, preview a plan, and assign it. You do not retype the exercises. A community member only sees plans you assign.',
-  doctorPreview: 'The community member sees this plan as written. It is from the NeuroChiro library, assigned by you. It is not a clinic file.',
+  doctorIntro: 'Browse the library, preview a plan, and assign it. You do not retype the exercises. A patient only sees plans you assign.',
+  doctorPreview: 'The patient sees this plan as written. It is from the NeuroChiro library, assigned by you. It is not a clinic file.',
   assignPlan: 'Assign this plan',
   noteLabel: 'Optional note',
-  noteHint: 'A short note for this community member. The plan text stays as it is written.',
+  noteHint: 'A short note for this patient. The plan text stays as it is written.',
   customSet: 'Or write a short set in your own words',
   customHint: 'One to eight steps, for something that is not in the library. A set is not a substitute for a visit.',
   sampleLabel: 'Sample · not care',
@@ -127,8 +127,8 @@ export const LIBRARY_COPY = {
   careCard: 'Exercise plans your doctor assigns, and the family remedy guide.',
   almostReady: 'Assignments save with the latest database update. The family remedy guide is ready.',
   libraryReadyNote: 'Assigning a library plan saves with the latest database update.',
-  alreadyAssigned: 'This plan is already assigned to that community member.',
-  notHomeDoctor: 'That community member has not chosen you as their home doctor.',
+  alreadyAssigned: 'This plan is already assigned to that patient.',
+  notHomeDoctor: 'That patient has not chosen you as their home doctor.',
 } as const
 
 export function assignedByLine(name: string | null | undefined): string {

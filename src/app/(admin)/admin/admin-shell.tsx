@@ -259,7 +259,7 @@ function FindPalette() {
               <button type="button" onClick={() => setOpen(false)} aria-label="Close search" className="grid h-11 w-11 place-items-center"><X className="h-4 w-4" /></button>
             </div>
             <div className="mt-2 max-h-80 overflow-y-auto">
-              {hits.length === 0 ? <p className="px-2 py-3 text-[13px] text-[#6b7785]">Type two letters. Doctors, community members, students, subscribers, and applications.</p> : hits.map((hit) => (
+              {hits.length === 0 ? <p className="px-2 py-3 text-[13px] text-[#6b7785]">Type two letters. Doctors, patients, students, subscribers, and applications.</p> : hits.map((hit) => (
                 <Link key={hit.href + hit.title} href={hit.href} prefetch={false} onClick={() => setOpen(false)} className="flex min-h-11 w-full flex-col items-start rounded-xl px-2 py-2 text-left hover:bg-[#F5F3EF]">
                   <span className="fd-ui text-[14px] font-extrabold">{hit.title}</span>
                   <span className="text-[12px] text-[#6b7785]">{hit.subtitle}</span>

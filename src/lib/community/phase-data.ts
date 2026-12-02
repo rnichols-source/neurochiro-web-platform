@@ -500,7 +500,7 @@ export function homeMemberLabel(fullName: string | null | undefined, email: stri
   if (name) return name
   const mail = (email || '').trim()
   if (mail) return mail
-  return 'Community member'
+  return 'Patient'
 }
 
 export async function loadHomeDoctorMembers(doctorId: string): Promise<{ id: string; label: string }[]> {
@@ -599,7 +599,7 @@ export async function loadNearbyInterest(doctor: { state?: string | null; countr
         path: row.path as WorkPath,
         place: String(row.place_label),
         note: (row.note as string | null) || null,
-        label: first || 'Community member',
+        label: first || 'Patient',
         email: person?.email || null,
         status: String(row.status),
       }

@@ -84,7 +84,7 @@ export function Sidebar({ active, name, initial, onSignOut }: { active: AreaId; 
         </Link>
         <div className="min-w-0 flex-1">
           <p className="nc-ui text-[13px] font-extrabold leading-tight text-[#15202B]">{name}</p>
-          <p className="text-[12px] text-[#5b6773]">Community member</p>
+          <p className="text-[12px] text-[#5b6773]">Patient</p>
         </div>
         <button type="button" onClick={onSignOut} className="inline-flex min-h-11 min-w-11 items-center justify-center text-[#5b6773]" aria-label="Sign out">
           <SignOutIcon />
@@ -99,7 +99,7 @@ export default function CommunityShell({ children, initialName }: { children: Re
   const pathname = usePathname()
   const { user, loading } = useAuth()
   const active = communityNavId(pathname)
-  const [name, setName] = useState(initialName?.trim() || 'Community member')
+  const [name, setName] = useState(initialName?.trim() || 'Patient')
   const [initial, setInitial] = useState(initialName?.trim() ? memberInitial(initialName) : 'Y')
 
   useEffect(() => {

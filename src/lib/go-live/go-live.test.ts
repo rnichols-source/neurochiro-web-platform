@@ -541,7 +541,7 @@ describe('payment go-live paths', () => {
     }), { action: 'ignore', reason: 'not_membership' })
   })
 
-  it('runs go-live for a logged-in doctor who is not live yet and promotes a community member', () => {
+  it('runs go-live for a logged-in doctor who is not live yet and promotes a patient', () => {
     assert.deepEqual(planLoggedInCheckout({
       membership: true,
       role: 'doctor',

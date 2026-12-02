@@ -14,7 +14,7 @@ export default async function WeeklyAdjustmentPage() {
     <div className="space-y-6">
       <WeeklyShow />
       <section className="rounded-2xl border border-portal-border bg-white p-6">
-        <h2 className="text-base font-bold text-portal-ink">Questions from community members</h2>
+        <h2 className="text-base font-bold text-portal-ink">Questions from patients</h2>
         <p className="mt-1 text-sm text-portal-ink-2">For The Weekly Adjustment. Names are not shown. A question is not a visit and not a chart.</p>
         {questions.length === 0 ? <p className="mt-4 text-sm text-portal-ink-2">None yet.</p> : (
           <ul className="mt-4 space-y-3">

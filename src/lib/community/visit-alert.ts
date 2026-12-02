@@ -17,7 +17,7 @@ function row(label: string, value: string | null): string {
 
 /**
  * Office email and text for a Your NeuroChiro visit request.
- * Only the fields the community member checked are included.
+ * Only the fields the patient checked are included.
  */
 export function buildVisitOfficeAlert(input: {
   sharedFirstName: string | null
@@ -30,7 +30,7 @@ export function buildVisitOfficeAlert(input: {
   practiceName: string
   visitId?: string | null
 }): VisitOfficeAlert {
-  const who = input.sharedFirstName || 'A community member'
+  const who = input.sharedFirstName || 'A patient'
   const practice = input.practiceName.trim() || 'your office'
   const opening = input.forFirstName
     ? `${who} requested a visit for ${input.forFirstName} at ${practice}.`
@@ -56,7 +56,7 @@ export function buildVisitOfficeAlert(input: {
     ? `<p style="margin:16px 0;"><a href="tel:${escapeHtml(phone)}" style="display:inline-block;padding:14px 18px;background:#1E2D3B;color:white;text-decoration:none;border-radius:10px;font-weight:700;font-size:16px;margin-right:8px;">Call</a><a href="sms:${escapeHtml(phone)}" style="display:inline-block;padding:14px 18px;background:#1E2D3B;color:white;text-decoration:none;border-radius:10px;font-weight:700;font-size:16px;">Text</a></p>`
     : ''
   const inner = `
-    <h1 style="font-size:22px;margin:0 0 12px;">Visit request from a community member</h1>
+    <h1 style="font-size:22px;margin:0 0 12px;">Visit request from a patient</h1>
     <p>${escapeHtml(opening)} They only shared what they chose.</p>
     <div style="background:#F5F3EF;padding:16px;border-radius:10px;margin:16px 0;">${details}${withheld}</div>
     ${callRow}
@@ -64,7 +64,7 @@ export function buildVisitOfficeAlert(input: {
     <p style="font-size:13px;color:#6b7280;">This is not a chart. Your NeuroChiro does not send anything they left unchecked.</p>
   `
   const text = [
-    'Visit request from a community member.',
+    'Visit request from a patient.',
     opening,
     'They only shared what they chose.',
     input.sharedFirstName ? `Name: ${input.sharedFirstName}` : 'Name: not shared',
@@ -82,7 +82,7 @@ export function buildVisitOfficeAlert(input: {
   return {
     subject: input.sharedFirstName
       ? `Visit request from ${input.sharedFirstName}`
-      : 'Visit request from a community member',
+      : 'Visit request from a patient',
     html: wrapEmail(inner),
     text,
     sms: communityVisitOfficeText({

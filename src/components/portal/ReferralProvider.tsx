@@ -66,7 +66,7 @@ export function OpenReferralFromQuery() {
 }
 
 export function ReferButton({
-  label = 'Refer a community member',
+  label = 'Refer a patient',
   className,
   doctorId,
   userId,

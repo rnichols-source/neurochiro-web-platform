@@ -26,7 +26,7 @@ test('a queued patient welcome is skipped when the account is a doctor', () => {
   assert.equal(signupWelcomeKind({ queuedRole: 'patient', accountRole: 'doctor_pro' }), 'skip')
 })
 
-test('community member signups still get the community welcome', () => {
+test('patient signups still get the community welcome', () => {
   const role = resolvedSignupRole({ userMetadataRole: 'patient', appMetadataRole: null })
   assert.equal(role, 'patient')
   assert.equal(shouldQueueSignupWelcome(role), true)
@@ -40,7 +40,7 @@ test('students and vendors still get their own welcomes', () => {
   assert.equal(signupWelcomeKind({ queuedRole: 'vendor', accountRole: 'vendor' }), 'vendor')
 })
 
-test('an unknown role stays on the generic welcome and is not treated as a community member', () => {
+test('an unknown role stays on the generic welcome and is not treated as a patient', () => {
   assert.equal(signupWelcomeKind({ queuedRole: '', accountRole: null }), 'generic')
   assert.equal(signupWelcomeKind({ queuedRole: 'admin', accountRole: 'admin' }), 'generic')
 })

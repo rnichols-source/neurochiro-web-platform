@@ -408,7 +408,7 @@ export function passportDoctorView(input: {
   exerciseTitles: string | null
   note: string | null
 }): { title: string; lines: string[] } {
-  const who = input.sharedFirstName || 'A community member'
+  const who = input.sharedFirstName || 'A patient'
   const lines = [`${who} is going to ${input.place} (${input.when}) and asked for a warm introduction.`]
   if (input.homeClinicLabel) lines.push(`Home clinic they chose to share: ${input.homeClinicLabel}.`)
   if (input.familyFirstNames) lines.push(`Household first names they chose to share: ${input.familyFirstNames}.`)

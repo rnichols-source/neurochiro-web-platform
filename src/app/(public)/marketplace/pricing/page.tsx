@@ -119,7 +119,7 @@ export default function MarketplacePricingPage() {
         <h1 className="mt-2 text-4xl font-black text-neuro-navy md:text-5xl">Partner with NeuroChiro</h1>
         <p className="mt-3 text-xl font-bold text-neuro-orange-ink md:text-2xl">A spot gets you seen. NeuroChiro gets you recommended.</p>
         <p className="mt-4 max-w-2xl text-gray-600">
-          Our partners get tried, taught and tracked by nervous system chiropractors. Your product is tested by real doctors, taught to our community members, and tracked so you can see what it did.
+          Our partners get tried, taught and tracked by nervous system chiropractors. Your product is tested by real doctors, taught to our patients, and tracked so you can see what it did.
         </p>
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">

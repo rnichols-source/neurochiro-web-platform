@@ -33,7 +33,7 @@ export default async function CareInvitationPage({ params }: { params: Promise<{
       <p className="text-[12px] font-semibold text-[#6b7785]">Your NeuroChiro</p>
       <h1 className="mt-1 font-heading text-[26px] font-bold tracking-[-0.03em] text-neuro-navy">Someone who cares about you sent this</h1>
       <p className="mt-2 text-[14px] leading-snug text-[#3d4a57]">
-        Nervous system chiropractors near {invite.place} are already here. You are not starting from a blank search. Community membership is free.
+        Nervous system chiropractors near {invite.place} are already here. You are not starting from a blank search. Joining is free.
       </p>
       <p className="mt-2 text-[13px] text-[#6b7785]">Sent for {invite.recipientWords}.</p>
       {invite.note ? (
@@ -80,7 +80,7 @@ export default async function CareInvitationPage({ params }: { params: Promise<{
           </Link>
         </div>
       ) : !session.community ? (
-        <p className="mt-4 text-[13px] leading-snug text-[#3d4a57]">This link is for a community member. Your current account stays as it is.</p>
+        <p className="mt-4 text-[13px] leading-snug text-[#3d4a57]">This link is for a patient. Your current account stays as it is.</p>
       ) : (
         <Link href="/portal" className="mt-4 inline-block text-[13px] font-semibold text-[#B4501A]">Back to Your NeuroChiro →</Link>
       )}

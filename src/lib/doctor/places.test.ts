@@ -179,19 +179,18 @@ test('the next step is the profile until it is finished or skipped', () => {
   assert.equal(clear[0].id, 'clear')
 })
 
-test('billing guide copy says community member and leaves the forms and CPT visit names', () => {
-  assert.equal(visibleCommunityCopy('Patients drop their city.'), 'Community members drop their city.')
+test('billing guide copy says patient and leaves the forms and CPT visit names', () => {
+  assert.equal(visibleCommunityCopy('Patients drop their city.'), 'Patients drop their city.')
   assert.equal(visibleCommunityCopy('E/M New Patient Level 2'), 'E/M New Patient Level 2')
   assert.equal(billingGuideCopy('letter', 'The patient presented on Monday.', 'content'), 'The patient presented on Monday.')
-  assert.equal(billingGuideCopy('code', 'Do NOT use for new patients.', 'content'), 'Do NOT use for new community members.')
+  assert.equal(billingGuideCopy('code', 'Do NOT use for new patients.', 'content'), 'Do NOT use for new patients.')
   assert.equal(billingGuideCopy('code', 'CPT 99202 -- Office Visit, New Patient, Level 2', 'content').includes('New Patient'), true)
-  assert.equal(billingGuideCopy('script', 'New Patient Verification Call Script', 'title'), 'New community member Verification Call Script')
+  assert.equal(billingGuideCopy('script', 'New Patient Verification Call Script', 'title'), 'New Patient Verification Call Script')
 })
 
-test('referral errors say community member', () => {
-  assert.equal(communityMemberCopy('Patient consent is required.'), 'Consent is required.')
-  assert.equal(communityMemberCopy("Enter the patient's first name."), "Enter the community member's first name.")
-  assert.equal(communityMemberCopy('You already sent this patient to that doctor.'), 'You already sent this community member to that doctor.')
-  assert.match(communityMemberCopy('You cannot refer a patient to yourself.'), /community member/)
-  assert.equal(communityMemberCopy('You cannot refer a patient to yourself.').includes('patient'), false)
+test('referral errors say patient', () => {
+  assert.equal(communityMemberCopy('Patient consent is required.'), 'Patient consent is required.')
+  assert.equal(communityMemberCopy("Enter the patient's first name."), "Enter the patient's first name.")
+  assert.equal(communityMemberCopy('You already sent this patient to that doctor.'), 'You already sent this patient to that doctor.')
+  assert.match(communityMemberCopy('You cannot refer a patient to yourself.'), /patient/)
 })
