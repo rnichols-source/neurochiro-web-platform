@@ -1,4 +1,5 @@
 import type { PageDocument } from './types.ts'
+import { isRealPhoto, looksLikeStock } from './photo-quality.ts'
 import { fullSizeImageUrl, resolveHref } from './urls.ts'
 
 export type SiteImage = { src: string; alt: string; page: string; pageUrl: string; index: number }
@@ -90,7 +91,8 @@ export function isUsablePhotoSize(size: ImageSize | null, minSide = 300): boolea
 
 /**
  * Drops gallery candidates that are small icons or thin strips (social icons, logos and
- * badges on Wix and Squarespace sites have hash file names, so the name filter misses them).
+ * badges on Wix and Squarespace sites have hash file names, so the name filter misses them),
+ * stock photos by host or file name, and textures, backgrounds and flat graphics by how little detail they hold.
  * An image that cannot be fetched or measured is kept, as before.
  */
 export async function vetGalleryPhotos(
@@ -101,8 +103,11 @@ export async function vetGalleryPhotos(
   const candidates = urls.slice(0, limit)
   const checked = await Promise.all(candidates.map(async (url) => {
     try {
+      if (looksLikeStock(url)) return { url, ok: false }
       const image = await fetchOne(url)
-      return { url, ok: !image || isUsablePhotoSize(imageSize(image.bytes), 400) }
+      if (!image) return { url, ok: true }
+      if (!isUsablePhotoSize(imageSize(image.bytes), 400)) return { url, ok: false }
+      return { url, ok: await isRealPhoto(image.bytes) }
     } catch {
       return { url, ok: true }
     }
@@ -185,9 +190,9 @@ const NOT_BANNER = /logo|badge|certif|award|association|member of|network|docs\b
  */
 export function rankBannerCandidates(images: SiteImage[], galleryUrls: string[]): string[] {
   const scored = images
-    .filter((image) => (image.page === 'home' || image.page === 'about') && !NOT_BANNER.test(`${image.alt} ${image.src}`))
+    .filter((image) => (image.page === 'home' || image.page === 'about') && !NOT_BANNER.test(`${image.alt} ${image.src}`) && !looksLikeStock(image.src, image.alt))
     .map((image, order) => ({ src: image.src, score: BANNER_WORDS.test(image.alt) ? 2 : 0, order }))
     .sort((a, b) => b.score - a.score || a.order - b.order)
     .map((item) => item.src)
-  return [...new Set([...scored.filter((_, i) => i < 3), ...galleryUrls, ...scored])]
+  return [...new Set([...scored.filter((_, i) => i < 3), ...galleryUrls, ...scored])].filter((url) => !looksLikeStock(url))
 }

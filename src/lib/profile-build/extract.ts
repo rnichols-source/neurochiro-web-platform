@@ -1,4 +1,6 @@
 import type { ExtractedProfile, FaqEntry, PageDocument } from './types.ts'
+import { chooseClinicName } from './clinic-name.ts'
+import { looksLikeStock } from './photo-quality.ts'
 import { fullSizeImageUrl, isBookingHost, resolveHref } from './urls.ts'
 import { sanitizeVoice } from './voice.ts'
 
@@ -80,11 +82,18 @@ export function buildDossier(pages: PageDocument[]): string {
 
 function readClinicName(pages: PageDocument[], nodes: JsonNode[]): string {
   const home = pages.find((page) => page.kind === 'home') || pages[0]
-  const site = home ? meta(home.html, 'og:site_name') : ''
-  const named = site || stringValue(nodes.find((node) => typeof node.name === 'string')?.name)
-  const title = home ? tagText(home.html, 'title').split(/\s[|–—-]\s/)[0] : ''
-  const choice = cleanName(named) || cleanName(title)
-  return choice.slice(0, 160)
+  const chosen = chooseClinicName({
+    jsonLd: nodes
+      .filter((node) => typeof node.name === 'string')
+      .map((node) => ({
+        types: (Array.isArray(node['@type']) ? node['@type'] : [node['@type']]).filter((type): type is string => typeof type === 'string'),
+        name: String(node.name),
+      })),
+    siteName: home ? meta(home.html, 'og:site_name') : '',
+    ogTitle: home ? meta(home.html, 'og:title') : '',
+    title: home ? tagText(home.html, 'title') : '',
+  })
+  return cleanName(chosen).slice(0, 160)
 }
 
 function cleanName(value: string): string {
@@ -97,7 +106,7 @@ function readHeadshot(pages: PageDocument[]): string {
   for (const page of pages) {
     const image = meta(page.html, 'og:image') || meta(page.html, 'twitter:image')
     const resolved = image ? resolveHref(page.url, image) : null
-    if (resolved && !looksLikeLogo(resolved)) return fullSizeImageUrl(resolved)
+    if (resolved && !looksLikeLogo(resolved) && !looksLikeStock(resolved)) return fullSizeImageUrl(resolved)
   }
   let best = ''
   let bestScore = 0
@@ -357,7 +366,7 @@ function readGallery(pages: PageDocument[]): string[] {
     if (page.kind !== 'about' && page.kind !== 'home') continue
     for (const image of images(page.html)) {
       const found = resolveHref(page.url, image.src)
-      if (!found || looksLikeLogo(`${found} ${image.alt} ${image.className}`)) continue
+      if (!found || looksLikeLogo(`${found} ${image.alt} ${image.className}`) || looksLikeStock(found, image.alt)) continue
       const resolved = fullSizeImageUrl(found)
       if (urls.includes(resolved)) continue
       urls.push(resolved)
@@ -569,6 +578,8 @@ function tagText(html: string, tag: string): string {
 
 function decode(value: string): string {
   return value
+    .replace(/&#(\d{1,6});/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]{1,5});/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')
