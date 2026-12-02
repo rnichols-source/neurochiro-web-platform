@@ -105,8 +105,16 @@ export function ApplyForm({
     state: initial.state,
     postalCode: '',
     country: initial.country || initialCountry,
+    website: '',
+    instagram: '',
+    licenseNumber: '',
+    licenseStates: '',
     signedName: '',
     agreed: false,
+    esignConsent: false,
+    initialRenewal: false,
+    initialLikeness: false,
+    initialLiability: false,
     signatureImage: '',
   })
   const [agreementId, setAgreementId] = useState('')

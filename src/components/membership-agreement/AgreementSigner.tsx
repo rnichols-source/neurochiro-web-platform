@@ -14,6 +14,10 @@ import type { AgreementFields } from '@/lib/membership-agreement/sign-input'
 export type SignerState = AgreementFields & {
   signedName: string
   agreed: boolean
+  esignConsent: boolean
+  initialRenewal: boolean
+  initialLikeness: boolean
+  initialLiability: boolean
   signatureImage: string
 }
 
@@ -141,7 +145,7 @@ export function AgreementSigner({
         <h2 id="agreement-heading" className="text-xl font-bold text-neuro-navy">Membership agreement</h2>
         <p className="mt-1 text-base text-neuro-navy/80">Read it, fill in your details, and sign. A signed copy is emailed to you.</p>
       </div>
-      <div className="max-h-80 overflow-y-auto rounded-xl" tabIndex={0} aria-label="Membership agreement text">
+      <div className="max-h-96 overflow-y-auto rounded-xl" tabIndex={0} aria-label="Membership agreement text">
         <AgreementText />
       </div>
       <p className="rounded-xl bg-white px-3 py-3 text-base font-bold text-neuro-navy">
@@ -188,6 +192,22 @@ export function AgreementSigner({
               <input autoComplete="postal-code" value={value.postalCode} onChange={(e) => set('postalCode', e.target.value)} className={fieldClass} />
             </label>
           </div>
+          <label className="block text-base font-bold">
+            License number <span className="font-normal text-neuro-navy/70">Optional</span>
+            <input value={value.licenseNumber} onChange={(e) => set('licenseNumber', e.target.value)} className={fieldClass} />
+          </label>
+          <label className="block text-base font-bold">
+            License state(s) <span className="font-normal text-neuro-navy/70">Optional</span>
+            <input value={value.licenseStates} onChange={(e) => set('licenseStates', e.target.value)} className={fieldClass} />
+          </label>
+          <label className="block text-base font-bold">
+            Website <span className="font-normal text-neuro-navy/70">Optional</span>
+            <input type="url" inputMode="url" autoComplete="url" value={value.website} onChange={(e) => set('website', e.target.value)} className={fieldClass} placeholder="https://" />
+          </label>
+          <label className="block text-base font-bold">
+            Instagram <span className="font-normal text-neuro-navy/70">Optional</span>
+            <input value={value.instagram} onChange={(e) => set('instagram', e.target.value)} className={fieldClass} placeholder="@yourclinic" autoComplete="off" />
+          </label>
         </div>
       ) : null}
 
@@ -211,6 +231,21 @@ export function AgreementSigner({
             Also draw your signature (optional)
           </button>
         )}
+        <fieldset className="space-y-3">
+          <legend className="text-base font-bold">Please initial by checking each box</legend>
+          <label className="flex min-h-11 items-start gap-3 text-base text-neuro-navy">
+            <input type="checkbox" required className="mt-1 h-5 w-5 shrink-0" checked={value.initialRenewal} onChange={(e) => set('initialRenewal', e.target.checked)} />
+            <span>I understand my membership renews automatically until I cancel, and that the monthly plan has a 6-month minimum commitment (Sections 2 and 8).</span>
+          </label>
+          <label className="flex min-h-11 items-start gap-3 text-base text-neuro-navy">
+            <input type="checkbox" required className="mt-1 h-5 w-5 shrink-0" checked={value.initialLikeness} onChange={(e) => set('initialLikeness', e.target.checked)} />
+            <span>I grant the name and likeness license in Section 7, and I understand unposted clips are cancelled if I cancel (Section 5).</span>
+          </label>
+          <label className="flex min-h-11 items-start gap-3 text-base text-neuro-navy">
+            <input type="checkbox" required className="mt-1 h-5 w-5 shrink-0" checked={value.initialLiability} onChange={(e) => set('initialLiability', e.target.checked)} />
+            <span>I have read the Limitation of Liability and Indemnification terms (Sections 11 and 12).</span>
+          </label>
+        </fieldset>
         <label className="flex min-h-11 items-start gap-3 text-base text-neuro-navy">
           <input
             type="checkbox"
@@ -221,8 +256,21 @@ export function AgreementSigner({
           />
           <span>
             <span className="font-bold">I agree. </span>
-            I have read the NeuroChiro Membership Agreement and I am signing it electronically.
+            I have read and agree to every term of the NeuroChiro Pro Membership Agreement.
             {plan === 'monthly' ? ' I understand the monthly plan has a 6-month minimum commitment.' : ''}
+          </span>
+        </label>
+        <label className="flex min-h-11 items-start gap-3 text-base text-neuro-navy">
+          <input
+            type="checkbox"
+            required
+            className="mt-1 h-5 w-5 shrink-0"
+            checked={value.esignConsent}
+            onChange={(e) => set('esignConsent', e.target.checked)}
+          />
+          <span>
+            <span className="font-bold">I consent to sign electronically. </span>
+            I understand my electronic signature has the same legal effect as a handwritten signature. I agree to receive this agreement, my signed copy, and notices by email.
           </span>
         </label>
       </div>

@@ -3,7 +3,7 @@ import 'server-only'
 import { createHash } from 'crypto'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { AGREEMENT_VERSION, agreementPlainText, commitmentEndDate } from './text.ts'
-import type { CleanSignInput } from './sign-input.ts'
+import { signedRecordPlainText, type CleanSignInput } from './sign-input.ts'
 import type { SignedRecord } from './copy.ts'
 
 export type AgreementSource = 'application' | 'agreement_page' | 'upgrade'
@@ -29,8 +29,21 @@ function table(): any {
   return (createAdminClient() as any).from('membership_agreements')
 }
 
+export function sha256Hex(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex')
+}
+
 export function currentAgreementHash(): string {
-  return createHash('sha256').update(agreementPlainText(), 'utf8').digest('hex')
+  return sha256Hex(agreementPlainText())
+}
+
+export function signedPayloadHash(input: {
+  value: CleanSignInput
+  signedAt: string
+  ip?: string | null
+  userAgent?: string | null
+}): string {
+  return sha256Hex(signedRecordPlainText(input))
 }
 
 function fromRow(row: Record<string, unknown>): StoredAgreement {
@@ -49,6 +62,10 @@ function fromRow(row: Record<string, unknown>): StoredAgreement {
     state: s('state'),
     postalCode: s('postal_code'),
     country: s('country') || 'US',
+    website: s('website'),
+    instagram: s('instagram'),
+    licenseNumber: s('license_number'),
+    licenseStates: s('license_states'),
     plan: row.plan === 'annual' ? 'annual' : 'monthly',
     priceLabel: s('price_label') || '',
     signedName: s('signed_name') || '',
@@ -56,6 +73,13 @@ function fromRow(row: Record<string, unknown>): StoredAgreement {
     signatureImage: s('signature_image'),
     signedAt: s('signed_at') || new Date().toISOString(),
     ip: s('ip'),
+    userAgent: s('user_agent'),
+    agreed: row.agreed !== false,
+    esignConsent: row.esign_consent !== false,
+    initialRenewal: row.initial_renewal === true,
+    initialLikeness: row.initial_likeness === true,
+    initialLiability: row.initial_liability === true,
+    signedPayloadHash: s('signed_payload_hash'),
     userId: s('user_id'),
     doctorId: s('doctor_id'),
     applicationId: s('application_id'),
@@ -82,10 +106,18 @@ export async function recordSignature(input: {
   userAgent?: string | null
 }): Promise<StoredAgreement | null> {
   const v = input.value
+  const signedAt = new Date().toISOString()
+  const payloadHash = signedPayloadHash({
+    value: v,
+    signedAt,
+    ip: input.ip,
+    userAgent: input.userAgent,
+  })
   const { data, error } = await table()
     .insert({
       agreement_version: AGREEMENT_VERSION,
       agreement_hash: currentAgreementHash(),
+      signed_payload_hash: payloadHash,
       source: input.source,
       user_id: input.userId || null,
       doctor_id: input.doctorId || null,
@@ -100,6 +132,10 @@ export async function recordSignature(input: {
       state: v.state || null,
       postal_code: v.postalCode || null,
       country: v.country || 'US',
+      website: v.website || null,
+      instagram: v.instagram || null,
+      license_number: v.licenseNumber || null,
+      license_states: v.licenseStates || null,
       plan: v.plan,
       currency: input.currency,
       price_label: input.priceLabel,
@@ -108,6 +144,11 @@ export async function recordSignature(input: {
       signature_method: v.signatureMethod,
       signature_image: v.signatureImage || null,
       agreed: true,
+      esign_consent: true,
+      initial_renewal: v.initialRenewal,
+      initial_likeness: v.initialLikeness,
+      initial_liability: v.initialLiability,
+      signed_at: signedAt,
       ip: (input.ip || '').slice(0, 100) || null,
       user_agent: (input.userAgent || '').slice(0, 500) || null,
     })
@@ -182,3 +223,16 @@ export async function openCommitmentForCustomer(customerId: string, now: Date = 
     .maybeSingle()
   return data ? fromRow(data) : null
 }
+
+export async function listAgreements(limit = 100): Promise<StoredAgreement[]> {
+  const { data, error } = await table()
+    .select('*')
+    .order('signed_at', { ascending: false })
+    .limit(Math.min(Math.max(limit, 1), 500))
+  if (error || !data) {
+    console.error('[membership-agreement] could not list signatures', error?.code || 'no rows')
+    return []
+  }
+  return (data as Record<string, unknown>[]).map(fromRow)
+}
+

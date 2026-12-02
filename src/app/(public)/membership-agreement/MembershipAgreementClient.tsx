@@ -31,7 +31,7 @@ export default function MembershipAgreementClient({
   savings: number
 }) {
   const [plan, setPlan] = useState<AgreementPlan>(initialPlan)
-  const [signer, setSigner] = useState<SignerState>({ ...initialFields, signedName: '', agreed: false, signatureImage: '' })
+  const [signer, setSigner] = useState<SignerState>({ ...initialFields, signedName: '', agreed: false, esignConsent: false, initialRenewal: false, initialLikeness: false, initialLiability: false, signatureImage: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 

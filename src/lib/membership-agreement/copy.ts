@@ -12,6 +12,7 @@ export type SignedRecord = {
   id: string
   agreementVersion: string
   agreementHash: string
+  signedPayloadHash?: string | null
   fullName: string
   credentials: string | null
   practiceName: string
@@ -22,6 +23,10 @@ export type SignedRecord = {
   state: string | null
   postalCode: string | null
   country: string
+  website?: string | null
+  instagram?: string | null
+  licenseNumber?: string | null
+  licenseStates?: string | null
   plan: AgreementPlan
   priceLabel: string
   signedName: string
@@ -29,6 +34,12 @@ export type SignedRecord = {
   signatureImage: string | null
   signedAt: string
   ip: string | null
+  userAgent?: string | null
+  agreed?: boolean
+  esignConsent?: boolean
+  initialRenewal?: boolean
+  initialLikeness?: boolean
+  initialLiability?: boolean
 }
 
 function esc(value: string): string {
@@ -60,10 +71,38 @@ function signatureRows(record: SignedRecord): Array<[string, string]> {
     ['Address', addressLine(record)],
     ['Email', record.email],
     ['Phone', record.phone],
+    ['Website', record.website || ''],
+    ['Instagram', record.instagram || ''],
+    ['License', [record.licenseNumber, record.licenseStates].filter(Boolean).join(' / ')],
     ['Plan', planSummary(record.plan, record.priceLabel)],
     ['Signed by', `${record.signedName} (${record.signatureMethod === 'drawn' ? 'typed and drawn' : 'typed'} electronic signature)`],
     ['Signed on', signedAtLabel(record.signedAt)],
     ['Agreement', `Version ${record.agreementVersion}, record ${record.id}`],
+  ].filter((row): row is [string, string] => Boolean(row[1]))
+}
+
+/** DocuSign-style certificate of completion printed on the last page of the signed copy. */
+export function certificateRows(record: SignedRecord): Array<[string, string]> {
+  const yesNo = (value: boolean | undefined) => (value === false ? 'No' : 'Yes')
+  return [
+    ['Record ID', record.id],
+    ['Agreement', `${AGREEMENT_TITLE}, version ${record.agreementVersion}`],
+    ['Agreement text SHA-256', record.agreementHash],
+    ['Signed record SHA-256', record.signedPayloadHash || ''],
+    ['Signer name', record.fullName],
+    ['Signer email', record.email],
+    ['Typed signature', record.signedName],
+    ['Signature method', record.signatureMethod === 'drawn' ? 'Typed name and drawn signature' : 'Typed name'],
+    ['I agree', yesNo(record.agreed)],
+    ['Consent to sign electronically', yesNo(record.esignConsent)],
+    ['Acknowledgments initialed', [
+      record.initialRenewal ? 'automatic renewal and 6-month commitment' : '',
+      record.initialLikeness ? 'name and likeness license' : '',
+      record.initialLiability ? 'limitation of liability and indemnification' : '',
+    ].filter(Boolean).join('; ') || ''],
+    ['Signed on', signedAtLabel(record.signedAt)],
+    ['IP address', record.ip || 'Not recorded'],
+    ['Browser', (record.userAgent || 'Not recorded').slice(0, 240)],
   ]
 }
 
@@ -88,6 +127,9 @@ export function signedCopyHtml(record: SignedRecord): string {
 <p style="font-size:13px;color:#6B7280;">Version ${esc(AGREEMENT_VERSION)}</p>
 <p>${esc(AGREEMENT_INTRO)}</p>
 ${sections}
+<h2>Certificate of completion</h2>
+<p>This agreement was signed electronically on neurochiro.co under the U.S. ESIGN Act and the Uniform Electronic Transactions Act (UETA).</p>
+<table style="border-collapse:collapse;font-size:14px;">${certificateRows(record).map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;font-weight:700;color:#1E2D3B;vertical-align:top;">${esc(k)}</td><td style="padding:4px 0;color:#4B5563;word-break:break-all;">${esc(v)}</td></tr>`).join('')}</table>
 <p>Questions? Just reply to this email.</p>
 <p>Dr. Ray<br>NeuroChiro<br><a href="https://neurochiro.co">neurochiro.co</a></p>`
 }
@@ -207,8 +249,25 @@ export async function signedCopyPdf(record: SignedRecord): Promise<Uint8Array> {
   y -= 58
   page.drawLine({ start: { x: margin, y }, end: { x: margin + width, y }, thickness: 0.5, color: grey })
   y -= 4
-  para(`Electronic signature. Agreement text SHA-256: ${record.agreementHash}`, { size: 7, color: grey })
-  if (record.ip) para(`Signed from IP ${record.ip}`, { size: 7, color: grey })
+  para('Electronic signature. A full certificate of completion is on the last page.', { size: 8, color: grey })
+
+  footer(page, pageNo)
+  page = pdf.addPage([pageWidth, pageHeight])
+  pageNo += 1
+  y = pageHeight - margin
+  para('Certificate of completion', { size: 16, font: bold, gap: 6 })
+  para('This agreement was signed electronically on neurochiro.co under the U.S. ESIGN Act and the Uniform Electronic Transactions Act (UETA). This page is the audit record of that signature.')
+  for (const [label, value] of certificateRows(record)) {
+    const lines = wrap(value || ' ', regular, 9, width - 150)
+    ensure(12 * Math.max(1, lines.length) + 4)
+    page.drawText(pdfSafe(label), { x: margin, y: y - 9, size: 9, font: bold, color: navy })
+    lines.forEach((line, i) => {
+      page.drawText(line, { x: margin + 150, y: y - 9 - i * 12, size: 9, font: regular, color: navy })
+    })
+    y -= 12 * Math.max(1, lines.length) + 6
+  }
+  y -= 8
+  para('This is a complete, final copy of the signed agreement. Keep it with your records.', { size: 9, color: grey })
   footer(page, pageNo)
   return pdf.save()
 }

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { agreementPlainText, commitmentEndDate, hasDash, planSummary, AGREEMENT_SECTIONS } from './text.ts'
-import { signatureMatchesName, validateSignInput } from './sign-input.ts'
+import { signatureMatchesName, signedRecordPlainText, validateSignInput } from './sign-input.ts'
 import { agreementIdFromReference, agreementPagePath, joinHref, paymentLinkWithAgreement } from './links.ts'
 import { aboutSavings, commitmentState, membershipPriceLine, subscriptionCommitmentMetadata } from './commitment.ts'
+import { PDFDocument } from 'pdf-lib'
 import { signedCopyHtml, signedCopyPdf, type SignedRecord } from './copy.ts'
 
 const ID = '3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f'
@@ -19,9 +20,17 @@ const good = {
   state: 'SC',
   postalCode: '29601',
   country: 'US',
+  website: '',
+  instagram: '',
+  licenseNumber: '',
+  licenseStates: '',
   plan: 'monthly',
   signedName: 'Dr. Jane Smith',
   agreed: true,
+  esignConsent: true,
+  initialRenewal: true,
+  initialLikeness: true,
+  initialLiability: true,
   signatureImage: '',
 }
 
@@ -37,11 +46,16 @@ describe('membership agreement text', () => {
   it('covers the commitment, renewal, refunds, law, and e-signature', () => {
     assert.match(text, /6-month minimum commitment/)
     assert.match(text, /renews/)
-    assert.match(text, /not refundable/)
-    assert.match(text, /South Carolina law governs/)
-    assert.match(text, /signing this agreement electronically/)
-    assert.match(text, /do not promise any number of patients/)
-    assert.ok(AGREEMENT_SECTIONS.length >= 10)
+    assert.match(text, /No refunds or partial refunds/)
+    assert.match(text, /governed by the laws of the State of South Carolina/)
+    assert.match(text, /signing this Agreement electronically/)
+    assert.match(text, /do not guarantee any specific number/)
+    assert.match(text, /Google Drive folder/)
+    assert.match(text, /within 90 days/)
+    assert.match(text, /2 Business Days/)
+    assert.match(text, /ESIGN/)
+    assert.equal(/You can cancel at any time/i.test(text), false)
+    assert.ok(AGREEMENT_SECTIONS.length >= 14)
   })
   it('summarizes the plan', () => {
     assert.equal(planSummary('monthly', '$199 per month'), 'Monthly, $199 per month, 6-month minimum commitment, then month to month')
@@ -86,8 +100,10 @@ describe('sign input', () => {
     const annual = validateSignInput({ ...good, plan: 'annual' })
     assert.equal(annual.ok && annual.value.commitmentMonths, 0)
   })
-  it('requires agreement, a matching typed name, and contact details', () => {
+  it('requires agreement, e-sign consent, initials, a matching typed name, and contact details', () => {
     assert.equal(validateSignInput({ ...good, agreed: false }).ok, false)
+    assert.equal(validateSignInput({ ...good, esignConsent: false }).ok, false)
+    assert.equal(validateSignInput({ ...good, initialRenewal: false }).ok, false)
     assert.equal(validateSignInput({ ...good, signedName: 'Someone Else' }).ok, false)
     assert.equal(validateSignInput({ ...good, email: 'nope' }).ok, false)
     assert.equal(validateSignInput({ ...good, plan: 'weekly' }).ok, false)
@@ -122,6 +138,8 @@ describe('signed copy', () => {
     practiceName: 'Smith <Family> Chiropractic', email: 'jane@example.com', phone: '864-555-0100', address: '1 Main St',
     city: 'Greenville', state: 'SC', postalCode: '29601', country: 'US', plan: 'monthly', priceLabel: '$199 per month',
     signedName: 'Jane Smith', signatureMethod: 'typed', signatureImage: null, signedAt: '2026-12-02T13:18:00Z', ip: '1.2.3.4',
+    userAgent: 'TestBrowser/1.0', signedPayloadHash: 'def456', agreed: true, esignConsent: true,
+    initialRenewal: true, initialLikeness: true, initialLiability: true,
   }
   it('escapes and includes the signature page', () => {
     const html = signedCopyHtml(record)
@@ -129,11 +147,25 @@ describe('signed copy', () => {
     assert.match(html, /December 2, 2026 at 8:18 AM ET/)
     assert.match(html, /6-month minimum commitment/)
     assert.match(html, /Dr\. Ray<br>NeuroChiro<br>/)
+    assert.match(html, /Certificate of completion/)
+    assert.match(html, /Signed record SHA-256/)
+    assert.match(html, /Consent to sign electronically/)
     assert.equal(hasDash(html), false)
   })
-  it('renders a PDF', async () => {
+  it('renders a PDF with a certificate page', async () => {
     const pdf = await signedCopyPdf(record)
     assert.ok(pdf.length > 2000)
     assert.equal(Buffer.from(pdf.slice(0, 5)).toString(), '%PDF-')
+    const doc = await PDFDocument.load(pdf)
+    assert.ok(doc.getPageCount() >= 4)
+  })
+  it('builds a signed-record payload for the hash', () => {
+    const parsed = validateSignInput(good)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+    const payload = signedRecordPlainText({ value: parsed.value, signedAt: '2026-12-02T13:18:00Z', ip: '1.2.3.4' })
+    assert.match(payload, /Jane Smith/)
+    assert.match(payload, /esignConsent: true/)
+    assert.match(payload, /6-month minimum commitment/)
   })
 })
