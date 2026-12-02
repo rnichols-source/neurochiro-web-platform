@@ -2,12 +2,15 @@ import 'server-only'
 
 import { approvalSmsFor } from '@/lib/applications/approval-sms'
 import { signingLinkForDoctor } from '@/lib/membership-agreement/link-service'
+import { markSent } from '@/lib/membership-agreement/store'
+import { canonicalizeSigningUrl, signingUrl } from '@/lib/membership-agreement/tokens'
 import { goLiveWelcomeEmail, welcomeHasOtherBookingLink, welcomeInputFromListing } from '@/lib/go-live/welcome-email'
 import { enqueueDoctorNotification } from '@/lib/doctor-joined-notify'
 import { queueInstagramBatch } from '@/lib/instagram/queue'
 import { buildDoctorProfileNow } from '@/lib/profile-build/run'
 import { readSmsConfig } from '@/lib/sms/config'
 import { quoSend } from '@/lib/sms/quo'
+import { stripe } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { adminGoLiveSummary, minimumProfileGaps, PORTAL_LOGIN_URL, portalRecoveryLinkWanted, profileTierForDoctor, smsPromptRequired, welcomeSendDecision } from './plan.ts'
 import {
@@ -344,12 +347,34 @@ export async function runDoctorGoLive(input: {
   }
 }
 
-async function agreementLinkFor(doctorId: string): Promise<string | null> {
+async function agreementLinkFor(doctorId: string): Promise<{ url: string; requestId: string } | null> {
   if (!doctorId || process.env.MEMBERSHIP_AGREEMENT_WELCOME_LINK === 'false') return null
   try {
     const link = await signingLinkForDoctor(doctorId)
-    return 'error' in link ? null : link.url
+    if ('error' in link) return null
+    const url = canonicalizeSigningUrl(link.url) || signingUrl(link.request.token)
+    if (!canonicalizeSigningUrl(url)) return null
+    return { url, requestId: link.request.id }
   } catch {
+    return null
+  }
+}
+
+
+async function receiptUrlForDoctor(doctor: Record<string, unknown>): Promise<string | null> {
+  const subscriptionId = text(doctor.stripe_subscription_id)
+  const customerId = text(doctor.stripe_customer_id)
+  if (!subscriptionId && !customerId) return null
+  try {
+    const invoices = await stripe.invoices.list({
+      ...(subscriptionId ? { subscription: subscriptionId } : { customer: customerId }),
+      status: 'paid',
+      limit: 1,
+    })
+    const url = invoices.data[0]?.hosted_invoice_url
+    return typeof url === 'string' && url.startsWith('https://invoice.stripe.com/') ? url : null
+  } catch (error) {
+    console.error('[go-live] could not load receipt', error instanceof Error ? error.name : 'error')
     return null
   }
 }
@@ -382,12 +407,24 @@ async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Prom
       detail: { subject: mail.subject, sms: sms?.body || null, profileUrl: url },
     }
   }
-  // Personal membership agreement link. Never blocks the welcome: if it cannot be made, the email goes without it.
-  const agreementUrl = await agreementLinkFor(text(doctor.id))
-  if (agreementUrl) mail = goLiveWelcomeEmail({ ...welcomeInput, agreementUrl })
+  // Personal membership agreement link and receipt. Never blocks the welcome: if either cannot be made, the email still goes.
+  const agreement = await agreementLinkFor(text(doctor.id))
+  const receiptUrl = await receiptUrlForDoctor(doctor)
+  if (agreement || receiptUrl) {
+    mail = goLiveWelcomeEmail({ ...welcomeInput, agreementUrl: agreement?.url, receiptUrl: receiptUrl || undefined })
+  }
+  const agreementIncluded = Boolean(agreement && mail.html.includes('/agreement/sign/'))
+  const receiptIncluded = Boolean(receiptUrl && mail.html.includes('Your receipt'))
   let emailOk = false
   let smsReason = sms ? 'not sent' : 'No text consent or mobile on file.'
   if (email.includes('@')) emailOk = await sendPlainWelcome(mail)
+  if (emailOk && agreementIncluded && agreement) {
+    try {
+      await markSent(agreement.requestId, 'emailed')
+    } catch (error) {
+      console.error('[go-live] could not record agreement link as sent', error instanceof Error ? error.name : 'error')
+    }
+  }
   if (sms) {
     const runtime = readSmsConfig()
     if (!runtime.enabled) smsReason = 'SMS is switched off.'
@@ -400,7 +437,8 @@ async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Prom
   return {
     step: 'welcome',
     status: ok ? 'ok' : 'failed',
-    reason: `${emailOk ? 'Welcome email sent.' : 'Welcome email failed.'} ${smsReason} Onboarding call link only.`,
+    reason: `${emailOk ? 'Welcome email sent.' : 'Welcome email failed.'} ${smsReason} ${agreementIncluded ? 'Agreement link included.' : 'Agreement link was not included.'} ${receiptIncluded ? 'Receipt included.' : 'Receipt was not included.'} Onboarding call link only.`,
+    detail: { agreementIncluded, receiptIncluded },
   }
 }
 

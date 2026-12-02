@@ -1,4 +1,5 @@
 import { escapeHtml } from '../students/html.ts'
+import { canonicalizeSigningUrl } from '../membership-agreement/tokens.ts'
 import { ONBOARDING_CALL_URL } from '../applications/emails.ts'
 
 export const GO_LIVE_WELCOME_SUBJECT_PREFIX = 'Welcome to NeuroChiro'
@@ -18,8 +19,10 @@ export type GoLiveWelcomeInput = {
   profileUrl: string
   /** When the membership checkout happened. */
   at: Date
-  /** Personal link to sign the membership agreement. Adds one line to the email only when given. */
+  /** Personal link to sign the membership agreement. Adds a short section only when given. */
   agreementUrl?: string
+  /** Hosted Stripe invoice or receipt page. Adds a short section only when given. */
+  receiptUrl?: string
 }
 
 export const WELCOME_REPLY_TO = 'drray@neurochirodirectory.com'
@@ -101,10 +104,13 @@ function locationSentence(practice: string, city: string, area: string): string 
   return `I'm excited to start putting ${name} in front of more families in ${escapeHtml(place)} and across ${region}.`
 }
 
-/** Only a personal signing link on neurochiro.co is allowed in the welcome email. */
-function safeAgreementUrl(value: string | undefined): string {
+
+/** Only a Stripe hosted invoice or receipt link is allowed in the welcome email. */
+export function safeReceiptUrl(value: string | undefined): string {
   const url = (value || '').trim()
-  return /^https:\/\/neurochiro\.co\/agreement\/sign\/[A-Za-z0-9_-]{32,64}$/.test(url) ? url : ''
+  if (/^https:\/\/invoice\.stripe\.com\/\S+$/i.test(url)) return url
+  if (/^https:\/\/pay\.stripe\.com\/receipts\/\S+$/i.test(url)) return url
+  return ''
 }
 
 export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
@@ -115,9 +121,13 @@ export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
   const resetHref = escapeHtml(reset)
   const profileHref = escapeHtml(profile)
   const hello = greeting(input.firstName, input.lastName)
-  const agreementUrl = safeAgreementUrl(input.agreementUrl)
+  const agreementUrl = canonicalizeSigningUrl(input.agreementUrl)
   const agreementBlock = agreementUrl
-    ? `\n<p>Sign your membership agreement (2 minutes): <a href="${escapeHtml(agreementUrl)}">${escapeHtml(agreementUrl)}</a></p>`
+    ? `\n<p><strong>Sign your membership agreement (2 minutes)</strong><br>Your details are already filled in. Check them, initial, and sign. A signed copy is emailed to you.<br><a href="${escapeHtml(agreementUrl)}">${escapeHtml(agreementUrl)}</a></p>`
+    : ''
+  const receiptUrl = safeReceiptUrl(input.receiptUrl)
+  const receiptBlock = receiptUrl
+    ? `\n<p><strong>Your receipt</strong><br><a href="${escapeHtml(receiptUrl)}">Here's your receipt for your records</a>.</p>`
     : ''
   const html = `
 <p>${hello}</p>
@@ -129,7 +139,7 @@ export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
 <li>On that page, click "Didn't get the code? Resend it". You'll get an 8-digit code at this email, sent from ${CODE_FROM}. It expires in 15 minutes.</li>
 <li>Enter the code and set your password.</li>
 <li>Then log in at <a href="${LOGIN_URL}">${LOGIN_URL}</a></li>
-</ol>${agreementBlock}
+</ol>${agreementBlock}${receiptBlock}
 <p>When you have a minute, book a short onboarding call with me here: <a href="${ONBOARDING_CALL_URL}">${ONBOARDING_CALL_URL}</a></p>
 <p>On that call, we'll dial in anything on your profile you'd like changed, and we'll also schedule your NeuroChiro Spotlight interview and Weekly Adjustment Instagram Live. The Spotlight is a relaxed 20 to 30 minute conversation. The full episode goes on YouTube and the NeuroChiro Spotlight podcast, and clips get shared on Instagram, TikTok, and YouTube.</p>
 <p>Excited to have you on board!</p>
