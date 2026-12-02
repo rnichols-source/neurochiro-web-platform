@@ -174,7 +174,7 @@ describe('go-live welcome email', () => {
     })
     assert.equal(mail.subject, 'Your NeuroChiro profile is live, Dr. Kent')
     assert.match(mail.html, /so families around Nashville can find you and Dr\. Jocelyn:/)
-    assert.match(mail.html, /I built the listing from your website: your clinic name, address and map pin, booking link, both of your photos and bios, Dr\. Jocelyn as your co-owner/)
+    assert.match(mail.html, /I built the listing from your website: address and map pin, booking link, both of your photos and bios, Dr\. Jocelyn as your co-owner/)
     assert.match(mail.html, /One thing to check: I listed \$120 as the first visit price/)
     assert.match(mail.html, /Grab a time for your onboarding call here, and Dr\. Jocelyn is welcome to join:/)
     assert.match(mail.html, /That's \$199 for NeuroChiro Pro Monthly \(invoice E57PF3JG-0001\), billed monthly\. Your next renewal is January 2, 2027\./)
@@ -185,6 +185,16 @@ describe('go-live welcome email', () => {
     assert.equal(welcomeHasOtherBookingLink(mail.html), false)
     assert.doesNotMatch(mail.html, /[\u2013\u2014]|alignlife|community member/i)
     assert.doesNotMatch(mail.html, /YOUR FIRST WEEK/)
+  })
+
+  it('lists the clinic name as built only when the build found it on the website', () => {
+    assert.equal(welcomeProfileFor(KENT_ROW).built.includes('your clinic name'), false)
+    assert.equal(welcomeProfileFor(KENT_ROW, ['address', 'faq']).built.includes('your clinic name'), false)
+    const found = welcomeProfileFor(KENT_ROW, ['clinic_name', 'address'])
+    assert.equal(found.built[0], 'your clinic name')
+    const fromCheckout = welcomeProfileFor({ first_name: 'Ada', clinic_name: 'Harbor', city: 'Greenville' })
+    assert.deepEqual(fromCheckout.built, [])
+    assert.equal(fromCheckout.fromWebsite, false)
   })
 
   it('adds the first week section only when asked', () => {
@@ -212,6 +222,6 @@ describe('go-live welcome email', () => {
       profileUrl: 'https://neurochiro.co/directory/ada-lovelace', at: AFTER_FIVE, profile,
     })
     assert.match(mail.html, /A few things to check:/)
-    assert.match(mail.html, /I built the listing from the details you gave us: your clinic name\./)
+    assert.doesNotMatch(mail.html, /your clinic name/)
   })
 })

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { nudgeCopy } from './messages.ts'
+import { getProfileCompleteness } from '../profile-completeness.ts'
 import { decideWebhookHealth, signatureFailureIsActionable, webhookHealthEmailHtml } from './health.ts'
 import { APPROVAL_GO_LIVE_STEPS } from './steps.ts'
 import { welcomeInputFromListing, WELCOME_REPLY_TO } from './welcome-email.ts'
@@ -279,8 +280,8 @@ describe('nudge stop conditions', () => {
     assert.equal(nextNudge({ daysSinceLive: 14, done: emptyDone, sentKeys: [] })?.day, 14)
     assert.equal(nextNudge({ daysSinceLive: 30, done: emptyDone, sentKeys: [] })?.day, 30)
     const copy = nudgeCopy(day7!, { name: 'Lovelace', requestCount: 2, activateUrl: 'https://neurochiro.co/auth/activate' })
-    assert.match(copy.body, /community member/)
-    assert.equal(copy.body.includes('patient'), false)
+    assert.match(copy.body, /patient request/)
+    assert.equal(copy.body.includes('community member'), false)
     assert.match(copy.body, /https:\/\/neurochiro\.co\/doctor\/leads/)
   })
 
@@ -941,7 +942,7 @@ describe('setup nudges after go-live', () => {
         activateUrl: 'https://neurochiro.co/login',
       })
       assert.equal(copy.body.includes('calendly.com'), false)
-      assert.equal(copy.body.toLowerCase().includes('patient'), false)
+      assert.equal(copy.body.toLowerCase().includes('community member'), false)
       assert.match(copy.body, /neurochiro\.co/)
     }
   })
@@ -1034,5 +1035,27 @@ describe('portal login from the go-live log', () => {
     assert.equal(profileTierForDoctor({ membershipTier: 'free' }), 'free')
     assert.equal(profileTierForDoctor({ membershipTier: 'basic' }), 'basic')
     assert.equal(profileTierForDoctor({}), 'free')
+  })
+})
+
+describe('doctor nudge wording', () => {
+  it('says patients, never community members, with no dashes', () => {
+    const plan = { kind: 'checkin', day: 7 } as Parameters<typeof nudgeCopy>[0]
+    const texts: string[] = []
+    for (const count of [0, 1, 3]) {
+      const copy = nudgeCopy(plan, { name: 'Lovelace', requestCount: count, activateUrl: 'https://neurochiro.co/auth/activate' })
+      texts.push(copy.subject, copy.body, copy.sms)
+    }
+    for (const step of ['activate_login', 'finish_profile', 'book_spotlight', 'book_ig_live', 'add_mobile']) {
+      const copy = nudgeCopy({ kind: 'setup', step } as unknown as Parameters<typeof nudgeCopy>[0], { name: 'Lovelace', requestCount: 0, activateUrl: '' })
+      texts.push(copy.subject, copy.body, copy.sms)
+    }
+    const completeness = getProfileCompleteness({})
+    for (const check of completeness.checks) texts.push(check.why, check.nudgeSubject || '', check.nudgeBody || '')
+    const all = texts.join('\n')
+    assert.doesNotMatch(all, /community member/i)
+    assert.doesNotMatch(all, /[\u2013\u2014]/)
+    assert.match(texts.join(' '), /patient request/)
+    assert.match(all, /patients want to know your story/)
   })
 })

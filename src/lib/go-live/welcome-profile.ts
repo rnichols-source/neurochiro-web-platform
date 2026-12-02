@@ -55,14 +55,18 @@ function priceLabel(value: string): string {
   return value.replace(/[\u2013\u2014]/g, ' to ').replace(/\s+/g, ' ').trim()
 }
 
-export function welcomeProfileFor(row: Record<string, unknown>): WelcomeProfile {
+export function welcomeProfileFor(
+  row: Record<string, unknown>,
+  /** Fields the profile build filled, from its report. The clinic name is listed only when the build found it on the website. */
+  filledFields: readonly string[] = [],
+): WelcomeProfile {
   const team = owners(row)
   const teamPhotos = team.filter((owner) => filled(owner.photo_url)).length
   const teamBios = team.filter((owner) => filled(owner.bio)).length
   const coOwners = coOwnerFirstNames(row)
   const built: string[] = []
 
-  if (filled(row.clinic_name)) built.push('your clinic name')
+  if (filled(row.clinic_name) && filledFields.includes('clinic_name')) built.push('your clinic name')
   if (filled(row.address) && filled(row.latitude) && filled(row.longitude)) built.push('address and map pin')
   else if (filled(row.address)) built.push('address')
   if (filled(row.booking_url)) built.push('booking link')
