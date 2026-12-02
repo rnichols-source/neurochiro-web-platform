@@ -6,6 +6,7 @@ import { emptyFacts, planFacts, type SiteFacts } from './facts.ts'
 import { planFlags, planIdentity, planPortalProfile } from './finalize.ts'
 import { isBlank } from './fill.ts'
 import { fetchImage } from './fetch-site.ts'
+import { isRealPhoto } from './photo-quality.ts'
 import { imageSize, isBannerShape, rankBannerCandidates, readSiteImages, type SiteImage } from './images.ts'
 import { noteFilled, noteNeedsPerson, noteSkipped, type ProfileReport } from './report.ts'
 import { planCoOwners } from './team.ts'
@@ -69,6 +70,8 @@ async function pickBanner(doctorId: string, candidates: string[], skip: string[]
       try {
         const image = await fetchImage(url)
         if (!image || !isBannerShape(imageSize(image.bytes))) continue
+        // A marble or wood texture, a colour block or a pattern fits the shape but is not a photo of the practice.
+        if (!(await isRealPhoto(image.bytes))) continue
         const stored = await storeBanner(admin, doctorId, image.bytes, image.contentType)
         if (stored) return stored
       } catch {
@@ -141,7 +144,7 @@ export async function finishProfile(input: {
         patch.banner_url = banner
         noteFilled(report, 'banner_url')
       } else {
-        noteSkipped(report, 'banner_url', 'no wide photo of the practice found on the site')
+        noteSkipped(report, 'banner_url', 'no usable wide photo of the practice found on the site, so the default banner stays')
       }
     } catch {
       noteSkipped(report, 'banner_url', 'this field hit an error and was left alone')
