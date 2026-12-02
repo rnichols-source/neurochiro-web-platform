@@ -5,11 +5,12 @@ import { signingLinkForDoctor } from '@/lib/membership-agreement/link-service'
 import { goLiveWelcomeEmail, welcomeHasOtherBookingLink, welcomeInputFromListing } from '@/lib/go-live/welcome-email'
 import { enqueueDoctorNotification } from '@/lib/doctor-joined-notify'
 import { queueInstagramBatch } from '@/lib/instagram/queue'
+import { reportLines } from '@/lib/profile-build/report'
 import { buildDoctorProfileNow } from '@/lib/profile-build/run'
 import { readSmsConfig } from '@/lib/sms/config'
 import { quoSend } from '@/lib/sms/quo'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { adminGoLiveSummary, minimumProfileGaps, PORTAL_LOGIN_URL, portalRecoveryLinkWanted, profileTierForDoctor, smsPromptRequired, welcomeSendDecision } from './plan.ts'
+import { adminGoLiveSummary, minimumProfileGaps, PORTAL_LOGIN_URL, PROFILE_WELCOME_ATTEMPTS, portalRecoveryLinkWanted, profileTierForDoctor, smsPromptRequired, welcomeSendDecision } from './plan.ts'
 import {
   acquireGoLiveLock,
   claimWelcomeStep,
@@ -247,7 +248,9 @@ export async function runDoctorGoLive(input: {
       if (await done('profile')) {
         await keep({ step: 'profile', status: 'skipped', reason: 'Profile step already completed for this doctor.' })
       } else {
-        const built = await buildDoctorProfileNow(input.doctorId)
+        // Website search is a paid lookup. After 3 failed profile attempts it stops, so a bad listing cannot search every 15 minutes forever.
+        const earlierFailures = await countGoLiveStep(input.doctorId, 'profile', 'failed')
+        const built = await buildDoctorProfileNow(input.doctorId, { discover: earlierFailures < PROFILE_WELCOME_ATTEMPTS })
         await publishListing(doctor, input.source)
         const fresh = await loadDoctor(input.doctorId)
         const missing = minimumProfileGaps({
@@ -267,6 +270,7 @@ export async function runDoctorGoLive(input: {
           step: 'profile',
           status: built.ok ? 'ok' : 'failed',
           reason,
+          detail: { report: built.report, lines: reportLines(built.report) },
         })
       }
     }
@@ -500,8 +504,14 @@ async function sendSummary(doctor: Record<string, unknown>, steps: GoLiveStepRes
     textSent,
   })
   const flagged = steps.some((step) => step.detail?.profileFailed === true)
+  const profileLines = steps.flatMap((step) => (
+    step.step === 'profile' && Array.isArray(step.detail?.lines)
+      ? (step.detail?.lines as unknown[]).filter((line): line is string => typeof line === 'string')
+      : []
+  ))
   const lines = [
     ...steps.map((step) => `${step.step}: ${step.status} — ${step.reason}`),
+    ...profileLines,
     ...note.text.split('\n').filter((line) => line.startsWith('Profile went live') || line.startsWith('Missing:') || line.startsWith('No text sent')),
     ...(flagged ? ['Welcome was sent even though the profile step is still failing.'] : []),
   ]

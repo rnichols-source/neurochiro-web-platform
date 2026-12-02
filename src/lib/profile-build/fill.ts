@@ -1,5 +1,6 @@
 import { getDoctorTimezone } from '../doctor-timezone.ts'
 import { resolveStateCode } from '../resolve-state.ts'
+import { removeDashes } from './claims.ts'
 import type { ExtractedProfile, VoiceDraft } from './types.ts'
 import { voiceFaqs } from './voice.ts'
 
@@ -118,7 +119,7 @@ export function researchColumns(draft: ResearchDraft): Record<string, unknown> {
   const state = draft.state ? resolveStateCode(draft.state, country || 'US') : null
   assign(columns, 'clinic_name', draft.clinicName, 160)
   assign(columns, 'photo_url', draft.photoUrl, 500)
-  assign(columns, 'hours', draft.hours, 1000)
+  assign(columns, 'hours', removeDashes(draft.hours), 1000)
   assign(columns, 'booking_url', draft.bookingUrl, 300)
   assign(columns, 'website_url', draft.websiteUrl, 300)
   assign(columns, 'instagram_url', draft.instagramUrl, 300)
@@ -127,7 +128,7 @@ export function researchColumns(draft: ResearchDraft): Record<string, unknown> {
   if (draft.certifications.length) columns.certifications = draft.certifications
   if (draft.specialties.length) columns.specialties = draft.specialties.slice(0, 12)
   assign(columns, 'first_visit_info', draft.firstVisitInfo, 800)
-  assign(columns, 'first_visit_price', draft.firstVisitPrice, 80)
+  assign(columns, 'first_visit_price', removeDashes(draft.firstVisitPrice), 80)
   if (draft.acceptedPayment.length) columns.accepted_payment = draft.acceptedPayment
   if (draft.insuranceNetworks.length) columns.insurance_networks = draft.insuranceNetworks
   if (draft.paymentModel) columns.payment_model = draft.paymentModel
@@ -143,7 +144,7 @@ export function researchColumns(draft: ResearchDraft): Record<string, unknown> {
   assign(columns, 'bio', draft.bio, 4000)
   assign(columns, 'short_intro', draft.shortIntro, 500)
   assign(columns, 'philosophy', draft.philosophy, 1000)
-  if (draft.faq.length) columns.faq = draft.faq.slice(0, 5)
+  if (draft.faq.length) columns.faq = draft.faq.slice(0, 8)
   if (draft.galleryUrls.length) columns.gallery_images = draft.galleryUrls.slice(0, 6)
   return columns
 }
