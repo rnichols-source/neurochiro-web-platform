@@ -80,6 +80,36 @@ export function imageSize(bytes: Uint8Array): ImageSize | null {
   return null
 }
 
+/** A headshot or gallery photo has to be a real picture: not a small icon, and not a thin strip. Unknown sizes pass. */
+export function isUsablePhotoSize(size: ImageSize | null, minSide = 300): boolean {
+  if (!size || !size.width || !size.height) return true
+  if (Math.min(size.width, size.height) < minSide) return false
+  const ratio = size.width / size.height
+  return ratio >= 0.4 && ratio <= 3.5
+}
+
+/**
+ * Drops gallery candidates that are small icons or thin strips (social icons, logos and
+ * badges on Wix and Squarespace sites have hash file names, so the name filter misses them).
+ * An image that cannot be fetched or measured is kept, as before.
+ */
+export async function vetGalleryPhotos(
+  urls: string[],
+  fetchOne: (url: string) => Promise<{ bytes: Uint8Array } | null>,
+  limit = 12,
+): Promise<string[]> {
+  const candidates = urls.slice(0, limit)
+  const checked = await Promise.all(candidates.map(async (url) => {
+    try {
+      const image = await fetchOne(url)
+      return { url, ok: !image || isUsablePhotoSize(imageSize(image.bytes), 400) }
+    } catch {
+      return { url, ok: true }
+    }
+  }))
+  return checked.filter((item) => item.ok).map((item) => item.url)
+}
+
 /** A banner needs a wide, large photo. Portraits, squares and small thumbnails are not banners. */
 export function isBannerShape(size: ImageSize | null): boolean {
   if (!size || !size.width || !size.height) return false
