@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { activeUsdDoctorPlan } from '@/lib/pricing';
+import { agreementPagePath } from '@/lib/membership-agreement/links';
 
 export function ManageBillingButton() {
   const [loading, setLoading] = useState(false);
@@ -34,37 +35,16 @@ export function ManageBillingButton() {
 }
 
 export function ActivateProButtons() {
-  const [loading, setLoading] = useState(false);
-  const [note, setNote] = useState('');
-  async function start(cycle: 'monthly' | 'annual') {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/stripe/upgrade-to-pro', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cycle }),
-      });
-      const data = await res.json();
-      if (data.url) window.location.href = data.url;
-      else setNote('Checkout did not open. Try again. You can upgrade from this page. You do not need to email support.');
-    } catch {
-      setNote('Checkout did not open. Try again in a minute.');
-    } finally {
-      setLoading(false);
-    }
-  }
+  // New members sign the membership agreement first. That page opens Stripe checkout after signing.
   const newMember = activeUsdDoctorPlan();
   return (
-    <>
-      <div className="flex flex-col gap-3 max-w-xs">
-        <button type="button" disabled={loading} onClick={() => start('monthly')} className="min-h-11 px-4 rounded-lg bg-portal-accent text-white text-sm font-bold">
-          {loading ? 'Redirecting…' : `Activate Pro, ${newMember.perMonth}`}
-        </button>
-        <button type="button" disabled={loading} onClick={() => start('annual')} className="min-h-11 px-4 rounded-lg border border-portal-border text-sm font-bold">
-          Annual, {newMember.perYear}
-        </button>
-      </div>
-      {note ? <p className="mt-2 text-sm text-portal-ink" role="alert">{note}</p> : null}
-    </>
+    <div className="flex flex-col gap-3 max-w-xs">
+      <a href={agreementPagePath('monthly', 'billing')} className="min-h-11 px-4 rounded-lg bg-portal-accent text-white text-sm font-bold inline-flex items-center justify-center">
+        {`Activate Pro, ${newMember.perMonth}, 6-month commitment`}
+      </a>
+      <a href={agreementPagePath('annual', 'billing')} className="min-h-11 px-4 rounded-lg border border-portal-border text-sm font-bold inline-flex items-center justify-center">
+        Annual, {newMember.perYear}
+      </a>
+    </div>
   );
 }

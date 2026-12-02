@@ -2,6 +2,7 @@
 
 import { createServerSupabase } from '@/lib/supabase-server';
 import { invalidateDoctorStripe, loadStripeBilling } from '@/lib/billing/stripe-cache';
+import { commitmentForCustomer } from '@/lib/membership-agreement/stripe-link';
 
 export async function invalidateCurrentDoctorStripe() {
   const supabase = createServerSupabase();
@@ -28,12 +29,16 @@ export async function getBillingData() {
       return { noCustomer: true, tier: profile?.tier };
     }
 
-    const stripeBilling = await loadStripeBilling(profile.stripe_customer_id);
+    const [stripeBilling, commitment] = await Promise.all([
+      loadStripeBilling(profile.stripe_customer_id),
+      commitmentForCustomer(profile.stripe_customer_id),
+    ]);
 
     return {
       tier: profile.tier,
       subscription: stripeBilling.subscription,
       invoices: stripeBilling.invoices,
+      commitmentEndsAt: commitment.inCommitment ? commitment.endsAt : null,
     };
   } catch (error) {
     console.error("[billing] failed to load");

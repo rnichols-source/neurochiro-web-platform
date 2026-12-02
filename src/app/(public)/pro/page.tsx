@@ -8,7 +8,8 @@ import ProDemandLookup from "./ProDemandLookup";
 import ProCTA from "./ProCTA";
 import ProFAQ from "./ProFAQ";
 import { HeroMathBlock, PriceRef } from "./ProPriceDisplay";
-import { activeUsdDoctorPlan, prospectStripeLinks } from "@/lib/pricing";
+import { activeUsdDoctorPlan } from "@/lib/pricing";
+import { agreementPagePath } from "@/lib/membership-agreement/links";
 
 export const revalidate = 300;
 
@@ -57,7 +58,7 @@ function proFaqs(monthlyDollars: string) {
   { q: `Is ${monthlyDollars} a month worth it if I'm already busy?`, a: "If your schedule is full and you never want another new patient, probably not. Most doctors joining aren't short on patients in general, they're short on the right ones: people who understand nervous system care before they walk in. That's who searches this directory." },
   { q: "How many patients will I get?", a: "I don't know, and anyone who gives you a number is guessing. It depends on how many people search your area and how fast you respond when one reaches out. What I'd judge it on: a year of content in your own folder, plus a listing in front of patients specifically looking for how you practice." },
   { q: "How much of my time does this take?", a: "One 30-minute onboarding call and two interviews. That's it. The editing, scheduling, and posting are on us." },
-  { q: "What if I want out?", a: "Cancel anytime by email. You stay active through the period you already paid for, and the clips already in your folder stay yours." },
+  { q: "What if I want out?", a: "Monthly is a 6-month commitment, because that is how long it takes to build real momentum. After month 6 it goes month to month and you can cancel any time. Annual is paid up front for the year. Either way, the clips already in your folder stay yours." },
   { q: "Nobody's searching my city yet. Why join now?", a: "Then you're the first name in it when they do. We're building a patient list by ZIP code, and when someone in your area is waiting, they hear about you. Early listings also get the most content while the roster is small." },
   { q: "Who can join?", a: "Licensed chiropractors in good standing who practice with a nervous system focus. I review every application myself before anyone goes live. If you're not a fit, I'll tell you." },
   { q: "Do you have territories? What stops another doctor a mile from me from joining?", a: "No territories. Any chiropractor who practices with a nervous system focus and passes review can list, wherever they are. What protects you isn't exclusivity, it's proximity. Patients see distance on every result and the directory sorts nearest first. If you're the closest one to them, you're the first name they see." },
@@ -67,7 +68,8 @@ function proFaqs(monthlyDollars: string) {
 
 export default async function ProPage() {
   const plan = activeUsdDoctorPlan();
-  const joinLinks = prospectStripeLinks();
+  // Join buttons open the fill-in-and-sign agreement page, which then sends them to Stripe.
+  const joinLinks = { monthly: agreementPagePath("monthly"), annual: agreementPagePath("annual") };
   const faqs = proFaqs(plan.monthlyDollars);
   const joinLabel = doctorJoinCtaLabel();
   const [stats, mapData] = await Promise.all([
@@ -235,7 +237,7 @@ export default async function ProPage() {
           <div style={{ maxWidth: 660, margin: "0 auto", padding: "0 22px" }}>
             <h2 style={{ fontFamily: "Archivo, sans-serif", fontSize: 27, lineHeight: 1.2, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 18px" }}>How it works</h2>
             {[
-              { title: "Sign and pay", desc: "The membership agreement takes five minutes. Monthly or annual, your call." },
+              { title: "Sign and pay", desc: "Sign the membership agreement online in about two minutes. Monthly is a 6-month commitment, or go annual and save about $400." },
               { title: "Book your onboarding call", desc: "Thirty minutes with me. We build your profile and schedule your two interviews." },
               { title: "Record, then let it run", desc: "We record the Spotlight and the Instagram Live. After that the clips post on schedule and you get back to adjusting people." },
             ].map((step, i) => (

@@ -19,6 +19,8 @@ import { flowStepLabel, type ApplicationFlowStep } from '@/lib/applications/flow
 import { applicationMobileHelper, toApplicationE164 } from '@/lib/applications/phone'
 import type { BillingCycle, DoctorCurrency } from '@/lib/applications/prices'
 import { plansForCountry, prepareCardSetup, saveApplyStep, type PlanChoice } from './actions'
+import { AgreementSigner, type SignerState } from '@/components/membership-agreement/AgreementSigner'
+import { validateSignInput } from '@/lib/membership-agreement/sign-input'
 
 const CardSetup = dynamic(
   () => import('@/components/applications/CardSetup').then((mod) => mod.CardSetup),
@@ -49,6 +51,7 @@ const fieldClass = 'mt-1 w-full min-h-11 rounded-xl border border-black/10 bg-wh
 export function ApplyForm({
   doctorName,
   doctorEmail,
+  agreementPrefill,
   canceled,
   resumed,
   referralCode,
@@ -61,6 +64,7 @@ export function ApplyForm({
 }: {
   doctorName: string
   doctorEmail: string
+  agreementPrefill: { fullName: string; practiceName: string; phone: string }
   canceled: boolean
   resumed: boolean
   referralCode: string
@@ -90,6 +94,23 @@ export function ApplyForm({
   const [loading, setLoading] = useState(false)
   const [clientSecret, setClientSecret] = useState('')
   const [returnUrl, setReturnUrl] = useState('')
+  const [signer, setSigner] = useState<SignerState>({
+    fullName: agreementPrefill.fullName,
+    credentials: '',
+    practiceName: agreementPrefill.practiceName,
+    email: doctorEmail,
+    phone: initial.mobile || agreementPrefill.phone,
+    address: initial.officeAddress,
+    city: initial.city,
+    state: initial.state,
+    postalCode: '',
+    country: initial.country || initialCountry,
+    signedName: '',
+    agreed: false,
+    signatureImage: '',
+  })
+  const [agreementId, setAgreementId] = useState('')
+  const [agreementPlan, setAgreementPlan] = useState<BillingCycle | ''>('')
   const buttonAlertRef = useRef<HTMLParagraphElement>(null)
   const initialStepRef = useRef(initialStep)
   const flowStep: ApplicationFlowStep = step === 1 ? 2 : step === 2 ? 3 : 4
@@ -99,6 +120,18 @@ export function ApplyForm({
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    if (step !== 3) return
+    // Carry what they typed on the office step into the agreement, without overwriting edits.
+    setSigner((current) => ({
+      ...current,
+      phone: current.phone || values.mobile,
+      address: current.address || values.officeAddress,
+      city: current.city || values.city,
+      state: current.state || values.state,
+      postalCode: current.postalCode || postalCode,
+      country: values.country || current.country,
+    }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
 
   useEffect(() => {
@@ -233,12 +266,27 @@ export function ApplyForm({
       setLoading(false)
       return
     }
+    const reuse = agreementId && agreementPlan === plan ? agreementId : ''
+    if (!reuse) {
+      const signed = validateSignInput({ ...signer, plan })
+      if (!signed.ok) {
+        showError(signed.error)
+        setLoading(false)
+        return
+      }
+    }
     const result = await prepareCardSetup({
       plan,
       referralCode,
       referrerName,
       answers: { ...answers(), mobile: mobile || values.mobile },
+      agreement: { ...signer },
+      agreementId: reuse || undefined,
     })
+    if (result.agreementId) {
+      setAgreementId(result.agreementId)
+      setAgreementPlan(plan)
+    }
     if (result.error) {
       showError(result.error)
       setLoading(false)
@@ -398,7 +446,7 @@ export function ApplyForm({
                       checked={plan === choice.cycle}
                       onChange={() => { setPlan(choice.cycle); setClientSecret('') }}
                     />
-                    <span>{choice.cycle === 'monthly' ? 'Monthly' : 'Annual'}: {choice.label}</span>
+                    <span>{choice.cycle === 'monthly' ? `Monthly: ${choice.label}, 6-month commitment` : `Annual: ${choice.label}, 12 months up front`}</span>
                   </label>
                 ))}
               </div>
@@ -434,6 +482,18 @@ export function ApplyForm({
               {APPLICATION_SMS_CONSENT}
             </span>
           </label>
+          {selectedPlan ? (
+            agreementId && agreementPlan === plan ? (
+              <p className="rounded-xl bg-white px-3 py-3 text-base font-bold text-neuro-navy">Membership agreement signed. A copy was emailed to you.</p>
+            ) : (
+              <AgreementSigner
+                value={signer}
+                onChange={setSigner}
+                plan={plan}
+                priceLabel={selectedPlan.label}
+              />
+            )
+          ) : null}
           {clientSecret ? (
             <CardSetup
               publishableKey={publishableKey}
@@ -456,7 +516,7 @@ export function ApplyForm({
               </button>
             ) : (
               <button type="submit" disabled={loading || !selectedPlan?.available} className="min-h-11 w-full rounded-xl bg-neuro-orange px-4 text-base font-bold text-white disabled:opacity-60">
-                {loading ? 'Opening the card form…' : 'Continue to card'}
+                {loading ? 'Saving your signature…' : agreementId && agreementPlan === plan ? 'Continue to card' : 'Sign and continue to card'}
               </button>
             )}
             {step > 1 ? (

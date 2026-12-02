@@ -8,6 +8,7 @@ import { loadApplicationGate } from '@/lib/applications/gate'
 import { referrerLabelForSlug } from '@/lib/member-referrals/db'
 import { MEMBER_REF_COOKIE, persistedRef, withReferralQuery } from '@/lib/member-referrals/logic'
 import { activeUsdDoctorPlan } from '@/lib/pricing'
+import { aboutSavings } from '@/lib/membership-agreement/commitment'
 import GetStartedClient from './GetStartedClient'
 
 export default async function GetStartedPage({
@@ -58,7 +59,7 @@ export default async function GetStartedPage({
       referralSlug={referralSlug}
       referredBy={referredBy}
       monthlyLabel={plan.perMonth}
-      annualLabel={plan.perYear}
+      annualLabel={`${plan.perYear}, save ${aboutSavings(plan.monthly, plan.annual)}`}
     />
   )
 }

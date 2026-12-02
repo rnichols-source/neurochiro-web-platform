@@ -11,6 +11,7 @@ import { noteSynapsePaymentFailed, synapseUpdateShouldLapse } from "@/lib/synaps
 import { supabaseSeminarStore } from "@/lib/seminars/fulfill-db";
 import { accessForStripeStatus } from "@/lib/portal/membership";
 import { fulfillDoctorApplicationSetup, fulfillDoctorApplicationSetupIntent } from "@/lib/applications/fulfill";
+import { linkAgreementFromCheckout } from "@/lib/membership-agreement/stripe-link";
 import { invalidateDoctorStripe } from "@/lib/billing/stripe-cache";
 import { syncDoctorMembershipByCustomer } from "@/lib/applications/membership-sync";
 import { customerIdFromInvoice, settleMemberReferral } from "@/lib/member-referrals/settle";
@@ -257,6 +258,8 @@ export async function POST(req: Request) {
       }
       case "checkout.session.completed": {
         const session = event.data.object as any;
+        // Signed membership agreement: link the payment and start the monthly commitment. Never throws.
+        await linkAgreementFromCheckout(session);
         if (session.metadata?.type === "doctor_application_setup") {
           await fulfillDoctorApplicationSetup(session);
           break;
