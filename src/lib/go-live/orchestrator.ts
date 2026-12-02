@@ -22,6 +22,7 @@ import {
   claimWelcomeStep,
   countGoLiveStep,
   goLiveStepAlreadyOk,
+  loadProfileFilledFields,
   openGoLiveRun,
   releaseGoLiveLock,
   saveGoLiveStep,
@@ -394,7 +395,7 @@ async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Prom
   const email = text(doctor.email)
   const lastName = text(doctor.last_name) || text(doctor.first_name) || 'there'
   const url = profileUrl(text(doctor.slug))
-  const welcomeInput = { ...welcomeInputFromListing(doctor, url), profile: welcomeProfileFor(doctor), firstWeek: firstWeekNoteWanted() }
+  const welcomeInput = { ...welcomeInputFromListing(doctor, url), profile: welcomeProfileFor(doctor, await loadProfileFilledFields(text(doctor.id))), firstWeek: firstWeekNoteWanted() }
   let mail = goLiveWelcomeEmail(welcomeInput)
   const mobile = firstAlert(doctor.lead_alert_phones)
   const prompt = smsPromptRequired({ phone: mobile, consent: Boolean(mobile) })
@@ -489,13 +490,13 @@ async function sendWaitlist(doctorId: string, live: boolean): Promise<GoLiveStep
   try {
     const queued = await enqueueDoctorNotification(doctorId, !live, { immediate: true })
     if (!live) {
-      return { step: 'waitlist', status: 'ok', reason: `Would email and text ${queued.matchedCount} nearby community members. Nothing was sent.` }
+      return { step: 'waitlist', status: 'ok', reason: `Would email and text ${queued.matchedCount} nearby patients. Nothing was sent.` }
     }
     if (queued.exclusionReason === 'already_queued') {
       return { step: 'waitlist', status: 'ok', reason: 'Waitlist alerts were already queued for this doctor. Nobody is alerted twice.' }
     }
     if (!queued.queued && queued.matchedCount === 0) {
-      return { step: 'waitlist', status: 'ok', reason: queued.exclusionReason || 'No community members are waiting nearby.' }
+      return { step: 'waitlist', status: 'ok', reason: queued.exclusionReason || 'No patients are waiting nearby.' }
     }
     const secret = process.env.CRON_SECRET
     const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://neurochiro.co').replace(/\/$/, '')
@@ -509,7 +510,7 @@ async function sendWaitlist(doctorId: string, live: boolean): Promise<GoLiveStep
       status: 'ok',
       reason: queued.held
         ? `Matched ${queued.matchedCount}, held for review. ${queued.heldReason || ''}`.trim()
-        : `Queued email and text for ${queued.matchedCount} nearby community members.`,
+        : `Queued email and text for ${queued.matchedCount} nearby patients.`,
     }
   } catch (error) {
     return { step: 'waitlist', status: 'failed', reason: error instanceof Error ? error.message.slice(0, 300) : 'Waitlist alerts failed.' }
