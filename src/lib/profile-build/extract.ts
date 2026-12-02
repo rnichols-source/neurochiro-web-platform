@@ -1,5 +1,5 @@
 import type { ExtractedProfile, FaqEntry, PageDocument } from './types.ts'
-import { isBookingHost, resolveHref } from './urls.ts'
+import { fullSizeImageUrl, isBookingHost, resolveHref } from './urls.ts'
 import { sanitizeVoice } from './voice.ts'
 
 const TECHNIQUES: [string, RegExp][] = [
@@ -97,7 +97,7 @@ function readHeadshot(pages: PageDocument[]): string {
   for (const page of pages) {
     const image = meta(page.html, 'og:image') || meta(page.html, 'twitter:image')
     const resolved = image ? resolveHref(page.url, image) : null
-    if (resolved && !looksLikeLogo(resolved)) return resolved
+    if (resolved && !looksLikeLogo(resolved)) return fullSizeImageUrl(resolved)
   }
   let best = ''
   let bestScore = 0
@@ -108,7 +108,7 @@ function readHeadshot(pages: PageDocument[]): string {
       if (!resolved) continue
       const score = portraitScore(image, page.kind)
       if (score > bestScore) {
-        best = resolved
+        best = fullSizeImageUrl(resolved)
         bestScore = score
       }
     }
@@ -356,8 +356,9 @@ function readGallery(pages: PageDocument[]): string[] {
   for (const page of pages) {
     if (page.kind !== 'about' && page.kind !== 'home') continue
     for (const image of images(page.html)) {
-      const resolved = resolveHref(page.url, image.src)
-      if (!resolved || looksLikeLogo(`${resolved} ${image.alt} ${image.className}`)) continue
+      const found = resolveHref(page.url, image.src)
+      if (!found || looksLikeLogo(`${found} ${image.alt} ${image.className}`)) continue
+      const resolved = fullSizeImageUrl(found)
       if (urls.includes(resolved)) continue
       urls.push(resolved)
       if (urls.length === 6) return urls
@@ -395,7 +396,8 @@ function readAddress(nodes: JsonNode[]): Postal | null {
 }
 
 function readAddressText(text: string): Postal {
-  const match = text.match(/(\d{1,6}\s+[A-Za-z0-9.'’\- ]{3,60}),\s*([A-Za-z .'-]{2,40}),\s*([A-Z]{2})\s+(\d{5})(?:-\d{4})?/)
+  // The street and the city sit on one line with a comma, or on two lines (many builders break the address after the street).
+  const match = text.match(/(\d{1,6}\s+[A-Za-z0-9.'’\- ]{3,60})(?:,[ \t]*|[ \t]*\n[ \t\n]*)([A-Za-z .'-]{2,40}),\s*([A-Z]{2})\s+(\d{5})(?:-\d{4})?/)
   if (!match) return { street: '', city: '', state: '', zip: '', country: '' }
   return {
     street: match[1].replace(/\s+/g, ' ').trim().slice(0, 300),
