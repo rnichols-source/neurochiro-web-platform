@@ -126,7 +126,7 @@ export function runGoLiveDryRun(now = '2026-11-16T01:30:00.000Z'): DryRunReport 
       html: mail.html,
       hasOtherBooking: welcomeHasOtherBookingLink(mail.html),
       hasOnboarding: mail.html.includes('neurochiro-onboarding-call'),
-      hasLogin: mail.html.includes('https://neurochiro.co/login'),
+      hasLogin: mail.html.includes('neurochiro.co/login'),
       mentionsSpotlight: /Spotlight interview/.test(mail.html) && /Instagram Live/.test(mail.html),
     },
     sms,

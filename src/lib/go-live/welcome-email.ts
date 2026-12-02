@@ -1,11 +1,13 @@
 import { escapeHtml } from '../students/html.ts'
 import { canonicalizeSigningUrl } from '../membership-agreement/tokens.ts'
 import { ONBOARDING_CALL_URL } from '../applications/emails.ts'
+import { receiptSentence, type ReceiptDetails } from './receipt.ts'
+import { plainList, type WelcomeProfile } from './welcome-profile.ts'
 
-export const GO_LIVE_WELCOME_SUBJECT_PREFIX = 'Welcome to NeuroChiro'
+export const GO_LIVE_WELCOME_SUBJECT_PREFIX = 'Your NeuroChiro profile is live'
 
 const RESET_PAGE = 'https://neurochiro.co/reset-password'
-const LOGIN_URL = 'https://neurochiro.co/login'
+const LOGIN_URL_WWW = 'https://www.neurochiro.co/login'
 const CODE_FROM = 'support@neurochirodirectory.com'
 
 export type GoLiveWelcomeInput = {
@@ -23,6 +25,12 @@ export type GoLiveWelcomeInput = {
   agreementUrl?: string
   /** Hosted Stripe invoice or receipt page. Adds a short section only when given. */
   receiptUrl?: string
+  /** Paid invoice facts: amount, plan, invoice number, renewal. Adds one line under the receipt link. */
+  receipt?: ReceiptDetails | null
+  /** What the profile build saved. Personalizes the "I built your listing" paragraph. */
+  profile?: WelcomeProfile | null
+  /** Adds the first-week section. Only turn it on while Member Onboarding is covering that week. */
+  firstWeek?: boolean
 }
 
 export const WELCOME_REPLY_TO = 'drray@neurochirodirectory.com'
@@ -91,19 +99,30 @@ function greeting(firstName: string, lastName: string): string {
 }
 
 function subjectFor(lastName: string, firstName: string): string {
-  const name = lastName.trim() || firstName.trim()
+  const name = firstName.trim() || lastName.trim()
   if (!name) return GO_LIVE_WELCOME_SUBJECT_PREFIX
   return `${GO_LIVE_WELCOME_SUBJECT_PREFIX}, Dr. ${name}`
 }
 
-function locationSentence(practice: string, city: string, area: string): string {
-  const name = escapeHtml(practice.trim() || 'your practice')
-  const place = city.trim()
-  if (!place) return `I'm excited to start putting ${name} in front of more families.`
-  const region = area.trim() ? escapeHtml(area.trim()) : 'the area'
-  return `I'm excited to start putting ${name} in front of more families in ${escapeHtml(place)} and across ${region}.`
+function introParagraph(input: GoLiveWelcomeInput, profileHref: string, coOwners: string[]): string {
+  const practice = input.practiceName.trim()
+  const listing = practice ? `your ${escapeHtml(practice)} listing is live` : 'your listing is live'
+  const place = input.city.trim()
+  const people = plainList(['you', ...coOwners.map((name) => escapeHtml(name))])
+  const where = place ? `families around ${escapeHtml(place)} can find ${people}` : `families can find ${people}`
+  return `Welcome to NeuroChiro! Your membership is active and ${listing}, so ${where}: <a href="${profileHref}">${profileHref}</a>`
 }
 
+function builtParagraph(profile: WelcomeProfile | null | undefined): string {
+  if (!profile) return 'Take a look at your listing, and if anything needs changing, just reply here.'
+  const source = profile.fromWebsite ? 'your website' : 'the details you gave us'
+  const built = profile.built.length ? `I built the listing from ${source}: ${escapeHtml(plainList(profile.built))}. ` : ''
+  const look = 'Take a look, and if anything needs changing, just reply here.'
+  const checks = profile.checks.length
+    ? ` ${profile.checks.length === 1 ? 'One thing to check' : 'A few things to check'}: ${profile.checks.map((line) => escapeHtml(line)).join(' ')}`
+    : ''
+  return `${built}${look}${checks}`
+}
 
 /** Only a Stripe hosted invoice or receipt link is allowed in the welcome email. */
 export function safeReceiptUrl(value: string | undefined): string {
@@ -114,35 +133,48 @@ export function safeReceiptUrl(value: string | undefined): string {
 }
 
 export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
-  const when = welcomeDayPart(input.at)
   const profile = safeProfileUrl(input.profileUrl)
   const email = input.to.trim()
   const reset = `${RESET_PAGE}?email=${encodeURIComponent(email)}`
   const resetHref = escapeHtml(reset)
   const profileHref = escapeHtml(profile)
   const hello = greeting(input.firstName, input.lastName)
+  const coOwners = input.profile?.coOwners || []
+  const joinNote = coOwners.length ? `, and ${escapeHtml(plainList(coOwners))} ${coOwners.length === 1 ? 'is' : 'are'} welcome to join` : ''
+  const section = (title: string, body: string) => `\n<p><strong>${title}</strong><br>${body}</p>`
   const agreementUrl = canonicalizeSigningUrl(input.agreementUrl)
   const agreementBlock = agreementUrl
-    ? `\n<p><strong>Sign your membership agreement (2 minutes)</strong><br>Your details are already filled in. Check them, initial, and sign. A signed copy is emailed to you.<br><a href="${escapeHtml(agreementUrl)}">${escapeHtml(agreementUrl)}</a></p>`
+    ? section(
+      'SIGN YOUR MEMBERSHIP AGREEMENT (2 MINUTES)',
+      `Your details are already filled in. Just add your initials, type or draw your signature, and hit submit. You'll get a signed copy by email: <a href="${escapeHtml(agreementUrl)}">${escapeHtml(agreementUrl)}</a>`,
+    )
     : ''
-  const receiptUrl = safeReceiptUrl(input.receiptUrl)
+  const loginBlock = section(
+    'LOGGING IN',
+    `To get into the doctor portal, use ${escapeHtml(email)} at <a href="${LOGIN_URL_WWW}">${LOGIN_URL_WWW}</a>. If you still need to set a password, go to <a href="${resetHref}">${resetHref}</a>, click "Didn't get the code? Resend it," and enter the 8-digit code that comes to that email from ${CODE_FROM}. It expires in 15 minutes.`,
+  )
+  const callBlock = section(
+    'YOUR ONBOARDING CALL',
+    `Grab a time for your onboarding call here${joinNote}: <a href="${ONBOARDING_CALL_URL}">${ONBOARDING_CALL_URL}</a><br>On the call we'll go over your profile and get your NeuroChiro Spotlight interview and Weekly Adjustment Instagram Live on the calendar. The Spotlight is a relaxed conversation. The full episode goes on YouTube and the NeuroChiro Spotlight podcast, and clips get shared on Instagram, TikTok, and YouTube.`,
+  )
+  const firstWeekBlock = input.firstWeek
+    ? section(
+      'YOUR FIRST WEEK',
+      `Over your first week I'll be introducing you to our community on the NeuroChiro Instagram, @neurochirodirectory, with Stories, a feed post, and a spot on your state highlight. Follow along so you see it go up. Afterward I'll send you everything we posted, plus a caption you can use to reshare it.`,
+    )
+    : ''
+  const receiptUrl = safeReceiptUrl(input.receipt?.url || input.receiptUrl)
+  const receiptLine = input.receipt ? receiptSentence(input.receipt) : ''
   const receiptBlock = receiptUrl
-    ? `\n<p><strong>Your receipt</strong><br><a href="${escapeHtml(receiptUrl)}">Here's your receipt for your records</a>.</p>`
+    ? section(
+      'YOUR RECEIPT',
+      `Here's your receipt for your records: <a href="${escapeHtml(receiptUrl)}">${escapeHtml(receiptUrl)}</a>.${receiptLine ? ` ${escapeHtml(receiptLine)}` : ''}`,
+    )
     : ''
   const html = `
 <p>${hello}</p>
-<p>Welcome to NeuroChiro! I saw your membership come through ${when}, and ${locationSentence(input.practiceName, input.city, input.area)}</p>
-<p>Your directory profile is live here: <a href="${profileHref}">${profileHref}</a></p>
-<p>To get into your doctor portal, here's how to set your password:</p>
-<ol>
-<li>Go to <a href="${resetHref}">${resetHref}</a></li>
-<li>On that page, click "Didn't get the code? Resend it". You'll get an 8-digit code at this email, sent from ${CODE_FROM}. It expires in 15 minutes.</li>
-<li>Enter the code and set your password.</li>
-<li>Then log in at <a href="${LOGIN_URL}">${LOGIN_URL}</a></li>
-</ol>${agreementBlock}${receiptBlock}
-<p>When you have a minute, book a short onboarding call with me here: <a href="${ONBOARDING_CALL_URL}">${ONBOARDING_CALL_URL}</a></p>
-<p>On that call, we'll dial in anything on your profile you'd like changed, and we'll also schedule your NeuroChiro Spotlight interview and Weekly Adjustment Instagram Live. The Spotlight is a relaxed 20 to 30 minute conversation. The full episode goes on YouTube and the NeuroChiro Spotlight podcast, and clips get shared on Instagram, TikTok, and YouTube.</p>
-<p>Excited to have you on board!</p>
+<p>${introParagraph(input, profileHref, coOwners)}</p>
+<p>${builtParagraph(input.profile)}</p>${agreementBlock}${loginBlock}${callBlock}${firstWeekBlock}${receiptBlock}
 <p>Talk soon,<br>Dr. Ray</p>
 `.trim()
   return {
