@@ -7,6 +7,7 @@ import { chargeApprovalCopy } from './charge-copy.ts'
 import { setupIntentConfirmsCard } from './status.ts'
 import { formatStripeAmount } from './prices.ts'
 import type { BillingPort, ChargeResult } from './decide.ts'
+import { stampCommitmentOnSubscription } from '@/lib/membership-agreement/stripe-link'
 
 function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || 'https://neurochiro.co').replace(/\/$/, '')
@@ -84,6 +85,8 @@ export function stripeBilling(): BillingPort {
         expand: ['latest_invoice.payments'],
       }, { idempotencyKey: input.idempotencyKey })
       const result = await classify(subscription)
+      // Monthly plans carry a 6-month commitment, counted from the subscription start (never from signing).
+      if (result.paymentState !== 'failed') await stampCommitmentOnSubscription(subscription)
       if (result.paymentState === 'failed') {
         try {
           await stripe.subscriptions.cancel(subscription.id)
@@ -181,6 +184,7 @@ export async function createCardSetupIntent(input: {
   doctorId: string
   userId: string
   plan: 'monthly' | 'annual'
+  termsVersion?: string
 }): Promise<{ clientSecret: string; customerId: string; setupIntentId: string }> {
   const customerId = await ensureCustomer(input)
   const intent = await stripe.setupIntents.create({
@@ -194,6 +198,7 @@ export async function createCardSetupIntent(input: {
       userId: input.userId,
       plan: input.plan,
       priceId: input.priceId,
+      agreement_terms_version: input.termsVersion || '',
     },
   })
   if (!intent.client_secret) throw new Error('Stripe did not return a card form.')
@@ -211,6 +216,7 @@ export async function createSetupCheckout(input: {
   userId: string
   plan: 'monthly' | 'annual'
   chargeCopy: string
+  termsVersion?: string
 }): Promise<{ url: string; customerId: string }> {
   const price = await stripe.prices.retrieve(input.priceId)
   if (price.currency !== input.currency.toLowerCase()) {
@@ -237,6 +243,7 @@ export async function createSetupCheckout(input: {
       userId: input.userId,
       plan: input.plan,
       priceId: input.priceId,
+      agreement_terms_version: input.termsVersion || '',
     },
     setup_intent_data: {
       metadata: {

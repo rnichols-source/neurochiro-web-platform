@@ -1,5 +1,6 @@
 "use client";
 
+import { joinHref } from "@/lib/membership-agreement/links";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { checkDemandNearby, type DemandNearbyResult } from "./actions";
@@ -17,8 +18,7 @@ const PLACEHOLDERS: Record<string, string> = {
 const FIT_CALL_LINK = process.env.NEXT_PUBLIC_FIT_CALL_LINK || "";
 
 function buildLink(base: string, source: string) {
-  if (!base) return "#";
-  return `${base}${base.includes("?") ? "&" : "?"}client_reference_id=pro_${source}`;
+  return joinHref(base, source);
 }
 
 export default function ProDemandLookup({ monthly, monthlyHref }: { monthly: number; monthlyHref: string }) {

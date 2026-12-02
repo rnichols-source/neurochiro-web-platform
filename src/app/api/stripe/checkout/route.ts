@@ -3,6 +3,8 @@ import { stripe } from "@/lib/stripe";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { activeUsdDoctorPlan } from "@/lib/pricing";
 import { z } from "zod";
+import { checkoutConsentParams } from "@/lib/membership-agreement/checkout-consent";
+import { AGREEMENT_VERSION } from "@/lib/membership-agreement/text";
 
 const checkoutSchema = z.object({
   billing: z.enum(["monthly", "annual"]).default("monthly"),
@@ -40,6 +42,8 @@ export async function POST(req: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       payment_method_types: ["card"],
+      // Links the membership agreement at payment. The member signs it from their welcome email after paying.
+      ...checkoutConsentParams(isAnnual ? "annual" : "monthly"),
       subscription_data: {
         metadata: { userId, tier },
       },
@@ -59,6 +63,7 @@ export async function POST(req: Request) {
       metadata: {
         userId,
         tier,
+        agreement_terms_version: AGREEMENT_VERSION,
       },
     });
 

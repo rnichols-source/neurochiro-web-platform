@@ -90,6 +90,7 @@ export function ApplyForm({
   const [loading, setLoading] = useState(false)
   const [clientSecret, setClientSecret] = useState('')
   const [returnUrl, setReturnUrl] = useState('')
+  const [termsAccepted, setTermsAccepted] = useState(false)
   const buttonAlertRef = useRef<HTMLParagraphElement>(null)
   const initialStepRef = useRef(initialStep)
   const flowStep: ApplicationFlowStep = step === 1 ? 2 : step === 2 ? 3 : 4
@@ -233,11 +234,17 @@ export function ApplyForm({
       setLoading(false)
       return
     }
+    if (!termsAccepted) {
+      showError('Please confirm you agree to the membership agreement.')
+      setLoading(false)
+      return
+    }
     const result = await prepareCardSetup({
       plan,
       referralCode,
       referrerName,
       answers: { ...answers(), mobile: mobile || values.mobile },
+      termsAccepted,
     })
     if (result.error) {
       showError(result.error)
@@ -398,7 +405,7 @@ export function ApplyForm({
                       checked={plan === choice.cycle}
                       onChange={() => { setPlan(choice.cycle); setClientSecret('') }}
                     />
-                    <span>{choice.cycle === 'monthly' ? 'Monthly' : 'Annual'}: {choice.label}</span>
+                    <span>{choice.cycle === 'monthly' ? `Monthly: ${choice.label}, 6-month commitment` : `Annual: ${choice.label}, 12 months up front`}</span>
                   </label>
                 ))}
               </div>
@@ -432,6 +439,21 @@ export function ApplyForm({
             <span>
               <span className="font-bold">Required. </span>
               {APPLICATION_SMS_CONSENT}
+            </span>
+          </label>
+          <label className="flex min-h-11 items-start gap-3 text-base text-neuro-navy">
+            <input
+              type="checkbox"
+              required
+              className="mt-1 h-5 w-5 shrink-0"
+              checked={termsAccepted}
+              onChange={(event) => { setTermsAccepted(event.target.checked); setClientSecret('') }}
+            />
+            <span>
+              <span className="font-bold">Required. </span>
+              I agree to the{' '}
+              <a href="/membership-agreement" target="_blank" rel="noopener noreferrer" className="font-bold underline">NeuroChiro Pro Membership Agreement</a>
+              {plan === 'monthly' ? ', including the 6-month commitment on the monthly plan' : ''}. I will sign it from the link in my welcome email.
             </span>
           </label>
           {clientSecret ? (

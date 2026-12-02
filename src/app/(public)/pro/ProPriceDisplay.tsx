@@ -61,7 +61,7 @@ export function HeroMathBlock({ monthly, yearAtMonthly }: { monthly: number; yea
           <div style={{ fontFamily: "Archivo, sans-serif", fontWeight: 800, fontSize: "clamp(28px, 5vw, 34px)", letterSpacing: "-0.03em", minWidth: "clamp(104px, 20vw, 132px)" }}>
             ${monthly} USD
           </div>
-          <span style={{ color: "#93A0AC", fontSize: 16 }}>per month, cancel anytime</span>
+          <span style={{ color: "#93A0AC", fontSize: 16 }}>per month, 6-month commitment</span>
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 14, padding: "12px 0", borderBottom: "1px solid rgba(255,255,255,.12)" }}>

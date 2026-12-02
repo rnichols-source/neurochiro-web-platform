@@ -4,6 +4,7 @@ import { unstable_cache } from 'next/cache'
 import { checkAdminAuth } from '@/lib/admin-auth'
 import { normalizeCountry, normalizeState } from '@/lib/admin/geo-normalize'
 import { looseFrom, type LooseFilter, type PostgrestError } from '@/lib/admin/loose-query'
+import { requestForDoctor } from '@/lib/membership-agreement/store'
 import { memberBillingSnapshot, stripeCustomerSummary } from '@/lib/admin/member-billing'
 import {
   cityOrFilter,
@@ -838,6 +839,7 @@ async function loadDoctorDetail(admin: ReturnType<typeof createAdminClient>, mem
     membershipStatus: billing.membership.status,
     needsCall,
     lastSignIn,
+    agreement: await agreementForDoctor(memberId),
     stripe: {
       customerId,
       unavailable: Boolean(customerId) && !stripeSummary,
@@ -864,6 +866,20 @@ async function loadDoctorDetail(admin: ReturnType<typeof createAdminClient>, mem
       introductionTotal: introductions.length,
       routing: routingView,
     },
+  }
+}
+
+async function agreementForDoctor(doctorId: string): Promise<MemberDetail['agreement']> {
+  try {
+    const request = await requestForDoctor(doctorId)
+    return {
+      label: request?.signedAt ? 'Signed' : 'Not signed',
+      signedAt: request?.signedAt || null,
+      sentAt: request?.sentAt || null,
+      agreementId: request?.agreementId || null,
+    }
+  } catch {
+    return null
   }
 }
 

@@ -47,6 +47,7 @@ export const moreNav: AdminNavItem[] = [
   { name: 'Inbox', href: '/admin/inbox', icon: Inbox },
   { name: 'Notifications', href: '/admin/notifications', icon: Bell },
   { name: 'Agents', href: '/admin/agents', icon: Bot },
+  { name: 'Agreements', href: '/admin/agreements', icon: FileText },
   { name: 'Logs', href: '/admin/logs', icon: ScrollText },
   { name: 'Message reports', href: '/admin/message-reports', icon: Flag },
 ]

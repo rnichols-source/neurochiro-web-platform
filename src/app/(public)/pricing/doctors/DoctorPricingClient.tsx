@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, ArrowRight, Shield, Users, BarChart3, MessageSquare, Briefcase, Star, Zap } from "lucide-react";
 import Link from "next/link";
 import type { UsdDoctorPlan } from "@/lib/pricing";
+import { aboutSavings, membershipPriceLine } from "@/lib/membership-agreement/commitment";
 
 export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
@@ -46,7 +47,7 @@ export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
           <div className={`absolute top-1 w-5 h-5 bg-white rounded-full transition-all shadow-sm ${billingCycle === "annual" ? "left-8" : "left-1"}`} />
         </button>
         <span className={`text-sm font-bold ${billingCycle === "annual" ? "text-neuro-navy" : "text-gray-400"}`}>
-          Annual <span className="text-neuro-orange text-xs">(save {plan.savingsDollars})</span>
+          Annual <span className="text-neuro-orange text-xs">(save {aboutSavings(plan.monthly, plan.annual)})</span>
         </span>
       </div>
 
@@ -59,8 +60,11 @@ export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
         {/* Price */}
         <div className="text-center mt-4 mb-8">
           <div className="text-6xl font-black text-neuro-navy">${price}<span className="text-lg font-bold text-gray-400">{period}</span></div>
+          {billingCycle === "monthly" && (
+            <p className="text-sm text-neuro-orange font-bold mt-1">{plan.perMonth}, 6-month commitment, then month to month.</p>
+          )}
           {billingCycle === "annual" && (
-            <p className="text-sm text-neuro-orange font-bold mt-1">{annualTotal} billed annually. Save {plan.savingsDollars}.</p>
+            <p className="text-sm text-neuro-orange font-bold mt-1">{annualTotal} billed annually. Save {aboutSavings(plan.monthly, plan.annual)}.</p>
           )}
         </div>
 
@@ -83,7 +87,7 @@ export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
         >
           Get Started <ArrowRight className="w-4 h-4" />
         </Link>
-        <p className="text-center text-xs text-gray-400 mt-3">Cancel anytime.</p>
+        <p className="text-center text-xs text-gray-400 mt-3">{membershipPriceLine(plan)}</p>
       </div>
 
       {/* Social proof */}
@@ -105,8 +109,8 @@ export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
         <h2 className="text-2xl font-heading font-black text-neuro-navy text-center mb-6">Common Questions</h2>
         <div className="space-y-4">
           {[
-            { q: "How does billing work?", a: `You'll be billed ${plan.perMonth} (or ${plan.perYear} if you choose annual). If you cancel, your profile goes to an unclaimed state with masked contact info. Cancel anytime from your dashboard.` },
-            { q: "Can I cancel anytime?", a: "Yes. No contracts, no cancellation fees. Cancel from your dashboard or email support. Your profile will be set to unclaimed." },
+            { q: "How does billing work?", a: `Monthly is ${plan.perMonth} with a 6-month commitment, then month to month. Annual is ${plan.perYear}, paid up front, which saves ${aboutSavings(plan.monthly, plan.annual)}. Checkout links the membership agreement, and after you pay you sign it online from the link in your welcome email. A signed copy is emailed to you.` },
+            { q: "Can I cancel?", a: "Yes. Monthly members can cancel any time after their first 6 months, from the dashboard or by email. Annual members can cancel any time before renewal. There is no extra cancellation fee. If you cancel, your profile goes to an unclaimed state with masked contact info." },
             { q: "What's the difference between NeuroChiro and NeurOS?", a: "NeuroChiro is the network. It gets you found by patients. NeurOS is a separate practice operating system (care plans, P&L, KPIs) at neuros.co. They're different products." },
             { q: "I'm already listed. Do I need to pay?", a: "If you have a claimed profile, you're already on a plan. Check your dashboard for your current status. Founding members keep their locked price forever." },
             { q: "How do patients find me?", a: "Through the NeuroChiro network (search by city), our audience on Instagram, SEO city pages, Google Ads, and the Spotlight interview series. We actively drive patient traffic to doctor profiles." },

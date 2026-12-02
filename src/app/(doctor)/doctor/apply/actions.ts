@@ -14,6 +14,7 @@ import { ensureDraftApplication, loadApplicationByDoctor, saveAnswers, saveDraft
 import { rememberApplicantReferral } from '@/lib/member-referrals/db'
 import { MEMBER_REF_COOKIE, persistedRef } from '@/lib/member-referrals/logic'
 import { cookies } from 'next/headers'
+import { AGREEMENT_VERSION } from '@/lib/membership-agreement/text'
 
 export type PlanChoice = {
   cycle: BillingCycle
@@ -145,11 +146,14 @@ export async function prepareCardSetup(input: {
   plan: BillingCycle
   referralCode?: string
   referrerName?: string | null
+  /** The doctor ticked "I agree to the membership agreement" (link to the public text). Signing comes later, from the welcome email. */
+  termsAccepted?: boolean
 }): Promise<{ error?: string; url?: string; clientSecret?: string; chargeCopy?: string; returnUrl?: string }> {
   if (!isApplicationFlowEnabled()) return { error: 'Applications are not open yet.' }
   const session = await requireDoctor()
   if ('error' in session) return { error: session.error }
   if (input.plan !== 'monthly' && input.plan !== 'annual') return { error: 'Choose monthly or annual.' }
+  if (input.termsAccepted !== true) return { error: 'Please confirm you agree to the membership agreement.' }
 
   const ready = await ensureDraftApplication({
     doctorId: session.doctor.id,
@@ -208,6 +212,7 @@ export async function prepareCardSetup(input: {
         doctorId: session.doctor.id,
         userId: session.user.id,
         plan: input.plan,
+        termsVersion: AGREEMENT_VERSION,
       })
       : await createSetupCheckout({
         customerId: existing.stripeCustomerId,
@@ -220,6 +225,7 @@ export async function prepareCardSetup(input: {
         userId: session.user.id,
         plan: input.plan,
         chargeCopy,
+        termsVersion: AGREEMENT_VERSION,
       })
     await savePlan(session.doctor.id, {
       plan: input.plan,

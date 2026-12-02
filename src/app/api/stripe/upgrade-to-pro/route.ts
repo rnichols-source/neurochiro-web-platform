@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { stripe, PLANS } from "@/lib/stripe";
 import { createServerSupabase } from "@/lib/supabase-server";
+import { checkoutConsentParams } from "@/lib/membership-agreement/checkout-consent";
+import { AGREEMENT_VERSION } from "@/lib/membership-agreement/text";
 
 export async function POST(req: Request) {
   try {
@@ -24,6 +26,8 @@ export async function POST(req: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       payment_method_types: ["card"],
+      // Links the membership agreement at payment. The member signs it from their welcome email after paying.
+      ...checkoutConsentParams(cycle === "annual" ? "annual" : "monthly"),
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${siteUrl}/doctor/dashboard?upgraded=true`,
       cancel_url: `${siteUrl}/doctor/billing?canceled=true`,
@@ -31,6 +35,7 @@ export async function POST(req: Request) {
         userId,
         planId: priceId,
         tier: "pro",
+        agreement_terms_version: AGREEMENT_VERSION,
       },
     });
 

@@ -78,6 +78,20 @@ describe('go-live welcome email', () => {
     assert.match(mail.html, /in Greenville and across Greenville County/)
   })
 
+  it('adds the personal agreement link only when it is a neurochiro.co signing link', () => {
+    const base = {
+      to: 'ada@example.com', firstName: 'Ada', lastName: 'Lovelace', practiceName: 'Harbor', city: 'Greenville', area: '',
+      profileUrl: 'https://neurochiro.co/directory/ada-lovelace', at: AFTER_FIVE,
+    }
+    const token = 'a'.repeat(43)
+    const url = `https://neurochiro.co/agreement/sign/${token}`
+    const withLink = goLiveWelcomeEmail({ ...base, agreementUrl: url })
+    assert.match(withLink.html, new RegExp(`Sign your membership agreement \\(2 minutes\\): <a href="${url}">`))
+    assert.equal(welcomeHasOtherBookingLink(withLink.html), false)
+    assert.equal(goLiveWelcomeEmail(base).html.includes('membership agreement'), false)
+    assert.equal(goLiveWelcomeEmail({ ...base, agreementUrl: 'https://evil.example/agreement/sign/' + token }).html.includes('membership agreement'), false)
+  })
+
   it('fails the guard only when another Calendly link is present', () => {
     const ok = '<p>NeuroChiro Spotlight interview and Weekly Adjustment Instagram Live</p>'
     assert.equal(welcomeHasOtherBookingLink(ok), false)

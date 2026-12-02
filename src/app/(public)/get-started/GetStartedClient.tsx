@@ -260,7 +260,7 @@ function GetStartedInner({
               ))}
             </div>
             <p className="text-xs text-gray-400 mt-3">
-              {role === "doctor" ? `${monthlyLabel} or ${annualLabel}. Cancel anytime.` : "$33/month or $333/year. Cancel anytime."}
+              {role === "doctor" ? `${monthlyLabel}, 6-month commitment, or ${annualLabel}. You sign the membership agreement from your welcome email after you join.` : "$33/month or $333/year. Cancel anytime."}
             </p>
           </div>
         )}

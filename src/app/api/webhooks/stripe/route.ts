@@ -11,6 +11,7 @@ import { noteSynapsePaymentFailed, synapseUpdateShouldLapse } from "@/lib/synaps
 import { supabaseSeminarStore } from "@/lib/seminars/fulfill-db";
 import { accessForStripeStatus } from "@/lib/portal/membership";
 import { fulfillDoctorApplicationSetup, fulfillDoctorApplicationSetupIntent } from "@/lib/applications/fulfill";
+import { stampCommitmentFromCheckout } from "@/lib/membership-agreement/stripe-link";
 import { invalidateDoctorStripe } from "@/lib/billing/stripe-cache";
 import { syncDoctorMembershipByCustomer } from "@/lib/applications/membership-sync";
 import { customerIdFromInvoice, settleMemberReferral } from "@/lib/member-referrals/settle";
@@ -257,6 +258,8 @@ export async function POST(req: Request) {
       }
       case "checkout.session.completed": {
         const session = event.data.object as any;
+        // New monthly membership: write the 6-month commitment onto the subscription (from its start date). Never throws.
+        await stampCommitmentFromCheckout(session);
         if (session.metadata?.type === "doctor_application_setup") {
           await fulfillDoctorApplicationSetup(session);
           break;
