@@ -2,8 +2,10 @@
 --
 -- A member watches the eight onboarding videos in the doctor portal. Each part
 -- is recorded when playback reaches the end. When every required part is
--- recorded, the app sends one email with the Spotlight and Weekly Adjustment
--- IG Live booking links. onboarding_interview_email is the once-only guard.
+-- recorded, the app sends one email and one text with the Spotlight and Weekly
+-- Adjustment IG Live booking links. onboarding_interview_email is the once-only
+-- guard for both channels. Email and text are stamped separately so a failure
+-- on one does not block the other.
 --
 -- Files only. Do not run from the app. Not applied to production.
 -- Both tables are written by the server with the service role. RLS is on with
@@ -27,6 +29,11 @@ create table if not exists public.onboarding_interview_email (
   -- Set instead of sent_at when no email was needed, for example both interviews already booked.
   skipped_reason text,
   last_error text,
+  -- Text is independent of the email. sms_sent_at or sms_skipped_reason means it will not be sent again.
+  sms_claimed_at timestamptz,
+  sms_sent_at timestamptz,
+  sms_skipped_reason text,
+  sms_last_error text,
   created_at timestamptz not null default now()
 );
 

@@ -37,7 +37,7 @@ export default async function WelcomeVideosPage() {
     <div className="space-y-6">
       <PageHeader
         title="Onboarding videos"
-        description="Eight short videos that show you around. When you finish all of them, we email you the links to book your two interviews."
+        description="Eight short videos that show you around. When you finish all of them, we email you the links to book your two interviews, and we text them too if you have text alerts on."
       />
       <WelcomeVideos parts={parts} initialCompleted={completed} canSave={Boolean(doctorId)} />
     </div>

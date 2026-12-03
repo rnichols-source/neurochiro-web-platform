@@ -43,3 +43,10 @@ ${button(input.igLiveUrl, 'Book Your IG Live Slot')}
 
 <p>Pick any time that works for you. If none of them do, reply to this email and we will find one.</p>`
 }
+
+
+/** Keep this under 300 characters so it fits a single text. Includes the same STOP line as other doctor texts. */
+export function interviewLinksSms(input: InterviewLinksInput): string {
+  const name = cleanName(input.firstName)
+  return `Dr. ${name}, you finished your NeuroChiro onboarding videos. Book your two interviews: Spotlight ${input.spotlightUrl} IG Live ${input.igLiveUrl} Reply STOP to opt out.`
+}

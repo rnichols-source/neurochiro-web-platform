@@ -30,7 +30,9 @@ export default function WelcomeVideos({
       if (result.ok) {
         setDone(result.completed)
         setMessage('')
-        if (result.email === 'sent') setMessage('That was the last one. Check your email for your two interview links.')
+        if (result.email === 'sent' && result.sms === 'sent') setMessage('That was the last one. Check your email and your texts for your two interview links.')
+        else if (result.email === 'sent') setMessage('That was the last one. Check your email for your two interview links.')
+        else if (result.sms === 'sent') setMessage('That was the last one. Check your texts for your two interview links.')
       } else {
         setMessage(result.error)
       }
@@ -50,7 +52,7 @@ export default function WelcomeVideos({
       ) : null}
       {allDone ? (
         <p className="bg-white border border-portal-border rounded-xl p-4 text-sm font-bold" role="status">
-          You finished all of the onboarding videos. Your two interview links are in your email.
+          You finished all of the onboarding videos. Your two interview links are in your email, and in a text if you have text alerts on.
         </p>
       ) : null}
       {message ? <p className="text-sm text-portal-ink-2" role="status">{message}</p> : null}

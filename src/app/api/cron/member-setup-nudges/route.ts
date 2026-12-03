@@ -131,14 +131,14 @@ async function nudgeOne(admin: any, row: any, now: string): Promise<boolean> {
 }
 
 /**
- * True when this doctor already got the "you finished the onboarding videos" email with both interview links.
+ * True when this doctor already got the interview links by email or text after finishing the onboarding videos.
  * If that table is not there yet, or the lookup fails, this is false so the usual nudges keep working.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- same untyped admin client the rest of this file uses
 async function interviewLinksAlreadyEmailed(admin: any, doctorId: string): Promise<boolean> {
-  const found = await settle<{ data?: { sent_at?: string | null } | null; error?: unknown }>(() =>
-    admin.from('onboarding_interview_email').select('sent_at').eq('doctor_id', doctorId).maybeSingle(),
+  const found = await settle<{ data?: { sent_at?: string | null; sms_sent_at?: string | null } | null; error?: unknown }>(() =>
+    admin.from('onboarding_interview_email').select('sent_at, sms_sent_at').eq('doctor_id', doctorId).maybeSingle(),
   )
   if (!found || found.error) return false
-  return Boolean(found.data?.sent_at)
+  return Boolean(found.data?.sent_at || found.data?.sms_sent_at)
 }

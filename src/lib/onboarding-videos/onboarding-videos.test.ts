@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { CLAIM_STALE_MS, ONBOARDING_VIDEO_PARTS, REQUIRED_PARTS, isValidPart, normalizeVideoBase, videoUrlFor } from './config.ts'
-import { allRequiredDone, bothBooked, interviewBooked, reachedWatchedPoint, sendDecision } from './logic.ts'
-import { interviewLinksBody, interviewLinksSubject } from './email.ts'
+import { allRequiredDone, bothBooked, interviewBooked, pickConsentedMobile, reachedWatchedPoint, sendDecision, textDecision } from './logic.ts'
+import { interviewLinksBody, interviewLinksSms, interviewLinksSubject } from './email.ts'
 import { ONBOARDING_CONFIG } from '../onboarding-config.ts'
 import { nextBookingNudge, type SetupStep } from '../go-live/plan.ts'
 
@@ -126,5 +126,69 @@ describe('booking nudges after the videos email', () => {
   it('skips both booking nudges once the videos email was sent', () => {
     assert.equal(nextBookingNudge({ ...base, interviewLinksEmailed: true }), null)
     assert.equal(nextBookingNudge({ ...base, daysSinceLive: 14, interviewLinksEmailed: true }), null)
+  })
+})
+
+describe('consented text-alert mobile', () => {
+  const consent = '2026-12-03T17:00:00Z'
+  it('uses the first valid lead-alert mobile only when alerts are on and consented', () => {
+    assert.equal(pickConsentedMobile({
+      leadAlertPhones: ['+15551212', '864-555-0199', '+16045550199'],
+      smsAlertsEnabled: true,
+      smsAlertsConsentAt: consent,
+    }), '+18645550199')
+  })
+  it('returns null without consent, without alerts, or with no usable alert mobile', () => {
+    const phones = ['+18645550199']
+    assert.equal(pickConsentedMobile({ leadAlertPhones: phones, smsAlertsEnabled: true, smsAlertsConsentAt: null }), null)
+    assert.equal(pickConsentedMobile({ leadAlertPhones: phones, smsAlertsEnabled: false, smsAlertsConsentAt: consent }), null)
+    assert.equal(pickConsentedMobile({ leadAlertPhones: [], smsAlertsEnabled: true, smsAlertsConsentAt: consent }), null)
+    assert.equal(pickConsentedMobile({ leadAlertPhones: null, smsAlertsEnabled: true, smsAlertsConsentAt: consent }), null)
+  })
+  it('ignores a public office number if someone passes it as a lone non-alert value outside the list', () => {
+    // The helper never has an office-phone argument. An unusable string in the alert list is skipped.
+    assert.equal(pickConsentedMobile({
+      leadAlertPhones: ['not-a-number', '+18645550199'],
+      smsAlertsEnabled: true,
+      smsAlertsConsentAt: consent,
+    }), '+18645550199')
+  })
+})
+
+describe('text send decision is independent of the email', () => {
+  it('still claims a text after the email already went out', () => {
+    const emailDone = { sent_at: '2026-12-03T17:00:00Z', claimed_at: null, skipped_reason: null }
+    const noText = { sms_sent_at: null, sms_claimed_at: null, sms_skipped_reason: null }
+    assert.deepEqual(sendDecision({ completed: ALL, row: emailDone, now: NOW }), { action: 'done' })
+    assert.deepEqual(textDecision({ completed: ALL, row: noText, now: NOW }), { action: 'reclaim', claimedAt: null })
+  })
+  it('still claims an email after the text already went out', () => {
+    const noEmail = { sent_at: null, claimed_at: null, skipped_reason: null }
+    const textDone = { sms_sent_at: '2026-12-03T17:00:00Z', sms_claimed_at: null, sms_skipped_reason: null }
+    assert.deepEqual(textDecision({ completed: ALL, row: textDone, now: NOW }), { action: 'done' })
+    assert.deepEqual(sendDecision({ completed: ALL, row: noEmail, now: NOW }), { action: 'reclaim', claimedAt: null })
+  })
+  it('does not retry a skipped or sent text', () => {
+    const skipped = { sms_sent_at: null, sms_claimed_at: null, sms_skipped_reason: 'no_consented_mobile' }
+    assert.deepEqual(textDecision({ completed: ALL, row: skipped, now: NOW }), { action: 'done' })
+    const sent = { sms_sent_at: '2026-12-03T17:00:00Z', sms_claimed_at: null, sms_skipped_reason: null }
+    assert.deepEqual(textDecision({ completed: ALL, row: sent, now: NOW }), { action: 'done' })
+  })
+})
+
+describe('interview links text', () => {
+  const sms = interviewLinksSms({ firstName: 'Jane', spotlightUrl: ONBOARDING_CONFIG.CALENDLY_SPOTLIGHT, igLiveUrl: ONBOARDING_CONFIG.CALENDLY_IG_LIVE })
+  it('stays short, includes both labeled links, and has the STOP line', () => {
+    assert.ok(sms.length <= 300, `too long: ${sms.length}`)
+    assert.ok(sms.includes(`Spotlight ${ONBOARDING_CONFIG.CALENDLY_SPOTLIGHT}`))
+    assert.ok(sms.includes(`IG Live ${ONBOARDING_CONFIG.CALENDLY_IG_LIVE}`))
+    assert.ok(sms.endsWith('Reply STOP to opt out.'))
+    assert.ok(!/[–—]/.test(sms))
+    assert.ok(!/community member/i.test(sms))
+    assert.equal(sms, 'Dr. Jane, you finished your NeuroChiro onboarding videos. Book your two interviews: Spotlight ' + ONBOARDING_CONFIG.CALENDLY_SPOTLIGHT + ' IG Live ' + ONBOARDING_CONFIG.CALENDLY_IG_LIVE + ' Reply STOP to opt out.')
+  })
+  it('still fits with a longer first name', () => {
+    const long = interviewLinksSms({ firstName: 'Christopher', spotlightUrl: ONBOARDING_CONFIG.CALENDLY_SPOTLIGHT, igLiveUrl: ONBOARDING_CONFIG.CALENDLY_IG_LIVE })
+    assert.ok(long.length <= 300, `too long: ${long.length}`)
   })
 })
