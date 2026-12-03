@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CLAIM_STALE_MS, ONBOARDING_VIDEO_PARTS, REQUIRED_PARTS, isValidPart, normalizeVideoBase, videoUrlFor } from './config.ts'
+import { CLAIM_STALE_MS, ONBOARDING_VIDEO_PARTS, ONBOARDING_VIDEOS_URL, REQUIRED_PARTS, isValidPart, normalizeVideoBase, videoUrlFor } from './config.ts'
 import { allRequiredDone, bothBooked, interviewBooked, pickConsentedMobile, reachedWatchedPoint, sendDecision, textDecision } from './logic.ts'
 import { interviewLinksBody, interviewLinksSms, interviewLinksSubject } from './email.ts'
 import { ONBOARDING_CONFIG } from '../onboarding-config.ts'
@@ -13,6 +13,7 @@ describe('video config', () => {
   it('lists eight parts and requires all of them', () => {
     assert.equal(ONBOARDING_VIDEO_PARTS.length, 8)
     assert.deepEqual(REQUIRED_PARTS, ALL)
+    assert.equal(ONBOARDING_VIDEOS_URL, 'https://neurochiro.co/doctor/welcome-videos')
   })
   it('builds a url only from a clean https base', () => {
     assert.equal(normalizeVideoBase('https://cdn.example.com/onboarding/'), 'https://cdn.example.com/onboarding')
@@ -126,6 +127,13 @@ describe('booking nudges after the videos email', () => {
   it('skips both booking nudges once the videos email was sent', () => {
     assert.equal(nextBookingNudge({ ...base, interviewLinksEmailed: true }), null)
     assert.equal(nextBookingNudge({ ...base, daysSinceLive: 14, interviewLinksEmailed: true }), null)
+  })
+  it('nudges a video-route member after day 4 even if the onboarding call was never marked complete', () => {
+    const videoOnly = { ...base, onboardingCallCompleted: false, onboardingVideosCompleted: true }
+    assert.equal(nextBookingNudge(videoOnly)?.step, 'book_spotlight')
+    assert.equal(nextBookingNudge({ ...videoOnly, daysSinceLive: 4 }), null)
+    assert.equal(nextBookingNudge({ ...base, onboardingCallCompleted: false, onboardingVideosCompleted: false }), null)
+    assert.equal(nextBookingNudge({ ...videoOnly, interviewLinksEmailed: true }), null)
   })
 })
 

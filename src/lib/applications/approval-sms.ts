@@ -1,5 +1,5 @@
 import { safeApplicationUrl } from './apply-nav.ts'
-import { ONBOARDING_CALL_URL } from './emails.ts'
+import { ONBOARDING_VIDEOS_URL } from '../onboarding-videos/config.ts'
 import { canTextNumber, safePayUrl } from '../go-live/plan.ts'
 import { last4 } from '../sms/phone.ts'
 import type { Mail } from './emails.ts'
@@ -48,7 +48,7 @@ export function approvalText(lastName: string, profileUrl: string): string {
   const url = canonicalProfileUrl(profileUrl)
   const cleaned = (lastName || 'there').replace(/\s+/g, ' ').trim() || 'there'
   const build = (who: string) =>
-    `Dr. ${who}, your NeuroChiro profile is live: ${url}. Log in or set your password at https://neurochiro.co/login. Book your onboarding call: ${ONBOARDING_CALL_URL} - Dr. Ray, NeuroChiro. Reply STOP to opt out.`
+    `Dr. ${who}, your NeuroChiro profile is live: ${url}. Log in at https://neurochiro.co/login. Watch your onboarding videos (about 9 minutes): ${ONBOARDING_VIDEOS_URL} When you finish, you get both interview links by email and text. Reply STOP to opt out.`
   let name = cleaned
   let body = build(name)
   while (body.length > TEXT_LIMIT && name.length > 1) {
@@ -152,9 +152,9 @@ export async function deliverApprovalNotices(input: {
   if (input.email) {
     try {
       const sent = await input.sendEmail(input.email)
-      if (!sent) warnings.push(`The approval email did not send. Send them this call link: ${ONBOARDING_CALL_URL}`)
+      if (!sent) warnings.push(`The approval email did not send. Send them this videos link: ${ONBOARDING_VIDEOS_URL}`)
     } catch {
-      warnings.push(`The approval email did not send. Send them this call link: ${ONBOARDING_CALL_URL}`)
+      warnings.push(`The approval email did not send. Send them this videos link: ${ONBOARDING_VIDEOS_URL}`)
     }
   }
   const gated = gateApprovalSms({ sms: input.sms, runtime: input.runtime })

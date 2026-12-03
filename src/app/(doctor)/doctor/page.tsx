@@ -9,6 +9,8 @@ import { getPortalContext } from '@/lib/portal/context'
 import { loadToday } from '@/lib/doctor/portal-data'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { isMissingColumn } from '@/lib/leads/schema'
+import { loadCompletedParts } from '@/lib/onboarding-videos/server'
+import { allRequiredDone } from '@/lib/onboarding-videos/logic'
 
 async function ReferralBanner({ invite }: { invite: ReturnType<typeof loadMemberInvite> }) {
   const loaded = await invite
@@ -25,12 +27,14 @@ export default async function DoctorHomePage() {
   const invite = loadMemberInvite(ctx.doctor.id)
   const data = await loadToday(ctx, jar.get('nc_doctor_skip_profile')?.value === '1')
   const admin = createAdminClient() as any
-  const [instagram, dismissedColumn] = await Promise.all([
+  const [instagram, dismissedColumn, videosProgress] = await Promise.all([
     admin.from('doctors').select('instagram_url').eq('id', ctx.doctor.id).maybeSingle(),
     admin.from('doctors').select('getting_started_dismissed_at').eq('id', ctx.doctor.id).maybeSingle(),
+    loadCompletedParts(admin, ctx.doctor.id).catch(() => ({ parts: [] as number[], ready: false })),
   ])
   const dismissed = jar.get('nc_getting_started_dismissed')?.value === '1'
     || (!isMissingColumn(dismissedColumn.error) && Boolean(dismissedColumn.data?.getting_started_dismissed_at))
+  const videosDone = videosProgress.ready && allRequiredDone(videosProgress.parts)
   return (
     <>
       <Suspense fallback={null}>
@@ -40,6 +44,7 @@ export default async function DoctorHomePage() {
         data={data}
         intro={dismissed ? null : (
           <GettingStarted
+            videosDone={videosDone}
             profileDone={data.checklist.complete}
             instagramDone={Boolean(instagram.data?.instagram_url)}
           />

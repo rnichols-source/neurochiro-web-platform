@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react'
 import { dismissGettingStarted } from '@/app/(doctor)/doctor/home-actions'
 
 const STEPS = [
+  { href: '/doctor/welcome-videos', title: 'Watch your onboarding videos (about 9 minutes)', detail: 'Eight short videos that walk you through everything. When you finish, you get both interview booking links by email and text.' },
   { href: '/doctor/profile', title: 'Complete your profile', detail: 'Photo, bio, city, and hours. People read this on neurochiro.co before they request you.' },
   { href: '/doctor/profile#instagram', title: 'Add Instagram', detail: 'The link goes on your public profile.' },
   { href: '/doctor/people', title: 'How requests work', detail: 'A request lands in People. Tap the name for phone, email, and the next stage.' },
@@ -12,22 +13,24 @@ const STEPS = [
 ]
 
 export function GettingStarted({
+  videosDone,
   profileDone,
   instagramDone,
 }: {
+  videosDone: boolean
   profileDone: boolean
   instagramDone: boolean
 }) {
   const [hidden, setHidden] = useState(false)
   const [pending, start] = useTransition()
   if (hidden) return null
-  const marks = [profileDone, instagramDone, false, false]
+  const marks = [videosDone, profileDone, instagramDone, false, false]
   return (
     <section className="mb-4 rounded-[22px] bg-white p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="dp-ui text-[18px] font-extrabold text-[#15202B]">Getting started</h2>
-          <p className="mt-1 text-[14px] text-[#5b6773]">Four things that make the portal make sense.</p>
+          <p className="mt-1 text-[14px] text-[#5b6773]">Five things that make the portal make sense.</p>
         </div>
         <button
           type="button"

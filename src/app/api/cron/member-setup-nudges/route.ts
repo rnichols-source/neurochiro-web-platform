@@ -7,6 +7,8 @@ import { sendApplicationEmail } from '@/lib/applications/notify'
 import { readSmsConfig } from '@/lib/sms/config'
 import { quoSend } from '@/lib/sms/quo'
 import { settle } from '@/lib/go-live/settle'
+import { loadCompletedParts } from '@/lib/onboarding-videos/server'
+import { allRequiredDone } from '@/lib/onboarding-videos/logic'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -92,6 +94,7 @@ async function nudgeOne(admin: any, row: any, now: string): Promise<boolean> {
     textNumber: row.sms_alerts_enabled === true && phones.length > 0,
   })
   const interviewLinksEmailed = await interviewLinksAlreadyEmailed(admin, row.id)
+  const videosProgress = await loadCompletedParts(admin, row.id).catch(() => ({ parts: [] as number[], ready: false }))
   const plan = nextNudge({ daysSinceLive: days, done, sentKeys })
     || nextBookingNudge({
       daysSinceLive: days,
@@ -99,6 +102,7 @@ async function nudgeOne(admin: any, row: any, now: string): Promise<boolean> {
       done,
       sentKeys,
       interviewLinksEmailed,
+      onboardingVideosCompleted: videosProgress.ready && allRequiredDone(videosProgress.parts),
     })
   if (!plan || !row.email) return false
   const { count } = await admin.from('contact_requests').select('id', { count: 'exact', head: true }).eq('doctor_id', row.id).neq('status', 'spam')

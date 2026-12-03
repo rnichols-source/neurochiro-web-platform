@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { approveApplication, declineApplication, type ApplicationRecord, type BillingPort, type ChargeResult } from './decide.ts'
-import { ONBOARDING_CALL_URL } from './emails.ts'
+import { ONBOARDING_VIDEOS_URL } from '../onboarding-videos/config.ts'
 import { membershipTierForStripeStatus } from './membership.ts'
 import { doctorSignupStatus } from './signup.ts'
 import { doctorJoinCtaLabel, doctorJoinHomeLine, doctorJoinMenuLabel } from './flag.ts'
@@ -76,7 +76,7 @@ describe('approve a doctor application', () => {
     assert.equal(decision.application?.status, 'approved')
     assert.equal(decision.application?.stripe_subscription_id, 'sub_123')
     assert.equal(decision.email?.to, 'ada@example.com')
-    assert.match(decision.email?.html || '', new RegExp(ONBOARDING_CALL_URL.replace(/[.]/g, '\\.')))
+    assert.match(decision.email?.html || '', new RegExp(ONBOARDING_VIDEOS_URL.replace(/[.]/g, '\\.')))
     assert.deepEqual(calls, ['create:doctor-app-sub-app-1-0:price_usd_monthly'])
   })
 
@@ -95,7 +95,8 @@ describe('approve a doctor application', () => {
     assert.equal(decision.doctor?.membership_tier, undefined)
     assert.equal(decision.application?.status, 'needs_action')
     assert.match(decision.email?.html || '', /invoice\.stripe\.com/)
-    assert.match(decision.email?.html || '', /calendly\.com\/drray-neurochirodirectory\/neurochiro-onboarding-call/)
+    assert.match(decision.email?.html || '', /doctor\/welcome-videos/)
+    assert.doesNotMatch(decision.email?.html || '', /calendly\.com\/drray-neurochirodirectory\/neurochiro-onboarding-call/)
     assert.match(decision.sms?.body || '', /invoice\.stripe\.com/)
     assert.equal(calls.length, 1)
   })

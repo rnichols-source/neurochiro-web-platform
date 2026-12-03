@@ -36,6 +36,9 @@ export const REQUIRED_PARTS: number[] = ONBOARDING_VIDEO_PARTS.map((item) => ite
 /** A video counts as watched once playback reaches this share of its length. */
 export const WATCHED_FRACTION = 0.9
 
+/** Portal page where members watch the series. Used in welcome email and text. */
+export const ONBOARDING_VIDEOS_URL = 'https://neurochiro.co/doctor/welcome-videos'
+
 /** A claim with no send result after this long is treated as a crashed attempt and may be retried. */
 export const CLAIM_STALE_MS = 15 * 60 * 1000
 
