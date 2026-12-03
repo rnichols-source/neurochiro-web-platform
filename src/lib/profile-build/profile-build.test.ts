@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { extractProfile } from './extract.ts'
+import { extractProfile, readSpacedAddress } from './extract.ts'
 import { applyResearch, decideListingPhone, draftFromExtraction, fillOnlyBlank, researchColumns } from './fill.ts'
 import type { PageDocument } from './types.ts'
 import { discoverTargets, isPublicHttpUrl } from './urls.ts'
@@ -253,5 +253,34 @@ describe('NeuroChiro voice', () => {
     assert.match(prompt, /AlignLife/)
     assert.match(prompt, /Perfect Storm/)
     assert.match(prompt, /Only use facts/)
+  })
+})
+
+describe('address with no comma after the street', () => {
+  it('reads the Family Connection style address from the footer and contact page', () => {
+    const footer = 'Phone (619) 818-7290 Location 5714 El Cajon Blvd. San Diego, CA 92115 Email hello@example.com'
+    assert.deepEqual(readSpacedAddress(footer), { street: '5714 El Cajon Blvd.', city: 'San Diego', state: 'CA', zip: '92115', country: 'US' })
+    const contact = 'Office admin: hello@example.com 5714 El Cajon BLVD.  San Diego Ca 92115 Newsletter'
+    assert.equal(readSpacedAddress(contact).state, 'CA')
+    assert.equal(readSpacedAddress(contact).city, 'San Diego')
+  })
+
+  it('keeps a suite and a multi word street', () => {
+    const found = readSpacedAddress('Visit us at 6100 Colleyville Blvd Ste 130 Colleyville TX 76034 today')
+    assert.equal(found.street, '6100 Colleyville Blvd Ste 130')
+    assert.equal(found.city, 'Colleyville')
+    assert.equal(found.zip, '76034')
+  })
+
+  it('does not guess from prices, phone numbers or a made up state', () => {
+    assert.equal(readSpacedAddress('Call 555 123 4567 or pay 100 Dollars Street Fair Zz 12345').street, '')
+    assert.equal(readSpacedAddress('We have 12 locations on Main Street in Springfield').street, '')
+  })
+
+  it('is used when the usual comma forms are missing', () => {
+    const pages: PageDocument[] = [{ url: 'https://x.example/contact', kind: 'contact', html: '<p>Location 5714 El Cajon Blvd. San Diego, CA 92115</p>' }]
+    const extracted = extractProfile(pages)
+    assert.equal(extracted.address, '5714 El Cajon Blvd.')
+    assert.equal(extracted.zipCode, '92115')
   })
 })
