@@ -4,6 +4,7 @@ import { ArrowRight, Play, MapPin } from "lucide-react";
 import Footer from "@/components/landing/Footer";
 import { spotlightEpisodes, getLatestEpisode } from "./spotlight-data";
 import SpotlightModal from "./SpotlightModal";
+import { episodeForArticle, spotlightArticles } from "@/lib/spotlight-articles";
 
 export const metadata = {
   title: "The NeuroChiro Spotlight | Doctor Interviews",
@@ -124,6 +125,37 @@ export default function SpotlightPage() {
             </SpotlightModal>
           ))}
         </div>
+      </section>
+
+      {/* Interview articles */}
+      <section className="max-w-5xl mx-auto px-6 pb-16">
+        <h2 className="text-2xl font-heading font-black text-neuro-navy text-center mb-3">
+          Read the Interviews
+        </h2>
+        <p className="text-gray-500 text-center max-w-2xl mx-auto mb-8">
+          Prefer to read first? Each write-up has the key points in the doctor&apos;s own words, plus a link to their profile.
+        </p>
+        <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {spotlightArticles.map((article) => {
+            const episode = episodeForArticle(article);
+            return (
+              <li key={article.slug}>
+                <Link
+                  href={`/spotlight/${article.slug}`}
+                  className="flex items-center justify-between gap-4 bg-white rounded-xl border border-gray-100 p-5 hover:shadow-lg transition-all"
+                >
+                  <span>
+                    <span className="block font-black text-neuro-navy">{article.title}</span>
+                    <span className="block text-sm text-gray-400">
+                      {episode.clinicName}
+                    </span>
+                  </span>
+                  <ArrowRight className="w-5 h-5 text-neuro-orange shrink-0" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       {/* Bottom CTA */}
