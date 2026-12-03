@@ -176,7 +176,7 @@ function GetStartedInner({
               {role === "doctor"
                 ? (applicationFlow
                   ? "Your account is saved. Log in and you will continue at practice details. The card is not charged unless you are approved."
-                  : "Your account is created. Log in to book your onboarding call with Dr. Ray and get started.")
+                  : "Your account is created. Log in to watch your onboarding videos, about 9 minutes, and get started.")
                 : "Your account is created. Log in to choose $33/month or $333/year."}
             </p>
 
@@ -193,7 +193,7 @@ function GetStartedInner({
   }
 
   const doctorFeatures = [
-    { icon: Users, label: "Personal onboarding call with Dr. Ray" },
+    { icon: Users, label: "Eight short onboarding videos, about 9 minutes" },
     { icon: Shield, label: "Network profile with SEO driving patients to you" },
     { icon: MessageSquare, label: "Patient leads forwarded directly to you" },
     { icon: Zap, label: "Featured on The Weekly Adjustment (live show)" },
@@ -204,7 +204,7 @@ function GetStartedInner({
   ];
 
   const studentFeatures = [
-    { icon: Users, label: "Personal onboarding call with Dr. Ray" },
+    { icon: Users, label: "Eight short onboarding videos, about 9 minutes" },
     { icon: Star, label: "Monthly group call with Dr. Ray" },
     { icon: Briefcase, label: "ChiroMatch job matching" },
     { icon: Shield, label: "Academy courses + interview prep" },
@@ -385,7 +385,7 @@ function GetStartedInner({
             {doctorFlow
               ? "We'll save your account and open practice details."
               : role === "doctor"
-              ? "Personal onboarding call with Dr. Ray included."
+              ? "Onboarding videos, about 9 minutes, included."
               : "Includes monthly group call with Dr. Ray."}
           </p>
         </form>

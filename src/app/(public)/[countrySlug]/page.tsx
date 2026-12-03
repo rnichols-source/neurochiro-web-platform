@@ -6,6 +6,8 @@ import CountryDemandLookup from './CountryDemandLookup'
 import CountryCTA from './CountryCTA'
 import { applyHrefForCountry } from '@/lib/applications/visitor-country'
 
+const FIT_CALL_LINK = process.env.NEXT_PUBLIC_FIT_CALL_LINK || 'https://calendly.com/drray-neurochirodirectory/neurochiro-membership-call'
+
 export async function generateStaticParams() {
   return Object.keys(ROUTE_TO_COUNTRY).map(slug => ({ countrySlug: slug }))
 }
@@ -335,7 +337,7 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
                     <>
                       {' '}
                       <a
-                        href="https://calendly.com/drray-neurochirodirectory/neurochiro-onboarding-call"
+                        href={FIT_CALL_LINK}
                         style={{ color: orange, fontWeight: 600, textDecoration: 'underline' }}
                       >
                         Book a call
@@ -454,7 +456,7 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
               Rather talk first?
             </p>
             <a
-              href="https://calendly.com/drray-neurochirodirectory/neurochiro-onboarding-call"
+              href={FIT_CALL_LINK}
               style={{
                 display: 'inline-block',
                 fontFamily: 'Lato, sans-serif',
