@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { REGIONS } from '@/lib/regions';
-import { EMPTY_METROS, cityToSlug } from '@/lib/city-data';
+import { EMPTY_METROS } from '@/lib/city-data';
+import { collectCityPages, type DoctorCityRow } from '@/lib/city-pages';
 import { getProducts } from '@/lib/shopify';
 import { EUROPEAN_ISO, toDirectoryCountry } from '@/lib/directory-countries';
 import { excludeDemo } from '@/lib/directory/exclude-demo';
@@ -38,6 +39,36 @@ async function fetchPublishedDoctors(supabase: ReturnType<typeof createServerSup
   }
 
   return doctors;
+}
+
+/**
+ * Cities that have a page with doctors on it. Same filters as the city page
+ * (verified, US, no test or demo rows), read a page at a time so the default
+ * 1,000 row cap cannot drop cities as the directory grows.
+ */
+async function fetchDoctorCityRows(supabase: ReturnType<typeof createServerSupabase>) {
+  const pageSize = 1000;
+  const rows: DoctorCityRow[] = [];
+
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await excludeTestDoctors(excludeDemo(supabase
+      .from('doctors')
+      .select('city, state')
+      .eq('verification_status', 'verified')
+      .or('country.is.null,country.eq.US')))
+      .order('id', { ascending: true })
+      .range(from, from + pageSize - 1);
+
+    if (error) {
+      console.error('[sitemap] city query failed:', error.message);
+      break;
+    }
+    if (!data?.length) break;
+    rows.push(...(data as DoctorCityRow[]));
+    if (data.length < pageSize) break;
+  }
+
+  return rows;
 }
 
 async function directoryRegionCounts(supabase: ReturnType<typeof createServerSupabase>) {
@@ -131,16 +162,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // City pages: every city with a doctor + empty metros
-  const doctorCitySlugs = new Set<string>();
-  const allDoctors = (await excludeTestDoctors(excludeDemo(supabase
-    .from('doctors')
-    .select('city, state')
-    .eq('verification_status', 'verified')))).data || [];
-  for (const d of allDoctors) {
-    if (d.city && d.state && d.state.length === 2) {
-      doctorCitySlugs.add(cityToSlug(d.city, d.state));
-    }
-  }
+  const doctorCitySlugs = new Set<string>(collectCityPages(await fetchDoctorCityRows(supabase)).map((entry) => entry.slug));
   // Add empty metros
   for (const m of EMPTY_METROS) {
     doctorCitySlugs.add(m.slug);

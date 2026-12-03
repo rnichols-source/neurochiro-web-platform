@@ -11,6 +11,13 @@ import { isDemoSlug } from "@/lib/directory/exclude-demo";
 import { loadEarnedBadgeIds } from "@/lib/badges/compute";
 
 export const revalidate = 60; // ISR: cache for 60 seconds
+export const dynamicParams = true;
+
+// Nothing is prebuilt. Each profile is generated on its first visit, then served
+// from the cache and rebuilt in the background every 60 seconds.
+export async function generateStaticParams() {
+  return [];
+}
 
 interface Props {
   params: Promise<{ slug: string }>;
