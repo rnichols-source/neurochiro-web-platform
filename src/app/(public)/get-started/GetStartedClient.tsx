@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Loader2, Shield, Users, BarChart3, MessageSquare, Briefcase, Calendar, Star, Zap } from "lucide-react";
@@ -12,7 +12,8 @@ import { toApplicationE164 } from "@/lib/applications/phone";
 import { currencyForCountry, knownPlanLabel } from "@/lib/applications/prices";
 import { extraOfficeCopy } from "@/lib/pricing";
 import { continueAfterAccount } from "@/lib/applications/resume-path";
-import { defaultSignupCountry } from "@/lib/applications/signup-country";
+import { countryNameForSentence, countryPagePath, nextSignupCountry } from "@/lib/applications/visitor-country";
+import { COUNTRY_PAGES } from "@/lib/country-pages";
 import { withReferralQuery } from "@/lib/member-referrals/logic";
 import { createFreeAccount } from "./actions";
 import { createClient } from "@/lib/supabase";
@@ -23,12 +24,14 @@ function GetStartedInner({
   applicationFlow,
   referralSlug,
   referredBy,
+  initialCountry,
   monthlyLabel,
   annualLabel,
 }: {
   applicationFlow: boolean
   referralSlug: string
   referredBy: string | null
+  initialCountry: string
   monthlyLabel: string
   annualLabel: string
 }) {
@@ -47,7 +50,8 @@ function GetStartedInner({
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [honeypot, setHoneypot] = useState("");
-  const [country, setCountry] = useState("US");
+  const [country, setCountry] = useState(initialCountry);
+  const countrySelectRef = useRef<HTMLSelectElement>(null);
   const [countryTouched, setCountryTouched] = useState(false);
   const [smsConsent, setSmsConsent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -60,8 +64,23 @@ function GetStartedInner({
 
   useEffect(() => {
     if (!doctorFlow || countryTouched) return;
-    setCountry(defaultSignupCountry({ email, phone }));
+    setCountry((current) => nextSignupCountry({ current, touched: false, phone, email }));
   }, [doctorFlow, email, phone, countryTouched]);
+
+  const changeCountry = () => {
+    const select = countrySelectRef.current;
+    if (!select) return;
+    select.scrollIntoView({ behavior: "smooth", block: "center" });
+    select.focus();
+    try { select.showPicker?.(); } catch { /* picker needs a user gesture on some browsers */ }
+  };
+  const monthlyPrice = knownPlanLabel(currency, "monthly");
+  const annualPrice = knownPlanLabel(currency, "annual");
+  const priceLine = currency === "USD"
+    ? `Prices in USD. ${monthlyPrice} or ${annualPrice}${extraOfficeCopy() ? ` for your first office. ${extraOfficeCopy()}` : ", per office."}`
+    : `Your price: ${monthlyPrice} or ${annualPrice}, per office (${currency}).`;
+  const countryPage = countryPagePath(country);
+  const countryPageName = countryPage ? COUNTRY_PAGES[country]?.name : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,9 +256,23 @@ function GetStartedInner({
 
         {doctorFlow ? (
           <>
-            <p className="text-base text-neuro-navy/70 mb-4">
-              Prices in {currency}. {knownPlanLabel(currency, "monthly")} or {knownPlanLabel(currency, "annual")}{currency === "USD" && extraOfficeCopy() ? ` for your first office. ${extraOfficeCopy()}` : ", per office."}
-            </p>
+            <div className="mb-4" data-testid="application-price">
+              <p className="text-base text-neuro-navy/70">
+                {priceLine}
+              </p>
+              <button
+                type="button"
+                onClick={changeCountry}
+                className="mt-1 min-h-11 text-left text-sm font-bold text-neuro-orange underline underline-offset-2"
+              >
+                Not in {countryNameForSentence(country)}? Change country
+              </button>
+              {countryPage && countryPageName ? (
+                <p className="text-sm text-neuro-navy/70">
+                  <Link href={countryPage} className="font-bold text-neuro-orange hover:underline">See NeuroChiro in {countryPageName}</Link>
+                </p>
+              ) : null}
+            </div>
             <ul className="mb-6 space-y-2 text-base text-neuro-navy">
               <li>Patients searching for nervous system chiropractors near them find you.</li>
               <li>Patient request alerts come by text and by email.</li>
@@ -297,6 +330,7 @@ function GetStartedInner({
               <label className="block text-sm font-bold text-neuro-navy">
                 Country
                 <select
+                  ref={countrySelectRef}
                   required
                   value={country}
                   onChange={(event) => { setCountryTouched(true); setCountry(event.target.value); }}
@@ -366,18 +400,20 @@ export default function GetStartedClient({
   applicationFlow,
   referralSlug = "",
   referredBy = null,
+  initialCountry = "US",
   monthlyLabel,
   annualLabel,
 }: {
   applicationFlow: boolean
   referralSlug?: string
   referredBy?: string | null
+  initialCountry?: string
   monthlyLabel: string
   annualLabel: string
 }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-neuro-cream flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-neuro-orange" /></div>}>
-      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} monthlyLabel={monthlyLabel} annualLabel={annualLabel} />
+      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} initialCountry={initialCountry} monthlyLabel={monthlyLabel} annualLabel={annualLabel} />
     </Suspense>
   );
 }

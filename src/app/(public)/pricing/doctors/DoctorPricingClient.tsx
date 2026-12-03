@@ -1,13 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, ArrowRight, Shield, Users, BarChart3, MessageSquare, Briefcase, Star, Zap } from "lucide-react";
 import Link from "next/link";
 import type { UsdDoctorPlan } from "@/lib/pricing";
 import { aboutSavings, membershipPriceLine } from "@/lib/membership-agreement/commitment";
+import { currencyForCountry, knownPlanLabel } from "@/lib/applications/prices";
+import { applyHrefForCountry, hasLocalPrice, normalizeApplicationCountry, splitPlanLabel } from "@/lib/applications/visitor-country";
 
 export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
+
+  // Country with a printed local price (GB, AU, CA) from the server's geo header. Null shows US pricing, so US visitors never see a flicker.
+  const [localCountry, setLocalCountry] = useState<string | null>(null);
+  const [showUs, setShowUs] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/visitor-country", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { country?: string | null } | null) => {
+        const code = normalizeApplicationCountry(data?.country);
+        if (!cancelled && code && hasLocalPrice(code)) setLocalCountry(code);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const local = localCountry && !showUs ? localCountry : null;
+  const localCurrency = local ? currencyForCountry(local) : null;
+  const localMonthly = localCurrency ? knownPlanLabel(localCurrency, "monthly") : "";
+  const localAnnual = localCurrency ? knownPlanLabel(localCurrency, "annual") : "";
+  const localSplit = splitPlanLabel(billingCycle === "monthly" ? localMonthly : localAnnual);
+  const applyHref = localCountry ? applyHrefForCountry(showUs ? "US" : localCountry) : "/get-started";
 
   const price = billingCycle === "monthly" ? String(plan.monthly) : String(plan.annualPerMonth);
   const period = billingCycle === "monthly" ? "/mo" : "/mo (billed annually)";
@@ -47,7 +72,7 @@ export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
           <div className={`absolute top-1 w-5 h-5 bg-white rounded-full transition-all shadow-sm ${billingCycle === "annual" ? "left-8" : "left-1"}`} />
         </button>
         <span className={`text-sm font-bold ${billingCycle === "annual" ? "text-neuro-navy" : "text-gray-400"}`}>
-          Annual <span className="text-neuro-orange text-xs">(save {aboutSavings(plan.monthly, plan.annual)})</span>
+          Annual {local ? null : <span className="text-neuro-orange text-xs">(save {aboutSavings(plan.monthly, plan.annual)})</span>}
         </span>
       </div>
 
@@ -59,13 +84,38 @@ export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
 
         {/* Price */}
         <div className="text-center mt-4 mb-8">
-          <div className="text-6xl font-black text-neuro-navy">${price}<span className="text-lg font-bold text-gray-400">{period}</span></div>
+          {local && localSplit ? (
+            <>
+              <div className="text-6xl font-black text-neuro-navy" data-testid="local-price">{localSplit.amount}<span className="text-lg font-bold text-gray-400">/{localSplit.unit}</span></div>
+              <p className="text-sm text-neuro-orange font-bold mt-1">
+                {billingCycle === "monthly" ? localMonthly : localAnnual}, per office. Prices in {localCurrency}.
+              </p>
+              <button type="button" onClick={() => setShowUs(true)} className="mt-2 min-h-11 text-sm font-bold text-gray-500 underline underline-offset-2">
+                See US pricing
+              </button>
+            </>
+          ) : (
+            <>
+          <div className="text-6xl font-black text-neuro-navy" data-testid="us-price">${price}<span className="text-lg font-bold text-gray-400">{period}</span></div>
+          {localCountry && showUs && (
+            <button type="button" onClick={() => setShowUs(false)} className="mt-2 min-h-11 text-sm font-bold text-gray-500 underline underline-offset-2">
+              See local pricing
+            </button>
+          )}
           {billingCycle === "monthly" && (
             <p className="text-sm text-neuro-orange font-bold mt-1">{plan.perMonth}, 6-month commitment, then month to month.</p>
           )}
           {billingCycle === "annual" && (
             <p className="text-sm text-neuro-orange font-bold mt-1">{annualTotal} billed annually. Save {aboutSavings(plan.monthly, plan.annual)}.</p>
           )}
+            </>
+          )}
+          <p className="text-xs text-gray-500 mt-3" data-testid="country-pricing-links">
+            Pricing for{" "}
+            <Link href="/uk" className="font-bold underline underline-offset-2">the United Kingdom</Link>,{" "}
+            <Link href="/au" className="font-bold underline underline-offset-2">Australia</Link> and{" "}
+            <Link href="/ca" className="font-bold underline underline-offset-2">Canada</Link>
+          </p>
         </div>
 
         {/* Features */}
@@ -82,12 +132,12 @@ export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
 
         {/* CTA */}
         <Link
-          href="/get-started"
+          href={applyHref}
           className="w-full py-4 bg-neuro-orange text-white font-black rounded-xl text-center text-sm uppercase tracking-wider hover:bg-neuro-orange/90 shadow-lg shadow-neuro-orange/20 transition-all flex items-center justify-center gap-2 block"
         >
           Get Started <ArrowRight className="w-4 h-4" />
         </Link>
-        <p className="text-center text-xs text-gray-400 mt-3">{membershipPriceLine(plan)}</p>
+        {local ? null : <p className="text-center text-xs text-gray-400 mt-3">{membershipPriceLine(plan)}</p>}
       </div>
 
       {/* Social proof */}

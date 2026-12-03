@@ -4,6 +4,7 @@ import { getCountryConfig, MEMBERSHIP_BENEFITS, ROUTE_TO_COUNTRY } from '@/lib/c
 import { getCountryDemandStats } from './actions'
 import CountryDemandLookup from './CountryDemandLookup'
 import CountryCTA from './CountryCTA'
+import { applyHrefForCountry } from '@/lib/applications/visitor-country'
 
 export async function generateStaticParams() {
   return Object.keys(ROUTE_TO_COUNTRY).map(slug => ({ countrySlug: slug }))
@@ -157,6 +158,7 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
             priceAnnual={config.priceAnnual}
             stripeUrl={config.stripeUrl}
             stripeUrlAnnual={config.stripeUrlAnnual}
+            applyHref={applyHrefForCountry(config.code)}
           />
         </section>
 
@@ -377,6 +379,7 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
               priceAnnual={config.priceAnnual}
               stripeUrl={config.stripeUrl}
               stripeUrlAnnual={config.stripeUrlAnnual}
+              applyHref={applyHrefForCountry(config.code)}
               dark
             />
 
