@@ -9,10 +9,10 @@ import { APPLICATION_SMS_CONSENT } from "@/lib/applications/consent";
 import { APPLICATION_COUNTRIES } from "@/lib/applications/countries";
 import { LISTING_PASSWORD_EMAIL } from "@/lib/applications/existing-listing";
 import { toApplicationE164 } from "@/lib/applications/phone";
-import { currencyForCountry, knownPlanLabel } from "@/lib/applications/prices";
+import { currencyForCountry } from "@/lib/applications/prices";
 import { extraOfficeCopy } from "@/lib/pricing";
 import { continueAfterAccount } from "@/lib/applications/resume-path";
-import { countryNameForSentence, countryPagePath, nextSignupCountry } from "@/lib/applications/visitor-country";
+import { applicationPriceLine, changeCountryLabel, countryPagePath, currencyName, nextSignupCountry } from "@/lib/applications/visitor-country";
 import { COUNTRY_PAGES } from "@/lib/country-pages";
 import { withReferralQuery } from "@/lib/member-referrals/logic";
 import { createFreeAccount } from "./actions";
@@ -25,6 +25,7 @@ function GetStartedInner({
   referralSlug,
   referredBy,
   initialCountry,
+  visitorCountry,
   monthlyLabel,
   annualLabel,
 }: {
@@ -32,6 +33,7 @@ function GetStartedInner({
   referralSlug: string
   referredBy: string | null
   initialCountry: string
+  visitorCountry: string | null
   monthlyLabel: string
   annualLabel: string
 }) {
@@ -74,11 +76,12 @@ function GetStartedInner({
     select.focus();
     try { select.showPicker?.(); } catch { /* picker needs a user gesture on some browsers */ }
   };
-  const monthlyPrice = knownPlanLabel(currency, "monthly");
-  const annualPrice = knownPlanLabel(currency, "annual");
-  const priceLine = currency === "USD"
-    ? `Prices in USD. ${monthlyPrice} or ${annualPrice}${extraOfficeCopy() ? ` for your first office. ${extraOfficeCopy()}` : ", per office."}`
-    : `Your price: ${monthlyPrice} or ${annualPrice}, per office (${currency}).`;
+  const priceLine = applicationPriceLine({
+    country,
+    visitorCountry,
+    touched: countryTouched,
+    extraOffice: currency === "USD" ? extraOfficeCopy() : "",
+  });
   const countryPage = countryPagePath(country);
   const countryPageName = countryPage ? COUNTRY_PAGES[country]?.name : null;
 
@@ -265,7 +268,7 @@ function GetStartedInner({
                 onClick={changeCountry}
                 className="mt-1 min-h-11 text-left text-sm font-bold text-neuro-orange underline underline-offset-2"
               >
-                Not in {countryNameForSentence(country)}? Change country
+                {changeCountryLabel(country)}
               </button>
               {countryPage && countryPageName ? (
                 <p className="text-sm text-neuro-navy/70">
@@ -341,7 +344,7 @@ function GetStartedInner({
                   ))}
                 </select>
               </label>
-              <p className="text-sm text-neuro-navy/80">Currency: {currency}. It updates as soon as you choose a country.</p>
+              <p className="text-sm text-neuro-navy/80">Currency: {currencyName(currency)} ({currency}). It updates as soon as you choose a country.</p>
               <label className="flex min-h-11 items-start gap-3 text-base text-neuro-navy">
                 <input
                   type="checkbox"
@@ -401,6 +404,7 @@ export default function GetStartedClient({
   referralSlug = "",
   referredBy = null,
   initialCountry = "US",
+  visitorCountry = null,
   monthlyLabel,
   annualLabel,
 }: {
@@ -408,12 +412,13 @@ export default function GetStartedClient({
   referralSlug?: string
   referredBy?: string | null
   initialCountry?: string
+  visitorCountry?: string | null
   monthlyLabel: string
   annualLabel: string
 }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-neuro-cream flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-neuro-orange" /></div>}>
-      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} initialCountry={initialCountry} monthlyLabel={monthlyLabel} annualLabel={annualLabel} />
+      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} initialCountry={initialCountry} visitorCountry={visitorCountry} monthlyLabel={monthlyLabel} annualLabel={annualLabel} />
     </Suspense>
   );
 }

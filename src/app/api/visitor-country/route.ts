@@ -3,7 +3,7 @@ import { visitorCountryFromHeaders } from "@/lib/applications/visitor-country";
 
 export const dynamic = "force-dynamic";
 
-/** Country with a local price (GB, AU, CA) from the Vercel geo header, or null for US pricing. */
+/** Country the visitor is in, from the Vercel geo header (any ISO code), or null when unknown. */
 export function GET(request: NextRequest) {
   const country = visitorCountryFromHeaders(request.headers, process.env.NODE_ENV === "production");
   return NextResponse.json(
