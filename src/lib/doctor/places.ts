@@ -179,6 +179,7 @@ const LEGACY_TITLES: [string, string][] = [
   ['/doctor/billing', 'Membership and billing'],
   ['/doctor/settings', 'Settings'],
   ['/doctor/help', 'Help'],
+  ['/doctor/welcome-videos', 'Onboarding videos'],
   ['/doctor/notifications', 'Notifications'],
   ['/doctor/tools', 'Practice tools'],
   ['/doctor/care-plan-closer', 'Care Plan Closer'],

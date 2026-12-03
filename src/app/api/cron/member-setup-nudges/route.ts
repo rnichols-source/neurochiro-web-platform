@@ -91,12 +91,14 @@ async function nudgeOne(admin: any, row: any, now: string): Promise<boolean> {
     igLiveBooked: Boolean(row.live_feature_status && !['not_scheduled', 'not_booked'].includes(row.live_feature_status)),
     textNumber: row.sms_alerts_enabled === true && phones.length > 0,
   })
+  const interviewLinksEmailed = await interviewLinksAlreadyEmailed(admin, row.id)
   const plan = nextNudge({ daysSinceLive: days, done, sentKeys })
     || nextBookingNudge({
       daysSinceLive: days,
       onboardingCallCompleted: row.onboarding_call_status === 'completed',
       done,
       sentKeys,
+      interviewLinksEmailed,
     })
   if (!plan || !row.email) return false
   const { count } = await admin.from('contact_requests').select('id', { count: 'exact', head: true }).eq('doctor_id', row.id).neq('status', 'spam')
@@ -126,4 +128,17 @@ async function nudgeOne(admin: any, row: any, now: string): Promise<boolean> {
     }
   }
   return true
+}
+
+/**
+ * True when this doctor already got the "you finished the onboarding videos" email with both interview links.
+ * If that table is not there yet, or the lookup fails, this is false so the usual nudges keep working.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- same untyped admin client the rest of this file uses
+async function interviewLinksAlreadyEmailed(admin: any, doctorId: string): Promise<boolean> {
+  const found = await settle<{ data?: { sent_at?: string | null } | null; error?: unknown }>(() =>
+    admin.from('onboarding_interview_email').select('sent_at').eq('doctor_id', doctorId).maybeSingle(),
+  )
+  if (!found || found.error) return false
+  return Boolean(found.data?.sent_at)
 }

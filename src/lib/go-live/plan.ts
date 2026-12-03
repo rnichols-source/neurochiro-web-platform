@@ -764,13 +764,18 @@ export function nextNudge(input: {
   return { kind: 'setup', day, step, key }
 }
 
-/** Spotlight and IG Live booking links go out only after the onboarding call, and never on days 1-4. */
+/**
+ * Spotlight and IG Live booking links go out only after the onboarding call, and never on days 1-4.
+ * A member who already got the "you finished the onboarding videos" email has both links, so they get no booking nudge.
+ */
 export function nextBookingNudge(input: {
   daysSinceLive: number
   onboardingCallCompleted: boolean
   done: Record<SetupStep, boolean>
   sentKeys: string[]
+  interviewLinksEmailed?: boolean
 }): NudgePlan | null {
+  if (input.interviewLinksEmailed) return null
   if (!input.onboardingCallCompleted || input.daysSinceLive < 5) return null
   const sent = new Set(input.sentKeys)
   const step = nextUnfinishedStep(input.done, AFTER_CALL_SETUP)
