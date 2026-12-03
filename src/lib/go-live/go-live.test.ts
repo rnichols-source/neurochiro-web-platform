@@ -41,7 +41,9 @@ import {
   processedWebhookAction,
   reconcileIntakeReport,
   reconciliationLetter,
+  retryOrder,
   retryPlanForDoctor,
+  RETRY_START_WINDOW_MS,
   unmatchedPaymentLine,
   planPathB,
   promotionPlan,
@@ -882,6 +884,13 @@ describe('go-live concurrency and retries', () => {
       { step: 'profile', status: 'failed' },
       { step: 'welcome', status: 'skipped' },
     ])?.includes('welcome'), false)
+  })
+
+  it('retries the doctor whose last activity is oldest first', () => {
+    const doctors = new Map<string, number>([['new', 1], ['old', 2], ['mid', 3]])
+    const touched = new Map<string, string>([['new', '2026-12-02T19:00:00Z'], ['old', '2026-12-02T18:00:00Z'], ['mid', '2026-12-02T18:30:00Z']])
+    assert.deepEqual(retryOrder(doctors, touched).map(([id]) => id), ['old', 'mid', 'new'])
+    assert.ok(RETRY_START_WINDOW_MS < 30_000)
   })
 
   it('records a webhook at the start and lets a failed event run again', () => {
