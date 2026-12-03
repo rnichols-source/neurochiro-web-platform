@@ -6,6 +6,7 @@ import { getProducts } from '@/lib/shopify';
 import { EUROPEAN_ISO, toDirectoryCountry } from '@/lib/directory-countries';
 import { excludeDemo } from '@/lib/directory/exclude-demo';
 import { applyPublicListing, excludeTestDoctors } from '@/lib/directory/visibility';
+import { ARTICLES } from '@/lib/articles';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,6 +84,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/marketplace',
     '/nervous-system',
     '/learn',
+    '/learn/faq',
+    '/learn/foundations',
+    '/learn/experience',
+    '/learn/repetition',
     '/pricing',
     '/students',
     '/pricing/students',
@@ -92,6 +97,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/login',
     '/register',
     '/store',
+    '/pro',
+    '/spotlight',
+    '/why-neurochiro',
+    '/join',
   ].map((route) => ({
     url: `${BASE_URL}${route}`,
     lastModified: new Date().toISOString(),
@@ -159,5 +168,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] shopify products skipped');
   }
 
-  return [...routes, ...productRoutes, ...regionalRoutes, ...doctorRoutes, ...seminarRoutes, ...cityRoutes];
+  const articleRoutes = ARTICLES.map((article) => ({
+    url: `${BASE_URL}/learn/${article.slug}`,
+    lastModified: new Date().toISOString(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.6,
+  }));
+
+  return [...routes, ...productRoutes, ...regionalRoutes, ...doctorRoutes, ...seminarRoutes, ...cityRoutes, ...articleRoutes];
 }

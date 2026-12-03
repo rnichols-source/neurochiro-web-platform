@@ -89,7 +89,7 @@ export default function RootLayout({
         "logo": "https://www.neurochiro.co/logo.png",
         "sameAs": [
           "https://facebook.com/neurochiro",
-          "https://instagram.com/neurochiro",
+          "https://www.instagram.com/neurochirodirectory",
           "https://twitter.com/neurochiro",
           "https://www.linkedin.com/company/neurochiro"
         ],
