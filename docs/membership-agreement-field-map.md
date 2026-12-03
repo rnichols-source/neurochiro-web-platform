@@ -1,6 +1,6 @@
 # Signature field map
 
-Source agreement version: 2026-12-02c.
+Source agreement version: 2026-12-03.
 Coordinates use the PDF origin at the bottom left of a US Letter page (612 x 792 points). DocuSign's API often wants inches from the top left; those columns are included.
 
 Fillable PDF pages: 7. Template PDF pages: 7. Pages 1-5 are the agreement text. Later pages are the fill-in, initials, and signature pages. Field coordinates below are the same in both PDFs.
