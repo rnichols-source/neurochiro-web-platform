@@ -180,10 +180,13 @@ export async function signInWithProvider(provider: 'google', redirectUrl?: strin
   }
   const supabase = createServerSupabase()
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://neurochiro.co'
+  const callback = next
+    ? `${siteUrl}/api/auth/callback?next=${encodeURIComponent(next)}`
+    : `${siteUrl}/api/auth/callback`
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: `${siteUrl}/api/auth/callback`,
+      redirectTo: callback,
     },
   })
   if (error) return redirect(`/login?error=${encodeURIComponent(error.message)}`)

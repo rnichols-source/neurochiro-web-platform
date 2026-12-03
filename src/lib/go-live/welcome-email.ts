@@ -7,7 +7,7 @@ import { plainList, type WelcomeProfile } from './welcome-profile.ts'
 export const GO_LIVE_WELCOME_SUBJECT_PREFIX = 'Your NeuroChiro profile is live'
 
 const RESET_PAGE = 'https://neurochiro.co/reset-password'
-const LOGIN_URL_WWW = 'https://www.neurochiro.co/login'
+const LOGIN_URL_WWW = 'https://www.neurochiro.co/login?next=%2Fdoctor%2Fwelcome-videos'
 const CODE_FROM = 'support@neurochirodirectory.com'
 
 export type GoLiveWelcomeInput = {
@@ -132,7 +132,7 @@ export function safeReceiptUrl(value: string | undefined): string {
 export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
   const profile = safeProfileUrl(input.profileUrl)
   const email = input.to.trim()
-  const reset = `${RESET_PAGE}?email=${encodeURIComponent(email)}`
+  const reset = `${RESET_PAGE}?email=${encodeURIComponent(email)}&next=${encodeURIComponent('/doctor/welcome-videos')}`
   const resetHref = escapeHtml(reset)
   const profileHref = escapeHtml(profile)
   const hello = greeting(input.firstName, input.lastName)

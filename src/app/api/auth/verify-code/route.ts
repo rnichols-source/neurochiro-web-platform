@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { rateLimit, getIP } from '@/lib/rate-limit';
+import { postPasswordReturnPath } from '@/lib/auth/safe-return-path';
 
 const limiter = rateLimit('verify-code', { maxRequests: 5, windowMs: 15 * 60_000 });
 
@@ -11,7 +12,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 });
   }
 
-  const { email, code, newPassword } = await request.json();
+  const { email, code, newPassword, next: requestedNext } = await request.json();
 
   if (!email || !code || !newPassword) {
     return NextResponse.json({ error: 'All fields required' }, { status: 400 });
@@ -92,5 +93,15 @@ export async function POST(request: NextRequest) {
 
   console.log(`[VERIFY_CODE] Password updated for ${email}`);
 
-  return NextResponse.json({ success: true });
+  const resolvedUserId = userId || (await supabase.from('profiles').select('id').eq('email', email).maybeSingle()).data?.id;
+  let isDoctor = false;
+  if (resolvedUserId) {
+    const { data: doctor } = await supabase.from('doctors').select('id').eq('user_id', resolvedUserId).maybeSingle();
+    isDoctor = Boolean(doctor?.id);
+  }
+  // Doctors land on the videos page after setting a password, unless a
+  // same-site next was already in the link. That page is also fine if
+  // they already finished the videos.
+  const next = postPasswordReturnPath({ requestedNext, isDoctor, videosFinished: false });
+  return NextResponse.json({ success: true, next });
 }
