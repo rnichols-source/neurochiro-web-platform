@@ -30,13 +30,19 @@ export async function GET(request: Request) {
       // Check if this is a student without an active subscription
       // Prevents OAuth from bypassing the paywall
       const { data: { user } } = await supabase.auth.getUser()
+      let claimedListing = false
       if (user) {
+        // A Google login whose email is on a paid doctor listing becomes that
+        // doctor's portal login, instead of staying a patient account.
+        const { claimPaidListingOnLogin } = await import('@/lib/auth/claim-paid-listing')
+        claimedListing = await claimPaidListingOnLogin(user.id).catch(() => false)
         const { claimPendingCareInvites } = await import('@/lib/community/data')
         await claimPendingCareInvites(user.id, user.email || null).catch(() => undefined)
       }
 
-      console.log(`[AUTH_CALLBACK] Successfully exchanged code. Redirecting to: ${next}`);
-      return redirectClearingReturn(`${origin}${next}`)
+      const destination = claimedListing && next === '/' ? '/doctor/dashboard' : next
+      console.log(`[AUTH_CALLBACK] Successfully exchanged code. Redirecting to: ${destination}`);
+      return redirectClearingReturn(`${origin}${destination}`)
     } else {
       console.error("[AUTH_CALLBACK] Exchange error:", error.message);
     }
