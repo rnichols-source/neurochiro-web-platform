@@ -3,15 +3,24 @@ import { MapPin, ArrowRight, CheckCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { slugToCity, STATE_NAMES, getCityCoords } from "@/lib/city-data";
-import { getDoctorsNearCity, getNearestDoctors, getNearbyCityPages, type CityDoctor } from "../actions";
+import { getDoctorsNearCity, getNearestDoctors, getNearbyCityPages, getCityCenterFromDoctors, type CityDoctor } from "../actions";
+import { cityDataFaqs, cityIntroParagraphs, summarizeCityDoctors } from "@/lib/city-copy";
 import { formatDistance } from "@/lib/geo";
 import Footer from "@/components/landing/Footer";
 import FindSomeoneForm from "./FindSomeoneForm";
 import CityDoctorCard from "./CityDoctorCard";
 import { isPracticeListing, listingDisplayName } from "@/lib/listing-display";
 
-// Force dynamic rendering — database queries change as doctors join
-export const dynamic = 'force-dynamic';
+// Cached for an hour, then rebuilt in the background. Doctors joining show up
+// within the hour, and visitors and Googlebot get a cached page instead of a
+// fresh database round trip. No cities are prebuilt, each one is generated on
+// its first visit and cached from there.
+export const revalidate = 3600;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -48,11 +57,21 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
   let lat = coords?.lat || 0;
   let lng = coords?.lng || 0;
 
-  // Fallback: geocode via Nominatim for cities not in the static lookup
+  // Next: the center of the doctors we already list in that city
+  if (!lat || !lng) {
+    const center = await getCityCenterFromDoctors(slug, state);
+    if (center) {
+      lat = center.lat;
+      lng = center.lng;
+    }
+  }
+
+  // Last resort: geocode via Nominatim, cached for a day so one city is one lookup
   if (!lat || !lng) {
     try {
       const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(`${city}, ${state}, USA`)}&limit=1`, {
         headers: { 'User-Agent': 'NeuroChiro/1.0 (neurochiro.co)' },
+        next: { revalidate: 86400 },
       });
       const data = await res.json();
       if (data[0]) {
@@ -87,7 +106,25 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
     about: { '@type': 'MedicalSpecialty', name: 'Chiropractic' },
   };
 
+  const doctorFact = (d: CityDoctor) => ({
+    name: isPracticeListing(d) ? listingDisplayName(d) : (d.clinic_name || `Dr. ${d.first_name} ${d.last_name}`),
+    city: d.city,
+    state: d.state,
+    distance_miles: d.distance_miles,
+    accepting_new_patients: d.accepting_new_patients,
+    offers_telehealth: d.offers_telehealth,
+    accepts_walkins: d.accepts_walkins,
+    specialties: d.specialties,
+  });
+  const facts = summarizeCityDoctors(city, state, stateName, nearbyDoctors.map(doctorFact));
+  if (!hasLocalDoctors && nearestDoctors[0]) {
+    const closest = doctorFact(nearestDoctors[0]);
+    facts.nearest = { name: closest.name, miles: Math.round(closest.distance_miles) };
+  }
+  const introParagraphs = hasLocalDoctors ? cityIntroParagraphs(facts, nearbyCities) : [];
+
   const cityFaqs = [
+    ...cityDataFaqs(facts),
     { q: `How do I find a nervous system chiropractor near ${city}?`, a: `Browse the doctors listed on this page, or search the full NeuroChiro directory. Every doctor listed has been reviewed and focuses on nervous system care.` },
     { q: 'Do I need a referral?', a: 'No. You can contact any doctor on this page directly. Most accept new patients without a referral.' },
     { q: 'Does insurance cover this?', a: 'Many insurance plans cover chiropractic. Coverage varies by plan and provider. Contact the office directly to verify your benefits before your first visit.' },
@@ -191,6 +228,14 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
       <div className="max-w-3xl mx-auto px-6 py-12">
         {hasLocalDoctors ? (
           <>
+            {introParagraphs.length > 0 && (
+              <div className="mb-8 space-y-3 text-neuro-navy/80 text-[15px] leading-relaxed">
+                {introParagraphs.map((paragraph, i) => (
+                  <p key={i}>{paragraph}</p>
+                ))}
+              </div>
+            )}
+
             {/* Doctor cards */}
             <div className="space-y-4 mb-12">
               {nearbyDoctors.map((doc) => (
