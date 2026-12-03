@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { deliverApprovalNotices, approvalText } from './approval-sms.ts'
 import { approveApplication, type BillingPort, type ChargeResult } from './decide.ts'
-import { APPROVED_SUBJECT, ONBOARDING_CALL_URL } from './emails.ts'
+import { APPROVED_SUBJECT } from './emails.ts'
+import { ONBOARDING_VIDEOS_URL } from '../onboarding-videos/config.ts'
 import type { ApplicationRecord } from './decide.ts'
 
 const NOW = '2026-11-04T16:00:00.000Z'
@@ -75,7 +76,8 @@ describe('approval email and text', () => {
     assert.doesNotMatch(decision.email?.html || '', /IG Live/)
     assert.match(decision.email?.html || '', /neurochiro\.co\/login/)
     assert.match(decision.email?.html || '', /Dr\. Ray/)
-    assert.match(decision.email?.html || '', new RegExp(ONBOARDING_CALL_URL.replace(/[.]/g, '\\.')))
+    assert.match(decision.email?.html || '', new RegExp(ONBOARDING_VIDEOS_URL.replace(/[.]/g, '\\.')))
+    assert.doesNotMatch(decision.email?.html || '', /onboarding call|calendly\.com/)
     assert.equal(decision.sms?.to, '+18645550100')
     assert.match(decision.sms?.body || '', /Dr\. Lovelace, your NeuroChiro profile is live/)
     assert.doesNotMatch(decision.sms?.body || '', /!/)
@@ -84,7 +86,8 @@ describe('approval email and text', () => {
     assert.ok((decision.sms?.body || '').length <= 320)
     const longText = approvalText('Wolfeschlegelsteinhausenbergerdorff', `https://neurochiro.co/directory/${'a'.repeat(80)}`)
     assert.match(longText, /Reply STOP to opt out\.$/)
-    assert.match(longText, /neurochiro-onboarding-call/)
+    assert.match(longText, /doctor\/welcome-videos/)
+    assert.doesNotMatch(longText, /onboarding call|calendly\.com/)
 
     const emails: string[] = []
     const texts: Array<{ to: string; content: string }> = []

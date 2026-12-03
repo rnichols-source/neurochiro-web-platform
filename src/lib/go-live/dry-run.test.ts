@@ -23,7 +23,7 @@ describe('doctor go-live dry run', () => {
     assert.doesNotMatch(report.profile.firstVisit, /alignlife|patient/i)
   })
 
-  it('welcomes with the personal note and the onboarding link only', () => {
+  it('welcomes with the personal note and the onboarding videos link only', () => {
     assert.equal(report.welcome.subject, 'Your NeuroChiro profile is live, Dr. Ada')
     assert.equal(report.welcome.hasOnboarding, true)
     assert.equal(report.welcome.hasLogin, true)
@@ -32,7 +32,8 @@ describe('doctor go-live dry run', () => {
     assert.match(report.welcome.html, /Hi Dr\. Ada,/)
     assert.match(report.welcome.html, /reset-password\?email=/)
     assert.doesNotMatch(report.welcome.html, /auth\/activate/)
-    assert.match(report.sms, /neurochiro-onboarding-call/)
+    assert.match(report.sms, /doctor\/welcome-videos/)
+    assert.doesNotMatch(report.sms, /neurochiro-onboarding-call|calendly\.com/)
     assert.match(report.sms, /neurochiro\.co\/login/)
     assert.doesNotMatch(report.sms, /!|Spotlight|IG Live/)
   })

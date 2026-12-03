@@ -5,6 +5,7 @@
  * Email 1B: Join Packet (agreement + call booking + payment info)
  * Email 2:  Profile Live (profile card + login link + remaining steps)
  * Email 3:  Post-Call (spotlight interview + IG live + social assets)
+ * Email 3B: Interview links after the onboarding videos (spotlight interview + IG live)
  * Nudge A:  Agreement reminder
  * Nudge B:  Call booking reminder
  */
@@ -13,6 +14,7 @@ import { Resend } from 'resend'
 import { wrapEmail } from '@/lib/email-template'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { ONBOARDING_CONFIG } from '@/lib/onboarding-config'
+import { interviewLinksBody, interviewLinksSubject } from '@/lib/onboarding-videos/email'
 
 // ── Resend client (transactional) ──
 
@@ -266,6 +268,19 @@ ${orangeButton(ONBOARDING_CONFIG.CALENDLY_IG_LIVE, 'Book Your IG Live Slot')}
 
   const html = wrapEmail(body)
   return sendEmail(doctor.email, `Next steps after our call, Dr. ${firstName}`, html)
+}
+
+// ── Email 3B: Interview links after the onboarding videos ──
+// Same sender, template and Calendly links as the post-call email. The caller
+// decides when to send and records that it did, so this only builds and sends.
+
+export async function sendInterviewLinksEmail(doctor: Pick<OnboardingDoctor, 'first_name' | 'email'>) {
+  const body = interviewLinksBody({
+    firstName: doctor.first_name,
+    spotlightUrl: ONBOARDING_CONFIG.CALENDLY_SPOTLIGHT,
+    igLiveUrl: ONBOARDING_CONFIG.CALENDLY_IG_LIVE,
+  })
+  return sendEmail(doctor.email, interviewLinksSubject(doctor.first_name), wrapEmail(body))
 }
 
 // ── Nudge A: Agreement Reminder ──

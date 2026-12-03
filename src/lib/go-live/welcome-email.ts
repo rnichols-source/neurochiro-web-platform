@@ -1,6 +1,6 @@
 import { escapeHtml } from '../students/html.ts'
 import { canonicalizeSigningUrl } from '../membership-agreement/tokens.ts'
-import { ONBOARDING_CALL_URL } from '../applications/emails.ts'
+import { ONBOARDING_VIDEOS_URL } from '../onboarding-videos/config.ts'
 import { receiptSentence, type ReceiptDetails } from './receipt.ts'
 import { plainList, type WelcomeProfile } from './welcome-profile.ts'
 
@@ -71,11 +71,8 @@ export function welcomeDayPart(at: Date): 'today' | 'tonight' {
 }
 
 export function welcomeHasOtherBookingLink(html: string): boolean {
-  const found = html.match(/https:\/\/calendly\.com\/[^\s"'<>]+/gi) || []
-  return found.some((url) => {
-    const clean = url.replace(/[.,)]+$/, '')
-    return !clean.startsWith(ONBOARDING_CALL_URL)
-  })
+  // The welcome should not include any Calendly booking link. Interview links go out after the videos.
+  return /https:\/\/calendly\.com\//i.test(html)
 }
 
 function safeProfileUrl(value: string): string {
@@ -140,7 +137,7 @@ export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
   const profileHref = escapeHtml(profile)
   const hello = greeting(input.firstName, input.lastName)
   const coOwners = input.profile?.coOwners || []
-  const joinNote = coOwners.length ? `, and ${escapeHtml(plainList(coOwners))} ${coOwners.length === 1 ? 'is' : 'are'} welcome to join` : ''
+  const joinNote = coOwners.length ? `, and ${escapeHtml(plainList(coOwners))} ${coOwners.length === 1 ? 'is' : 'are'} welcome to watch them too` : ''
   const section = (title: string, body: string) => `\n<p><strong>${title}</strong><br>${body}</p>`
   const agreementUrl = canonicalizeSigningUrl(input.agreementUrl)
   const agreementBlock = agreementUrl
@@ -153,9 +150,9 @@ export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
     'LOGGING IN',
     `To get into the doctor portal, use ${escapeHtml(email)} at <a href="${LOGIN_URL_WWW}">${LOGIN_URL_WWW}</a>. If you still need to set a password, go to <a href="${resetHref}">${resetHref}</a>, click "Didn't get the code? Resend it," and enter the 8-digit code that comes to that email from ${CODE_FROM}. It expires in 15 minutes.`,
   )
-  const callBlock = section(
-    'YOUR ONBOARDING CALL',
-    `Grab a time for your onboarding call here${joinNote}: <a href="${ONBOARDING_CALL_URL}">${ONBOARDING_CALL_URL}</a><br>On the call we'll go over your profile and get your NeuroChiro Spotlight interview and Weekly Adjustment Instagram Live on the calendar. The Spotlight is a relaxed conversation. The full episode goes on YouTube and the NeuroChiro Spotlight podcast, and clips get shared on Instagram, TikTok, and YouTube.`,
+  const videosBlock = section(
+    'WATCH YOUR ONBOARDING VIDEOS',
+    `Your next step is eight short videos, about 9 minutes in all, that walk you through everything${joinNote}. When you finish, you automatically get both interview booking links by email and text, so you can grab your spots for the NeuroChiro Spotlight interview and the Weekly Adjustment Instagram Live: <a href="${ONBOARDING_VIDEOS_URL}">${ONBOARDING_VIDEOS_URL}</a>`,
   )
   const firstWeekBlock = input.firstWeek
     ? section(
@@ -174,7 +171,7 @@ export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
   const html = `
 <p>${hello}</p>
 <p>${introParagraph(input, profileHref, coOwners)}</p>
-<p>${builtParagraph(input.profile)}</p>${agreementBlock}${loginBlock}${callBlock}${firstWeekBlock}${receiptBlock}
+<p>${builtParagraph(input.profile)}</p>${agreementBlock}${loginBlock}${videosBlock}${firstWeekBlock}${receiptBlock}
 <p>Talk soon,<br>Dr. Ray</p>
 `.trim()
   return {

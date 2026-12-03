@@ -3,14 +3,12 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Calendar, CheckCircle2, Phone, Image as ImageIcon, Video, Star, Zap, BarChart3, Mail } from 'lucide-react';
+import { Phone, Image as ImageIcon, Video, Star, Zap, BarChart3, Mail } from 'lucide-react';
 import { DOCTOR_PRO_FEATURES_MINIMAL } from '@/lib/membership-value';
 import { createClient } from '@/lib/supabase';
 import { firstName } from '@/lib/portal/greeting';
 import type { ApplicationGate } from '@/lib/applications/gate-kind';
 import { DR_RAY_REVIEW_STEPS, DR_RAY_SIGN_OFF } from '@/lib/applications/next-steps';
-
-const CALENDLY_URL = 'https://calendly.com/drray-neurochirodirectory/neurochiro-onboarding-call';
 
 function ReviewScreen({ title, body, steps, signOff, action }: { title: string; body?: string; steps?: readonly string[]; signOff?: string; action?: { href: string; label: string } }) {
   return (
@@ -98,34 +96,22 @@ export default function OnboardingGate({
 
   const icons = [Phone, ImageIcon, Video, Star, Zap, BarChart3, Mail];
   const name = firstName(doctorName);
+  void callStatus;
 
   return (
     <div className="onboarding-gate min-h-dvh bg-[#0F1A24] flex items-center justify-center px-6 py-12">
       <div className="max-w-lg w-full">
         <div className="text-center mb-8">
           <div className="w-20 h-20 rounded-full bg-neuro-orange/20 flex items-center justify-center mx-auto mb-6">
-            <Calendar className="w-10 h-10 text-neuro-orange" />
+            <Video className="w-10 h-10 text-neuro-orange" />
           </div>
           <h1 className="text-2xl font-bold text-white mb-2">
-            {callStatus === 'booked' ? 'Your call is booked' : `Welcome${name && name !== 'there' ? `, Dr. ${name}` : ''}`}
+            {`Welcome${name && name !== 'there' ? `, Dr. ${name}` : ''}`}
           </h1>
-          <p className="text-white/70 leading-relaxed">
-            {callStatus === 'booked'
-              ? 'Dr. Ray is looking forward to meeting you. Your account will be activated after the call.'
-              : 'Book a short onboarding call with Dr. Ray to activate your account.'}
+          <p className="text-white/70 leading-relaxed mb-8">
+            Your application is being reviewed. Once you are approved, you will get eight short onboarding videos in your portal, about 9 minutes in all, that walk you through everything.
           </p>
         </div>
-        {callStatus !== 'booked' ? (
-          <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" className="w-full min-h-11 py-4 bg-neuro-orange text-white font-bold rounded-xl text-center text-sm flex items-center justify-center gap-2 mb-8">
-            <Calendar className="w-5 h-5" />
-            Book your onboarding call
-          </a>
-        ) : (
-          <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-5 text-center mb-8">
-            <CheckCircle2 className="w-8 h-8 text-green-400 mx-auto mb-2" />
-            <p className="text-green-400 font-bold text-sm">Call booked. Check your email for the calendar invite.</p>
-          </div>
-        )}
         <div className="bg-white/5 border border-white/10 rounded-xl p-6 mb-6">
           <p className="text-neuro-orange text-sm font-bold mb-4">What you get every month</p>
           <div className="space-y-3">

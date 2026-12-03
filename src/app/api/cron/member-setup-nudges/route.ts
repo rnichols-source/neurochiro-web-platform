@@ -7,6 +7,8 @@ import { sendApplicationEmail } from '@/lib/applications/notify'
 import { readSmsConfig } from '@/lib/sms/config'
 import { quoSend } from '@/lib/sms/quo'
 import { settle } from '@/lib/go-live/settle'
+import { loadCompletedParts } from '@/lib/onboarding-videos/server'
+import { allRequiredDone } from '@/lib/onboarding-videos/logic'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -91,12 +93,16 @@ async function nudgeOne(admin: any, row: any, now: string): Promise<boolean> {
     igLiveBooked: Boolean(row.live_feature_status && !['not_scheduled', 'not_booked'].includes(row.live_feature_status)),
     textNumber: row.sms_alerts_enabled === true && phones.length > 0,
   })
+  const interviewLinksEmailed = await interviewLinksAlreadyEmailed(admin, row.id)
+  const videosProgress = await loadCompletedParts(admin, row.id).catch(() => ({ parts: [] as number[], ready: false }))
   const plan = nextNudge({ daysSinceLive: days, done, sentKeys })
     || nextBookingNudge({
       daysSinceLive: days,
       onboardingCallCompleted: row.onboarding_call_status === 'completed',
       done,
       sentKeys,
+      interviewLinksEmailed,
+      onboardingVideosCompleted: videosProgress.ready && allRequiredDone(videosProgress.parts),
     })
   if (!plan || !row.email) return false
   const { count } = await admin.from('contact_requests').select('id', { count: 'exact', head: true }).eq('doctor_id', row.id).neq('status', 'spam')
@@ -126,4 +132,17 @@ async function nudgeOne(admin: any, row: any, now: string): Promise<boolean> {
     }
   }
   return true
+}
+
+/**
+ * True when this doctor already got the interview links by email or text after finishing the onboarding videos.
+ * If that table is not there yet, or the lookup fails, this is false so the usual nudges keep working.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- same untyped admin client the rest of this file uses
+async function interviewLinksAlreadyEmailed(admin: any, doctorId: string): Promise<boolean> {
+  const found = await settle<{ data?: { sent_at?: string | null; sms_sent_at?: string | null } | null; error?: unknown }>(() =>
+    admin.from('onboarding_interview_email').select('sent_at, sms_sent_at').eq('doctor_id', doctorId).maybeSingle(),
+  )
+  if (!found || found.error) return false
+  return Boolean(found.data?.sent_at || found.data?.sms_sent_at)
 }
