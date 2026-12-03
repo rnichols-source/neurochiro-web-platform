@@ -43,6 +43,10 @@ export type TvSubscription = {
   canceledAt: string | null
   confirmationEmailedAt: string | null
   intakeEmailedAt: string | null
+  shippedEmailedAt: string | null
+  trackingUrl: string | null
+  yodeckPlaylist: string | null
+  reminderMonth: string | null
   createdAt: string
 }
 
@@ -105,6 +109,10 @@ function fromRow(row: any): TvSubscription {
     canceledAt: row.canceled_at ?? null,
     confirmationEmailedAt: row.confirmation_emailed_at ?? null,
     intakeEmailedAt: row.intake_emailed_at ?? null,
+    shippedEmailedAt: row.shipped_emailed_at ?? null,
+    trackingUrl: row.tracking_url ?? null,
+    yodeckPlaylist: row.yodeck_playlist ?? null,
+    reminderMonth: row.reminder_month ?? null,
     createdAt: row.created_at,
   }
 }
@@ -196,13 +204,15 @@ export async function tvById(id: string): Promise<TvSubscription | null> {
   return fromRow(data)
 }
 
+export type TvEmailColumn = 'confirmation_emailed_at' | 'intake_emailed_at' | 'shipped_emailed_at'
+
 /** Marks the first send of an email column. Returns true only for the caller that claimed it. */
-export async function claimEmail(id: string, column: 'confirmation_emailed_at' | 'intake_emailed_at'): Promise<boolean> {
+export async function claimEmail(id: string, column: TvEmailColumn): Promise<boolean> {
   const { data, error } = await table().update({ [column]: new Date().toISOString() }).eq('id', id).is(column, null).select('id')
   return !error && Array.isArray(data) && data.length > 0
 }
 
-export async function releaseEmail(id: string, column: 'confirmation_emailed_at' | 'intake_emailed_at'): Promise<void> {
+export async function releaseEmail(id: string, column: TvEmailColumn): Promise<void> {
   await table().update({ [column]: null }).eq('id', id)
 }
 
@@ -289,4 +299,25 @@ export async function uploadLogo(subscriptionRowId: string, file: File): Promise
   const uploaded = await createAdminClient().storage.from(TV_LOGO_BUCKET).upload(path, bytes, { contentType: file.type, upsert: true })
   if (uploaded.error) return { error: 'The logo did not upload. Try again or email it to us.' }
   return { path }
+}
+
+/** Active Custom-plan offices, for the monthly "changes due by the 20th" reminder. */
+export async function listActiveCustom(limit = 500): Promise<TvSubscription[]> {
+  const { data, error } = await table().select('*').eq('tier', 'custom').eq('status', 'active').limit(limit)
+  return error ? [] : (data || []).map(fromRow)
+}
+
+/** Records the month a reminder went out. Returns true only for the caller that claimed it. */
+export async function claimReminderMonth(id: string, month: string): Promise<boolean> {
+  const { data, error } = await table()
+    .update({ reminder_month: month, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .or(`reminder_month.is.null,reminder_month.neq.${month}`)
+    .select('id')
+  return !error && Array.isArray(data) && data.length > 0
+}
+
+export async function setFulfillmentText(id: string, field: 'tracking_url' | 'yodeck_playlist', value: string | null): Promise<boolean> {
+  const { error } = await table().update({ [field]: value, updated_at: new Date().toISOString() }).eq('id', id)
+  return !error
 }
