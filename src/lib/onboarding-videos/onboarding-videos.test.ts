@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { CLAIM_STALE_MS, ONBOARDING_VIDEO_PARTS, ONBOARDING_VIDEOS_URL, REQUIRED_PARTS, isValidPart, vimeoEmbedUrlFor } from './config.ts'
-import { allRequiredDone, bothBooked, interviewBooked, pickConsentedMobile, reachedWatchedPoint, sendDecision, textDecision, vimeoProgressFromMessage } from './logic.ts'
+import { allRequiredDone, bothBooked, interviewBooked, pickConsentedMobile, reachedWatchedPoint, sendDecision, textDecision, vimeoMethodReply, vimeoProgressFromMessage } from './logic.ts'
 import { interviewLinksBody, interviewLinksSms, interviewLinksSubject } from './email.ts'
 import { ONBOARDING_CONFIG } from '../onboarding-config.ts'
 import { nextBookingNudge, type SetupStep } from '../go-live/plan.ts'
@@ -57,6 +57,9 @@ describe('vimeo postMessage progress', () => {
     assert.deepEqual(vimeoProgressFromMessage(JSON.stringify({ event: 'ended' })), { event: 'ended' })
     assert.equal(vimeoProgressFromMessage({ method: 'getDuration', value: 91 }), null)
     assert.equal(vimeoProgressFromMessage('not-json'), null)
+    assert.deepEqual(vimeoMethodReply({ method: 'getCurrentTime', value: 87.004 }), { method: 'getCurrentTime', value: 87.004 })
+    assert.deepEqual(vimeoMethodReply(JSON.stringify({ method: 'getDuration', value: 91 })), { method: 'getDuration', value: 91 })
+    assert.equal(vimeoMethodReply({ method: 'play' }), null)
   })
 })
 

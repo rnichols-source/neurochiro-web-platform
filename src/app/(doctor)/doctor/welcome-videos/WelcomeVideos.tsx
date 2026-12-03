@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { markVideoWatched } from './actions'
-import { reachedWatchedPoint, vimeoProgressFromMessage } from '@/lib/onboarding-videos/logic'
+import { reachedWatchedPoint, vimeoMethodReply, vimeoProgressFromMessage } from '@/lib/onboarding-videos/logic'
 
 type Part = { part: number; title: string; url: string | null }
 
@@ -80,16 +80,42 @@ function VimeoEmbed({ part, src, onWatched }: { part: number; src: string; onWat
       onWatchedRef.current(part)
     }
 
+    let lastSeconds: number | null = null
+    let lastDuration: number | null = null
+    function considerTimes() {
+      if (lastSeconds == null || lastDuration == null) return
+      maybeSave(lastSeconds, lastDuration)
+    }
+
+    function askTime() {
+      const frame = iframeRef.current?.contentWindow
+      if (!frame) return
+      frame.postMessage(JSON.stringify({ method: 'getCurrentTime' }), '*')
+      frame.postMessage(JSON.stringify({ method: 'getDuration' }), '*')
+    }
+
     function onMessage(event: MessageEvent) {
       if (cancelled) return
       if (event.origin !== 'https://player.vimeo.com' && event.origin !== 'https://vimeo.com') return
       if (iframeRef.current?.contentWindow && event.source && event.source !== iframeRef.current.contentWindow) return
       const progress = vimeoProgressFromMessage(event.data)
-      if (!progress) return
-      if (progress.event === 'ended') markEnded()
-      else maybeSave(progress.seconds, progress.duration)
+      if (progress) {
+        if (progress.event === 'ended') markEnded()
+        else maybeSave(progress.seconds, progress.duration)
+      }
+      const reply = vimeoMethodReply(event.data)
+      if (reply?.method === 'getCurrentTime') {
+        lastSeconds = reply.value
+        considerTimes()
+      }
+      if (reply?.method === 'getDuration') {
+        lastDuration = reply.value
+        considerTimes()
+      }
     }
     window.addEventListener('message', onMessage)
+    const poll = window.setInterval(askTime, 1000)
+    askTime()
 
     void loadVimeoPlayer().then((Player) => {
       if (cancelled || !iframeRef.current) return
@@ -104,6 +130,7 @@ function VimeoEmbed({ part, src, onWatched }: { part: number; src: string; onWat
 
     return () => {
       cancelled = true
+      window.clearInterval(poll)
       window.removeEventListener('message', onMessage)
       player?.off('timeupdate')
       player?.off('ended')

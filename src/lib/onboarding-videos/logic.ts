@@ -30,6 +30,20 @@ export function vimeoProgressFromMessage(data: unknown): VimeoProgressMessage | 
   return { event: 'timeupdate', seconds, duration }
 }
 
+/** Read a numeric method reply such as getCurrentTime or getDuration. */
+export function vimeoMethodReply(data: unknown): { method: string; value: number } | null {
+  let parsed: unknown = data
+  if (typeof data === 'string') {
+    try { parsed = JSON.parse(data) } catch { return null }
+  }
+  if (!parsed || typeof parsed !== 'object') return null
+  const method = 'method' in parsed ? (parsed as { method?: unknown }).method : null
+  const value = 'value' in parsed ? (parsed as { value?: unknown }).value : null
+  if (typeof method !== 'string' || !method) return null
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  return { method, value }
+}
+
 export function allRequiredDone(completed: Iterable<number>, required: number[] = REQUIRED_PARTS): boolean {
   const have = new Set(completed)
   return required.every((part) => have.has(part))
