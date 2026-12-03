@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { LEGACY_STORE_PRODUCT_IDS } from "./src/lib/legacy-store-ids";
 import { JOB_REDIRECTS } from "./src/lib/jobs/redirects";
+import { LEGACY_DIRECTORY_REDIRECTS } from "./src/lib/legacy-directory/redirects";
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -56,6 +57,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ["lucide-react", "framer-motion"],
   async redirects() {
     return [
+      // Retired neurochirodirectory.com host: first, so its rules win over the shared ones below.
+      ...LEGACY_DIRECTORY_REDIRECTS,
       {
         source: '/directory/city/:path*',
         destination: '/chiropractor/:path*',
