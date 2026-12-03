@@ -12,6 +12,8 @@ export interface Article {
   img: string;
   sections: ArticleSection[];
   takeaways: string[];
+  /** Optional links shown under the article, for example city pages. */
+  links?: { label: string; href: string }[];
 }
 
 export const ARTICLES: Article[] = [
@@ -230,6 +232,55 @@ export const ARTICLES: Article[] = [
       "Dysregulation means losing the ability to recover from stress.",
       "Symptoms include chronic fatigue, brain fog, and digestive distress.",
       "Physical signs include poor posture, shallow breathing, and teeth grinding."
+    ]
+  },
+  {
+    slug: "first-visit-nervous-system-chiropractor",
+    title: "What to Expect at Your First Visit to a Nervous System Chiropractor",
+    category: "Basics",
+    readTime: "6 min",
+    img: "https://images.unsplash.com/photo-1559757175-5700dde675bc?auto=format&fit=crop&q=80&w=800",
+    intro: "A plain walkthrough of a first appointment, from the questions you will be asked to the gentle adjustment and the scans some offices use.",
+    sections: [
+      {
+        heading: "It starts with a conversation",
+        body: "Expect to spend the first part of the visit talking. Your doctor will ask about your health history, your stress, your sleep, how you were born, past injuries, and what you hope to get from care. Patients are often surprised that the first visit is not only about the sore spot that brought them in. Bring a list of medications and any recent imaging, and come with your own questions."
+      },
+      {
+        heading: "The exam looks at how your body is working",
+        body: "A nervous system chiropractor will check posture, movement, muscle tone, and spinal motion. Many offices also use non-invasive scans, such as heart rate variability, thermal, or surface electromyography readings, so you can see objective information next to what you feel. These tools are not a diagnosis. They give you and your doctor a baseline to compare against over time."
+      },
+      {
+        heading: "What an adjustment feels like",
+        body: "Nervous system focused adjustments are usually specific and gentle. Some doctors use their hands, some use a small instrument, and some use very light contact on the upper neck. Doctors who see children often describe the pressure as similar to checking whether a piece of fruit is ripe. You do not need to hear a pop for an adjustment to count, and you can ask your doctor to explain every step before it happens."
+      },
+      {
+        heading: "Your report of findings",
+        body: "Many offices schedule a second visit to go over what they found, what they recommend, how often you would be seen, and what it costs. A good doctor will explain this in plain language, tell you what is and is not known, and refer you to another provider when something is outside chiropractic care. You are free to ask for time to decide."
+      },
+      {
+        heading: "Questions worth asking",
+        body: "Ask how the doctor decides when to adjust and when to wait. Ask what your care plan would look like and how progress will be measured. Ask how they work with children or pregnant patients if that matters to your family. Ask whether you can read the doctor's profile or watch an interview first. On NeuroChiro, many doctors have a Spotlight interview so you can meet them before you book."
+      },
+      {
+        heading: "How to find a doctor",
+        body: "Start with the NeuroChiro directory and filter by city. Each profile lists the doctor's training, techniques, and office details. If you are in one of our larger markets, the city pages list every NeuroChiro doctor nearby, for example Boise, Nashville, San Diego, and Raleigh."
+      }
+    ],
+    takeaways: [
+      "The first visit is mostly a conversation about your health history and goals.",
+      "Scans and exams give you a baseline to compare against over time. They are not a diagnosis.",
+      "Adjustments are usually gentle, and you can ask the doctor to explain each step.",
+      "Ask for a plain language report of findings and take the time you need to decide.",
+      "Read a doctor's profile or watch their interview before you book."
+    ],
+    links: [
+      { label: "Search the NeuroChiro directory", href: "/directory" },
+      { label: "Chiropractors in Boise, ID", href: "/chiropractor/boise-id" },
+      { label: "Chiropractors in Nashville, TN", href: "/chiropractor/nashville-tn" },
+      { label: "Chiropractors in San Diego, CA", href: "/chiropractor/san-diego-ca" },
+      { label: "Chiropractors in Raleigh, NC", href: "/chiropractor/raleigh-nc" },
+      { label: "Watch the Spotlight interviews", href: "/spotlight" }
     ]
   },
   {
