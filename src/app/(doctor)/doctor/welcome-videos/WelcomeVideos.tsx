@@ -1,10 +1,111 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { markVideoWatched } from './actions'
 import { reachedWatchedPoint } from '@/lib/onboarding-videos/logic'
 
 type Part = { part: number; title: string; url: string | null }
+
+type VimeoTime = { seconds: number; duration: number; percent: number }
+
+type VimeoPlayerInstance = {
+  on(event: 'timeupdate' | 'ended', cb: (data: VimeoTime) => void): void
+  off(event: 'timeupdate' | 'ended'): void
+  getDuration(): Promise<number>
+  getCurrentTime(): Promise<number>
+}
+
+type VimeoPlayerCtor = new (el: HTMLIFrameElement) => VimeoPlayerInstance
+
+declare global {
+  interface Window {
+    Vimeo?: { Player: VimeoPlayerCtor }
+  }
+}
+
+let playerScript: Promise<VimeoPlayerCtor> | null = null
+
+function loadVimeoPlayer(): Promise<VimeoPlayerCtor> {
+  if (typeof window !== 'undefined' && window.Vimeo?.Player) return Promise.resolve(window.Vimeo.Player)
+  if (playerScript) return playerScript
+  playerScript = new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>('script[data-nc-vimeo-player]')
+    if (existing) {
+      if (window.Vimeo?.Player) {
+        resolve(window.Vimeo.Player)
+        return
+      }
+      existing.addEventListener('load', () => {
+        if (window.Vimeo?.Player) resolve(window.Vimeo.Player)
+        else reject(new Error('Vimeo player failed to load'))
+      }, { once: true })
+      existing.addEventListener('error', () => reject(new Error('Vimeo player failed to load')), { once: true })
+      return
+    }
+    const script = document.createElement('script')
+    script.src = 'https://player.vimeo.com/api/player.js'
+    script.async = true
+    script.dataset.ncVimeoPlayer = '1'
+    script.onload = () => {
+      if (window.Vimeo?.Player) resolve(window.Vimeo.Player)
+      else reject(new Error('Vimeo player failed to load'))
+    }
+    script.onerror = () => reject(new Error('Vimeo player failed to load'))
+    document.head.appendChild(script)
+  })
+  return playerScript
+}
+
+function VimeoEmbed({ part, src, onWatched }: { part: number; src: string; onWatched: (part: number) => void }) {
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const marked = useRef(false)
+  const onWatchedRef = useRef(onWatched)
+  onWatchedRef.current = onWatched
+
+  useEffect(() => {
+    let player: VimeoPlayerInstance | null = null
+    let cancelled = false
+    marked.current = false
+
+    function maybeSave(seconds: number, duration: number) {
+      if (marked.current || cancelled) return
+      if (!reachedWatchedPoint(seconds, duration)) return
+      marked.current = true
+      onWatchedRef.current(part)
+    }
+
+    void loadVimeoPlayer().then((Player) => {
+      if (cancelled || !iframeRef.current) return
+      player = new Player(iframeRef.current)
+      player.on('timeupdate', (data) => maybeSave(data.seconds, data.duration))
+      player.on('ended', () => {
+        if (marked.current || cancelled) return
+        marked.current = true
+        onWatchedRef.current(part)
+      })
+    }).catch(() => undefined)
+
+    return () => {
+      cancelled = true
+      player?.off('timeupdate')
+      player?.off('ended')
+    }
+  }, [part, src])
+
+  const embed = src.includes('?') ? `${src}&dnt=1` : src
+  return (
+    <div className="mt-3 aspect-video w-full overflow-hidden rounded-lg bg-black">
+      <iframe
+        ref={iframeRef}
+        src={embed}
+        className="h-full w-full"
+        allow="autoplay; fullscreen; picture-in-picture"
+        allowFullScreen
+        title={`Part ${part} onboarding video`}
+      />
+    </div>
+  )
+}
 
 export default function WelcomeVideos({
   parts,
@@ -79,18 +180,7 @@ export default function WelcomeVideos({
                 </button>
               </div>
               {isOpen && item.url ? (
-                <video
-                  className="mt-3 w-full rounded-lg bg-black"
-                  src={item.url}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  onTimeUpdate={(event) => {
-                    const el = event.currentTarget
-                    if (reachedWatchedPoint(el.currentTime, el.duration)) void save(item.part)
-                  }}
-                  onEnded={() => void save(item.part)}
-                />
+                <VimeoEmbed part={item.part} src={item.url} onWatched={(part) => { void save(part) }} />
               ) : null}
             </li>
           )

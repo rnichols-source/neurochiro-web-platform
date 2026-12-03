@@ -1,7 +1,7 @@
 import { createServerSupabase } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import PageHeader from '@/components/portal/PageHeader'
-import { ONBOARDING_VIDEO_PARTS, normalizeVideoBase, videoUrlFor } from '@/lib/onboarding-videos/config'
+import { ONBOARDING_VIDEO_PARTS, vimeoEmbedUrlFor } from '@/lib/onboarding-videos/config'
 import { loadCompletedParts, maybeSendInterviewLinks } from '@/lib/onboarding-videos/server'
 import WelcomeVideos from './WelcomeVideos'
 
@@ -26,11 +26,10 @@ export default async function WelcomeVideosPage() {
     }
   }
 
-  const base = normalizeVideoBase(process.env.ONBOARDING_VIDEO_BASE_URL)
   const parts = ONBOARDING_VIDEO_PARTS.map((item) => ({
     part: item.part,
     title: item.title,
-    url: videoUrlFor(item.part, base),
+    url: vimeoEmbedUrlFor(item.part),
   }))
 
   return (

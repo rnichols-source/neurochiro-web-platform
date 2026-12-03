@@ -1,29 +1,27 @@
 /**
  * The onboarding video series, in order. One place for titles, which parts a
- * member must finish, and where the video files are hosted.
+ * member must finish, and the Unlisted Vimeo embeds that play them.
  *
- * The files are not hosted yet. Set ONBOARDING_VIDEO_BASE_URL on the server
- * (no NEXT_PUBLIC_ prefix needed, the page reads it per request) to the folder
- * that holds part1.mp4 to part8.mp4. Until then the page says the videos are
- * being added and nobody can finish them, so no email goes out early.
+ * The IDs and hashes live here, so the page does not need an env var.
+ * Embeds use https://player.vimeo.com/video/{id}?h={hash}.
  */
 
 export type OnboardingVideoPart = {
   part: number
   title: string
-  /** File name inside the hosting folder. */
-  file: string
+  vimeoId: string
+  vimeoHash: string
 }
 
 export const ONBOARDING_VIDEO_PARTS: OnboardingVideoPart[] = [
-  { part: 1, title: 'Why NeuroChiro works', file: 'part1.mp4' },
-  { part: 2, title: 'How patients find you', file: 'part2.mp4' },
-  { part: 3, title: 'Your profile and the request button', file: 'part3.mp4' },
-  { part: 4, title: 'Requests: Today, People and text alerts', file: 'part4.mp4' },
-  { part: 5, title: 'Network: refer a doctor and Share a doctor', file: 'part5.mp4' },
-  { part: 6, title: 'Your two interviews', file: 'part6.mp4' },
-  { part: 7, title: 'Your website badge and team logins', file: 'part7.mp4' },
-  { part: 8, title: "What's coming in 2027", file: 'part8.mp4' },
+  { part: 1, title: 'Why NeuroChiro works', vimeoId: '1252499495', vimeoHash: '414aca2e23' },
+  { part: 2, title: 'How patients find you', vimeoId: '1252499496', vimeoHash: '6975cfe57d' },
+  { part: 3, title: 'Your profile and the request button', vimeoId: '1252499498', vimeoHash: '8f8816bdf9' },
+  { part: 4, title: 'Requests: Today, People and text alerts', vimeoId: '1252499494', vimeoHash: '24c42d06eb' },
+  { part: 5, title: 'Network: refer a doctor and Share a doctor', vimeoId: '1252499502', vimeoHash: '2fb2f5942e' },
+  { part: 6, title: 'Your two interviews', vimeoId: '1252499504', vimeoHash: '96c235f9af' },
+  { part: 7, title: 'Your website badge and team logins', vimeoId: '1252499505', vimeoHash: '7c9e950e31' },
+  { part: 8, title: "What's coming in 2027", vimeoId: '1252499514', vimeoHash: '3a0ac7d08f' },
 ]
 
 /**
@@ -42,19 +40,11 @@ export const ONBOARDING_VIDEOS_URL = 'https://neurochiro.co/doctor/welcome-video
 /** A claim with no send result after this long is treated as a crashed attempt and may be retried. */
 export const CLAIM_STALE_MS = 15 * 60 * 1000
 
-/** Returns a clean https base URL with no trailing slash, or null when hosting is not configured. */
-export function normalizeVideoBase(raw: string | undefined | null): string | null {
-  const text = (raw || '').trim()
-  if (!text) return null
-  if (!/^https:\/\//i.test(text)) return null
-  return text.replace(/\/+$/, '')
-}
-
-export function videoUrlFor(part: number, base: string | null): string | null {
-  if (!base) return null
+/** Unlisted Vimeo embed URL, or null when the part is unknown. */
+export function vimeoEmbedUrlFor(part: number): string | null {
   const item = ONBOARDING_VIDEO_PARTS.find((entry) => entry.part === part)
   if (!item) return null
-  return `${base}/${item.file}`
+  return `https://player.vimeo.com/video/${item.vimeoId}?h=${item.vimeoHash}`
 }
 
 export function isValidPart(part: unknown): part is number {

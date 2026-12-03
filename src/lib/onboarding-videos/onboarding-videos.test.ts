@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CLAIM_STALE_MS, ONBOARDING_VIDEO_PARTS, ONBOARDING_VIDEOS_URL, REQUIRED_PARTS, isValidPart, normalizeVideoBase, videoUrlFor } from './config.ts'
+import { CLAIM_STALE_MS, ONBOARDING_VIDEO_PARTS, ONBOARDING_VIDEOS_URL, REQUIRED_PARTS, isValidPart, vimeoEmbedUrlFor } from './config.ts'
 import { allRequiredDone, bothBooked, interviewBooked, pickConsentedMobile, reachedWatchedPoint, sendDecision, textDecision } from './logic.ts'
 import { interviewLinksBody, interviewLinksSms, interviewLinksSubject } from './email.ts'
 import { ONBOARDING_CONFIG } from '../onboarding-config.ts'
@@ -15,14 +15,16 @@ describe('video config', () => {
     assert.deepEqual(REQUIRED_PARTS, ALL)
     assert.equal(ONBOARDING_VIDEOS_URL, 'https://neurochiro.co/doctor/welcome-videos')
   })
-  it('builds a url only from a clean https base', () => {
-    assert.equal(normalizeVideoBase('https://cdn.example.com/onboarding/'), 'https://cdn.example.com/onboarding')
-    assert.equal(normalizeVideoBase('http://insecure.example.com'), null)
-    assert.equal(normalizeVideoBase(''), null)
-    assert.equal(normalizeVideoBase(undefined), null)
-    assert.equal(videoUrlFor(3, 'https://cdn.example.com/onboarding'), 'https://cdn.example.com/onboarding/part3.mp4')
-    assert.equal(videoUrlFor(3, null), null)
-    assert.equal(videoUrlFor(9, 'https://cdn.example.com'), null)
+  it('builds an unlisted Vimeo embed url for each part', () => {
+    assert.equal(vimeoEmbedUrlFor(1), 'https://player.vimeo.com/video/1252499495?h=414aca2e23')
+    assert.equal(vimeoEmbedUrlFor(8), 'https://player.vimeo.com/video/1252499514?h=3a0ac7d08f')
+    assert.equal(vimeoEmbedUrlFor(9), null)
+    for (const item of ONBOARDING_VIDEO_PARTS) {
+      const url = vimeoEmbedUrlFor(item.part)
+      assert.equal(url, `https://player.vimeo.com/video/${item.vimeoId}?h=${item.vimeoHash}`)
+      assert.match(item.vimeoId, /^[0-9]+$/)
+      assert.match(item.vimeoHash, /^[a-f0-9]+$/)
+    }
   })
   it('accepts only parts 1 to 8', () => {
     assert.equal(isValidPart(1), true)
