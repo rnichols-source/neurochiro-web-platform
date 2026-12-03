@@ -39,3 +39,38 @@ export function loginPathWithReturn(returnPath: string | null | undefined): stri
   const next = safeReturnPath(returnPath) || '/doctor/apply'
   return `/login?next=${encodeURIComponent(next)}`
 }
+
+export const ONBOARDING_VIDEOS_PATH = '/doctor/welcome-videos'
+
+/**
+ * Login URL for a logged-out visit to a protected page.
+ * Always carries a same-site next path so login, Google, and password
+ * reset can send the person back where they started.
+ */
+export function unauthenticatedLoginPath(input: {
+  path: string
+  search?: string
+  hadAuthCookie?: boolean
+}): string {
+  const login = loginPathWithReturn(`${input.path || ''}${input.search || ''}`)
+  if (!input.hadAuthCookie) return login
+  const params = new URLSearchParams(login.slice(login.indexOf('?') + 1))
+  params.set('error', 'session_expired')
+  return `/login?${params.toString()}`
+}
+
+/**
+ * Where to send someone after they set a password.
+ * A requested same-site next wins. Otherwise a doctor who has not
+ * finished the onboarding videos goes to the videos page.
+ */
+export function postPasswordReturnPath(input: {
+  requestedNext?: string | null
+  isDoctor?: boolean
+  videosFinished?: boolean
+}): string | null {
+  const requested = safeReturnPath(input.requestedNext)
+  if (requested) return requested
+  if (input.isDoctor && !input.videosFinished) return ONBOARDING_VIDEOS_PATH
+  return null
+}

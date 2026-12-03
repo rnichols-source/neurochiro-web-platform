@@ -43,8 +43,11 @@ function LoginContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: forgotEmail }),
       });
-      // Redirect to reset page with email pre-filled
-      window.location.href = `/reset-password?email=${encodeURIComponent(forgotEmail)}`;
+      // Redirect to reset page with email pre-filled, and keep the return path
+      const next = safeReturnPath(redirectParam);
+      const params = new URLSearchParams({ email: forgotEmail });
+      if (next) params.set('next', next);
+      window.location.href = `/reset-password?${params.toString()}`;
     } catch {
       setForgotSent(true);
       setForgotPending(false);
@@ -193,7 +196,7 @@ function LoginContent() {
             <div className="space-y-1">
               <div className="flex justify-between items-center ml-2">
                 <label className="text-xs font-black text-gray-400 uppercase tracking-widest">Password</label>
-                <button type="button" onClick={() => setShowForgotPassword(true)} className="text-xs font-bold text-neuro-orange hover:underline uppercase tracking-widest">Forgot?</button>
+                <button type="button" onClick={() => { setShowForgotPassword(true); if (!forgotEmail && email) setForgotEmail(email); }} className="text-xs font-bold text-neuro-orange hover:underline uppercase tracking-widest">Forgot?</button>
               </div>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />

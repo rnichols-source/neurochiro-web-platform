@@ -28,8 +28,7 @@ export default async function DoctorLayout({ children }: { children: React.React
   const applying = path === '/doctor/apply' || path.startsWith('/doctor/apply/');
   const ctx = await getPortalContext();
   if (!ctx) {
-    if (applying) redirect(loginPathWithReturn(`${path}${search}`));
-    redirect('/login');
+    redirect(loginPathWithReturn(`${path}${search}` || '/doctor/dashboard'));
   }
 
   after(() => {

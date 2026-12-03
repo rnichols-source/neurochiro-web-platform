@@ -3,13 +3,16 @@ import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
+import { loginPathWithReturn, safeReturnPath } from "@/lib/auth/safe-return-path";
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const emailParam = searchParams.get("email") || "";
   const expiredParam = searchParams.get("expired");
+  const requestedNext = safeReturnPath(searchParams.get("next"));
 
   const [step, setStep] = useState<"code" | "done">(expiredParam ? "code" : "code");
+  const [loginHref, setLoginHref] = useState(requestedNext ? loginPathWithReturn(requestedNext) : "/login");
   const [email, setEmail] = useState(emailParam);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
@@ -40,7 +43,7 @@ function ResetPasswordForm() {
     const res = await fetch("/api/auth/verify-code", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, code, newPassword: password }),
+      body: JSON.stringify({ email, code, newPassword: password, next: requestedNext }),
     });
     const data = await res.json();
     setLoading(false);
@@ -48,6 +51,8 @@ function ResetPasswordForm() {
     if (data.error) {
       setError(data.error);
     } else {
+      const next = requestedNext || safeReturnPath(typeof data.next === "string" ? data.next : null);
+      setLoginHref(next ? loginPathWithReturn(next) : "/login");
       setStep("done");
     }
   };
@@ -58,7 +63,7 @@ function ResetPasswordForm() {
         <div className="max-w-md w-full text-center">
           <h1 className="text-2xl font-heading font-black text-neuro-navy mb-4">Password Updated!</h1>
           <p className="text-gray-500 mb-6">Your password has been set. You can now log in.</p>
-          <Link href="/login" className="px-6 py-3 bg-neuro-orange text-white font-bold rounded-xl inline-block">Log In</Link>
+          <Link href={loginHref} className="px-6 py-3 bg-neuro-orange text-white font-bold rounded-xl inline-block">Log In</Link>
         </div>
       </div>
     );
@@ -128,7 +133,7 @@ function ResetPasswordForm() {
             {resending ? "Sending..." : "Didn't get the code? Resend it"}
           </button>
           <p>
-            <Link href="/login" className="text-sm text-gray-400 hover:underline">Back to login</Link>
+            <Link href={requestedNext ? loginPathWithReturn(requestedNext) : "/login"} className="text-sm text-gray-400 hover:underline">Back to login</Link>
           </p>
         </div>
       </div>
