@@ -22,7 +22,7 @@ export const DOCTOR_PRO_CORE = [
 
 /** Full list — use on pricing page, onboarding gate, detailed views */
 export const DOCTOR_PRO_FEATURES_FULL = [
-  "Personal onboarding call with Dr. Ray",
+  "Eight short onboarding videos, about 9 minutes",
   "Your practice promoted to our audience every week",
   "Spotlight interview on YouTube + short-form clips for your social",
   "Featured on The Weekly Adjustment (live every Thursday)",
@@ -35,7 +35,7 @@ export const DOCTOR_PRO_FEATURES_FULL = [
 
 /** Compact list — use on signup pages, cards, limited space */
 export const DOCTOR_PRO_FEATURES_COMPACT = [
-  "Personal onboarding call with Dr. Ray",
+  "Eight short onboarding videos, about 9 minutes",
   "Your practice promoted to our audience every week",
   "Spotlight interview on YouTube + video clips",
   "Featured on The Weekly Adjustment (live show)",
@@ -61,7 +61,7 @@ export const DOCTOR_GUARANTEE = "In your first 60 days, I will personally onboar
 // === STUDENT ($33/mo) ===
 
 export const STUDENT_FEATURES_FULL = [
-  "Personal onboarding call with Dr. Ray",
+  "Eight short onboarding videos, about 9 minutes",
   "Monthly group call with Dr. Ray",
   "ChiroScore — universal candidate rating (0-100)",
   "ChiroMatch — get matched with top practices",
@@ -73,7 +73,7 @@ export const STUDENT_FEATURES_FULL = [
 ];
 
 export const STUDENT_FEATURES_COMPACT = [
-  "Personal onboarding call with Dr. Ray",
+  "Eight short onboarding videos, about 9 minutes",
   "Monthly group call with Dr. Ray",
   "ChiroMatch job matching",
   "Academy courses + interview prep",

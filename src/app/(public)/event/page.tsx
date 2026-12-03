@@ -64,7 +64,7 @@ export default function EventPage() {
             <p style={{ color: "#6b7280", fontSize: 14, marginBottom: 24 }}>
               {role === "student"
                 ? "Your student account is ready. Explore jobs, courses, and career tools."
-                : "Your account is created. Log in to book your onboarding call with Dr. Ray and get started."}
+                : "Your account is created. Log in to watch your onboarding videos, about 9 minutes, and get started."}
             </p>
             <Link
               href="/login"
@@ -161,7 +161,7 @@ export default function EventPage() {
           <p style={{ textAlign: "center", fontSize: 11, color: "#9ca3af", marginTop: 12 }}>
             {role === "student"
               ? "Free for students. Access the job board, contract lab, and interview prep."
-              : `${plan.perMonth} or ${plan.perYear}. Personal onboarding call included.`}
+               : `${plan.perMonth} or ${plan.perYear}. Onboarding videos, about 9 minutes, included.`}
           </p>
         </form>
 

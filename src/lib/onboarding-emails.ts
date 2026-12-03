@@ -2,18 +2,19 @@
  * Onboarding email sequence for new NeuroChiro members.
  *
  * Email 1:  Payment Received (welcome + next steps)
- * Email 1B: Join Packet (agreement + call booking + payment info)
+ * Email 1B: Join Packet (agreement + onboarding videos + payment info)
  * Email 2:  Profile Live (profile card + login link + remaining steps)
  * Email 3:  Post-Call (spotlight interview + IG live + social assets)
  * Email 3B: Interview links after the onboarding videos (spotlight interview + IG live)
  * Nudge A:  Agreement reminder
- * Nudge B:  Call booking reminder
+ * Nudge B:  Onboarding videos reminder
  */
 
 import { Resend } from 'resend'
 import { wrapEmail } from '@/lib/email-template'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { ONBOARDING_CONFIG } from '@/lib/onboarding-config'
+import { ONBOARDING_VIDEOS_URL } from '@/lib/onboarding-videos/config'
 import { interviewLinksBody, interviewLinksSubject } from '@/lib/onboarding-videos/email'
 
 // ── Resend client (transactional) ──
@@ -122,12 +123,12 @@ export async function sendPaymentReceivedEmail(doctor: OnboardingDoctor) {
 <ol>
   <li><strong>Your profile goes live within ${ONBOARDING_CONFIG.PROFILE_BUILD_SLA_HOURS} hours.</strong> We build it by hand so it actually looks good. You will get an email as soon as it is ready.</li>
   <li><strong>Sign the membership agreement</strong> so we can feature you across our platforms.</li>
-  <li><strong>Book your onboarding call</strong> with me. This is a real conversation, not a webinar. I want to know your story and figure out how to get you the most visibility.</li>
+  <li><strong>Watch your onboarding videos</strong>, about 9 minutes in all, that walk you through everything. When you finish, you automatically get both interview booking links by email and text.</li>
 </ol>
 
 ${orangeButton(ONBOARDING_CONFIG.AGREEMENT_PDF_URL, 'Review & Sign Agreement')}
 
-${orangeButton(ONBOARDING_CONFIG.CALENDLY_ONBOARDING, 'Book Your Onboarding Call')}
+${orangeButton(ONBOARDING_VIDEOS_URL, 'Watch Your Onboarding Videos')}
 
 <p>Talk soon.</p>
 
@@ -167,12 +168,12 @@ export async function sendJoinPacketEmail(doctor: OnboardingDoctor) {
 
 ${orangeButton(ONBOARDING_CONFIG.AGREEMENT_PDF_URL, 'Review & Sign Agreement')}
 
-<h2>Step 3: Book Your Onboarding Call</h2>
-<p>This is a 1-on-1 call with me. I want to hear your story, understand your practice, and map out how we are going to get you in front of more patients.</p>
+<h2>Step 3: Watch Your Onboarding Videos</h2>
+<p>Eight short videos, about 9 minutes in all, that walk you through everything. When you finish, you automatically get both interview booking links by email and text.</p>
 
-${orangeButton(ONBOARDING_CONFIG.CALENDLY_ONBOARDING, 'Book Your Onboarding Call')}
+${orangeButton(ONBOARDING_VIDEOS_URL, 'Watch Your Onboarding Videos')}
 
-<p>Once all three steps are done, your account is fully activated and we start promoting you.</p>
+<p>Once those steps are done, your account is fully activated and we start promoting you.</p>
 
 <p>Dr. Ray</p>`
 
@@ -220,14 +221,12 @@ ${orangeButton(loginUrl, 'Log In to Your Dashboard')}`
 ${orangeButton(ONBOARDING_CONFIG.AGREEMENT_PDF_URL, 'Review & Sign Agreement')}`
   }
 
-  // Show call booking section only if not yet booked
-  if (!doctor.onboarding_call_booked_at) {
-    body += `
-<h2>Still needed: Book your onboarding call</h2>
-<p>This is how I learn your story and figure out the best way to promote your practice. It is a real conversation, not a pitch.</p>
+  // Point new members to the videos. Interview links go out after they finish.
+  body += `
+<h2>Watch your onboarding videos</h2>
+<p>Eight short videos, about 9 minutes in all, that walk you through everything. When you finish, you automatically get both interview booking links by email and text.</p>
 
-${orangeButton(ONBOARDING_CONFIG.CALENDLY_ONBOARDING, 'Book Your Onboarding Call')}`
-  }
+${orangeButton(ONBOARDING_VIDEOS_URL, 'Watch Your Onboarding Videos')}`
 
   body += `
 
@@ -309,18 +308,18 @@ ${orangeButton(ONBOARDING_CONFIG.AGREEMENT_PDF_URL, 'Review & Sign Agreement')}
 export async function sendNudgeCallEmail(doctor: OnboardingDoctor) {
   const firstName = doctor.first_name || 'Doctor'
 
-  const body = `<h1>Let's get your call on the books, Dr. ${firstName}</h1>
+  const body = `<h1>Watch your onboarding videos, Dr. ${firstName}</h1>
 
-<p>You are set up and your profile looks great. The last step is our onboarding call. This is where I learn about your practice and we map out your promotion strategy together.</p>
+<p>You are set up and your profile looks great. Your next step is eight short onboarding videos, about 9 minutes in all, that walk you through everything.</p>
 
-<p>It is a real conversation, not a sales pitch. Most doctors say it is the best part of joining.</p>
+<p>When you finish, you automatically get both interview booking links by email and text.</p>
 
-${orangeButton(ONBOARDING_CONFIG.CALENDLY_ONBOARDING, 'Book Your Onboarding Call')}
+${orangeButton(ONBOARDING_VIDEOS_URL, 'Watch Your Onboarding Videos')}
 
-<p>If none of the available times work for you, reply to this email and we will find something that fits your schedule.</p>
+<p>If you need help, reply to this email.</p>
 
 <p>Dr. Ray</p>`
 
   const html = wrapEmail(body)
-  return sendEmail(doctor.email, `Let's get your call booked, Dr. ${firstName}`, html)
+  return sendEmail(doctor.email, `Watch your onboarding videos, Dr. ${firstName}`, html)
 }

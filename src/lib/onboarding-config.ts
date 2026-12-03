@@ -45,6 +45,7 @@ export const ONBOARDING_CONFIG = {
   PROFILE_BUILD_SLA_HOURS: 24,
   FOLLOWER_COUNT: '189k',
 
+  // Kept for reference. New-member copy now points to ONBOARDING_VIDEOS_URL, not this call.
   CALENDLY_ONBOARDING: 'https://calendly.com/drray-neurochirodirectory/neurochiro-onboarding-call',
   CALENDLY_SPOTLIGHT: 'https://calendly.com/drray-neurochirodirectory/neurochiro-spotlight-interview-1',
   CALENDLY_IG_LIVE: 'https://calendly.com/drray-neurochirodirectory/the-weekly-adjustment-ig-live-interview',

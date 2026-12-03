@@ -1,7 +1,7 @@
 # NeuroChiro Web Platform
 
 ## Project Overview
-NeuroChiro (neurochiro.co) is the global network and platform for nervous system chiropractors. Five user roles: Doctors, Students, Patients, Vendors, and Admin. New US doctors pay $99/mo ($990/yr) until Dec 1, 2026 at 00:00 America/New_York, then $199/mo ($1,990/yr). Doctors who already subscribed keep their current rate. Students pay $33/mo. Patients are free. All new doctors and students must complete a personal onboarding call with Dr. Ray before their account is activated. No free tier. No trial. The US new-member amounts live in `src/lib/pricing.ts`. Do not hard-code $99 back onto new-member pages.
+NeuroChiro (neurochiro.co) is the global network and platform for nervous system chiropractors. Five user roles: Doctors, Students, Patients, Vendors, and Admin. New US doctors pay $99/mo ($990/yr) until Dec 1, 2026 at 00:00 America/New_York, then $199/mo ($1,990/yr). Doctors who already subscribed keep their current rate. Students pay $33/mo. Patients are free. New doctors watch eight short onboarding videos (about 9 minutes) in the portal. When they finish, they automatically get both interview booking links by email and text. No free tier. No trial. The US new-member amounts live in `src/lib/pricing.ts`. Do not hard-code $99 back onto new-member pages.
 
 ## Tech Stack
 - **Framework:** Next.js 14+ (App Router)
@@ -26,9 +26,9 @@ NeuroChiro (neurochiro.co) is the global network and platform for nervous system
 
 ## Critical Rules
 - **All features must use Supabase** for data — never localStorage (cross-device sync requirement)
-- **New US doctors: $99/mo ($990/yr) until Dec 1, 2026 00:00 America/New_York, then $199/mo ($1,990/yr). Existing members keep their rate. Student: $33/mo.** No free tier, no trial. Onboarding call required. Do not revert the Dec 1 price.
+- **New US doctors: $99/mo ($990/yr) until Dec 1, 2026 00:00 America/New_York, then $199/mo ($1,990/yr). Existing members keep their rate. Student: $33/mo.** No free tier, no trial. Onboarding videos replace the old onboarding call. Do not revert the Dec 1 price.
 - **The doctors table requires admin client for writes** — RLS blocks regular client updates
-- **Onboarding call gate:** New signups see "Book Your Call" screen until `onboarding_call_status === 'completed'`. Admin activates via directory panel.
+- **Onboarding videos:** New members watch eight short videos at `/doctor/welcome-videos`. The old "Book Your Call" wall is gone for approved members. The `onboarding_call_status` column still exists for legacy records.
 
 ## Build & Test
 ```bash
@@ -61,4 +61,4 @@ The `doctors.state` column stores **2-letter US state abbreviations** (e.g. "SC"
 - Vendors: Tiered (basic, professional, featured partner)
 - Founding members: locked at original price, full Pro access
 - Care Plan Closer: separate add-on (setup fee + small monthly, TBD)
-- **Onboarding call with Dr. Ray required before account activation** for both doctors and students
+- **Onboarding videos (about 9 minutes) in the portal** for new members; interview links are sent after they finish

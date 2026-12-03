@@ -1,6 +1,7 @@
 'use server'
 
 import { createServerSupabase } from '@/lib/supabase-server'
+import { ONBOARDING_VIDEOS_URL } from '@/lib/onboarding-videos/config'
 import { redirect } from 'next/navigation'
 import { Automations } from '@/lib/automations'
 import { cookies } from 'next/headers'
@@ -398,10 +399,10 @@ export async function claimDoctorProfileAction(userId: string, claimId: string) 
   try {
     await admin.from('notifications').insert({
       user_id: userId,
-      title: 'Profile Claimed — Welcome to NeuroChiro!',
-      body: `Welcome to NeuroChiro! Book your onboarding call with Dr. Ray to activate your account and get the most out of your membership (${activeUsdDoctorPlan().perMonth}).`,
+      title: 'Profile Claimed. Welcome to NeuroChiro!',
+      body: `Welcome to NeuroChiro! Watch your onboarding videos (about 9 minutes): ${ONBOARDING_VIDEOS_URL} When you finish, you get both interview links by email and text.`,
       type: 'system',
-      link: '/doctor/profile',
+      link: '/doctor/welcome-videos',
       priority: 'important',
     });
   } catch {}

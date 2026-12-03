@@ -3,8 +3,6 @@ import { PORTAL_LOGIN_URL, REFERRAL_URL, REQUESTS_URL } from '../go-live/plan.ts
 import { safeApplicationUrl } from './apply-nav.ts'
 import { ONBOARDING_VIDEOS_URL } from '../onboarding-videos/config.ts'
 
-export const ONBOARDING_CALL_URL = 'https://calendly.com/drray-neurochirodirectory/neurochiro-onboarding-call'
-
 export const APPROVED_SUBJECT = "You're approved - welcome to NeuroChiro"
 
 export type Mail = { to: string; subject: string; html: string }

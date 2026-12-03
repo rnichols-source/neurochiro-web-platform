@@ -49,7 +49,7 @@ export default function DoctorPricing({ plan }: { plan: UsdDoctorPlan }) {
   const annualTotal = plan.perYear;
 
   const features = [
-    { text: "Personal onboarding call with Dr. Ray", icon: Users },
+    { text: "Eight short onboarding videos, about 9 minutes", icon: Users },
     { text: "Network profile with SEO driving patients to you", icon: Star },
     { text: "Patient leads forwarded directly to you", icon: MessageSquare },
     { text: "Featured on The Weekly Adjustment (live every Thursday 8 PM)", icon: Zap },

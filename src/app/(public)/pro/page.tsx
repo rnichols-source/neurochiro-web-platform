@@ -56,7 +56,7 @@ function proFaqs(monthlyDollars: string) {
   return [
   { q: `Is ${monthlyDollars} a month worth it if I'm already busy?`, a: "If your schedule is full and you never want another new patient, probably not. Most doctors joining aren't short on patients in general, they're short on the right ones: people who understand nervous system care before they walk in. That's who searches this directory." },
   { q: "How many patients will I get?", a: "I don't know, and anyone who gives you a number is guessing. It depends on how many people search your area and how fast you respond when one reaches out. What I'd judge it on: a year of content in your own folder, plus a listing in front of patients specifically looking for how you practice." },
-  { q: "How much of my time does this take?", a: "One 30-minute onboarding call and two interviews. That's it. The editing, scheduling, and posting are on us." },
+  { q: "How much of my time does this take?", a: "Eight short onboarding videos, about 9 minutes in all, and two interviews. That's it. The editing, scheduling, and posting are on us." },
   { q: "What if I want out?", a: "Monthly is a 6-month commitment, because that is how long it takes to build real momentum. After month 6 it goes month to month and you can cancel any time. Annual is paid up front for the year. Either way, the clips already in your folder stay yours." },
   { q: "Nobody's searching my city yet. Why join now?", a: "Then you're the first name in it when they do. We're building a patient list by ZIP code, and when someone in your area is waiting, they hear about you. Early listings also get the most content while the roster is small." },
   { q: "Who can join?", a: "Licensed chiropractors in good standing who practice with a nervous system focus. I review every application myself before anyone goes live. If you're not a fit, I'll tell you." },
@@ -236,7 +236,7 @@ export default async function ProPage() {
             <h2 style={{ fontFamily: "Archivo, sans-serif", fontSize: 27, lineHeight: 1.2, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 18px" }}>How it works</h2>
             {[
               { title: "Join, then sign", desc: "Pay on the next page, then sign the membership agreement online from the link in your welcome email. It takes about two minutes. Monthly is a 6-month commitment, or go annual and save about $400." },
-              { title: "Book your onboarding call", desc: "Thirty minutes with me. We build your profile and schedule your two interviews." },
+              { title: "Watch your onboarding videos", desc: "Eight short videos, about 9 minutes in all, that walk you through everything. When you finish, you automatically get both interview booking links by email and text." },
               { title: "Record, then let it run", desc: "We record the Spotlight and the Instagram Live. After that the clips post on schedule and you get back to adjusting people." },
             ].map((step, i) => (
               <div key={i} style={{ position: "relative", padding: "0 0 22px 46px" }}>
@@ -258,7 +258,7 @@ export default async function ProPage() {
           <div style={{ maxWidth: 660, margin: "0 auto", padding: "0 22px" }}>
             <h2 style={{ fontFamily: "Archivo, sans-serif", fontSize: 27, lineHeight: 1.2, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 18px", color: "#F1EDE7" }}>Two ways to start</h2>
             <p style={{ color: "#93A0AC", margin: "0 0 6px" }}>
-              If you know it's a fit, join and book your onboarding call today. If you want to ask me something first, take fifteen minutes on my calendar. No pitch, just a straight conversation about whether this is right for your practice.
+              If you know it's a fit, join today. After you are approved, watch eight short onboarding videos, about 9 minutes, in your portal. If you want to ask me something first, take fifteen minutes on my calendar. No pitch, just a straight conversation about whether this is right for your practice.
             </p>
             <div style={{ marginTop: 20 }}>
               <ProJoinLink label={joinLabel} />
