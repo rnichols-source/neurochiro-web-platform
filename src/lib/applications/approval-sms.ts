@@ -46,16 +46,18 @@ export function canonicalProfileUrl(value: string | null | undefined): string {
 
 export function approvalText(lastName: string, profileUrl: string): string {
   const url = canonicalProfileUrl(profileUrl)
-  const cleaned = (lastName || 'there').replace(/\s+/g, ' ').trim() || 'there'
-  const build = (who: string) =>
-    `Dr. ${who}, your NeuroChiro profile is live: ${url}. Log in at https://neurochiro.co/login. Watch your onboarding videos (about 9 minutes): ${ONBOARDING_VIDEOS_URL} When you finish, you get both interview links by email and text. Reply STOP to opt out.`
-  let name = cleaned
-  let body = build(name)
-  while (body.length > TEXT_LIMIT && name.length > 1) {
-    name = name.slice(0, -1).trim()
-    body = build(name || 'there')
-  }
-  return body
+  const who = (lastName || 'there').replace(/\s+/g, ' ').trim() || 'there'
+  const login = 'https://neurochiro.co/login'
+  const videos = ONBOARDING_VIDEOS_URL
+  const stop = 'Reply STOP to opt out.'
+  // Never cut the doctor's last name. If the text would go over 2 SMS segments (320
+  // characters), drop optional asides first. If it is still long, keep the full name.
+  const candidates = [
+    `Dr. ${who}, your NeuroChiro profile is live: ${url}. Log in at ${login}. Watch your onboarding videos (about 9 minutes): ${videos} When you finish, you get both interview links by email and text. ${stop}`,
+    `Dr. ${who}, your NeuroChiro profile is live: ${url}. Log in at ${login}. Watch your onboarding videos: ${videos} When you finish, you get both interview links by email and text. ${stop}`,
+    `Dr. ${who}, your NeuroChiro profile is live: ${url}. Log in at ${login}. Watch your onboarding videos: ${videos} ${stop}`,
+  ]
+  return candidates.find((body) => body.length <= TEXT_LIMIT) ?? candidates[candidates.length - 1]
 }
 
 export function paymentLinkText(lastName: string, payUrl: string): string {

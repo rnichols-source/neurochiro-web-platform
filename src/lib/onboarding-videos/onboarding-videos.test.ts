@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { CLAIM_STALE_MS, ONBOARDING_VIDEO_PARTS, ONBOARDING_VIDEOS_URL, REQUIRED_PARTS, isValidPart, vimeoEmbedUrlFor } from './config.ts'
-import { allRequiredDone, bothBooked, interviewBooked, pickConsentedMobile, reachedWatchedPoint, sendDecision, textDecision } from './logic.ts'
+import { allRequiredDone, bothBooked, interviewBooked, pickConsentedMobile, reachedWatchedPoint, sendDecision, textDecision, vimeoProgressFromMessage } from './logic.ts'
 import { interviewLinksBody, interviewLinksSms, interviewLinksSubject } from './email.ts'
 import { ONBOARDING_CONFIG } from '../onboarding-config.ts'
 import { nextBookingNudge, type SetupStep } from '../go-live/plan.ts'
@@ -45,6 +45,18 @@ describe('watched point', () => {
     assert.equal(reachedWatchedPoint(3, 3), false)
     assert.equal(reachedWatchedPoint(10, Number.NaN), false)
     assert.equal(reachedWatchedPoint(10, Number.POSITIVE_INFINITY), false)
+  })
+})
+
+describe('vimeo postMessage progress', () => {
+  it('reads timeupdate and ended events from the iframe payload', () => {
+    assert.deepEqual(
+      vimeoProgressFromMessage({ event: 'timeupdate', data: { seconds: 87, duration: 91, percent: 0.956 } }),
+      { event: 'timeupdate', seconds: 87, duration: 91 },
+    )
+    assert.deepEqual(vimeoProgressFromMessage(JSON.stringify({ event: 'ended' })), { event: 'ended' })
+    assert.equal(vimeoProgressFromMessage({ method: 'getDuration', value: 91 }), null)
+    assert.equal(vimeoProgressFromMessage('not-json'), null)
   })
 })
 

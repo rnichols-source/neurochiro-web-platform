@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { markVideoWatched } from './actions'
-import { reachedWatchedPoint } from '@/lib/onboarding-videos/logic'
+import { reachedWatchedPoint, vimeoProgressFromMessage } from '@/lib/onboarding-videos/logic'
 
 type Part = { part: number; title: string; url: string | null }
 
@@ -74,19 +74,37 @@ function VimeoEmbed({ part, src, onWatched }: { part: number; src: string; onWat
       onWatchedRef.current(part)
     }
 
+    function markEnded() {
+      if (marked.current || cancelled) return
+      marked.current = true
+      onWatchedRef.current(part)
+    }
+
+    function onMessage(event: MessageEvent) {
+      if (cancelled) return
+      if (event.origin !== 'https://player.vimeo.com' && event.origin !== 'https://vimeo.com') return
+      if (iframeRef.current?.contentWindow && event.source && event.source !== iframeRef.current.contentWindow) return
+      const progress = vimeoProgressFromMessage(event.data)
+      if (!progress) return
+      if (progress.event === 'ended') markEnded()
+      else maybeSave(progress.seconds, progress.duration)
+    }
+    window.addEventListener('message', onMessage)
+
     void loadVimeoPlayer().then((Player) => {
       if (cancelled || !iframeRef.current) return
       player = new Player(iframeRef.current)
       player.on('timeupdate', (data) => maybeSave(data.seconds, data.duration))
-      player.on('ended', () => {
-        if (marked.current || cancelled) return
-        marked.current = true
-        onWatchedRef.current(part)
-      })
+      player.on('ended', () => markEnded())
+      void player.getDuration().then(async (duration) => {
+        const seconds = await player?.getCurrentTime()
+        if (typeof seconds === 'number') maybeSave(seconds, duration)
+      }).catch(() => undefined)
     }).catch(() => undefined)
 
     return () => {
       cancelled = true
+      window.removeEventListener('message', onMessage)
       player?.off('timeupdate')
       player?.off('ended')
     }

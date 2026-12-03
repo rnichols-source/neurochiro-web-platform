@@ -84,10 +84,15 @@ describe('approval email and text', () => {
     assert.doesNotMatch(decision.sms?.body || '', /Spotlight|IG Live/)
     assert.match(decision.sms?.body || '', /Reply STOP to opt out/)
     assert.ok((decision.sms?.body || '').length <= 320)
-    const longText = approvalText('Wolfeschlegelsteinhausenbergerdorff', `https://neurochiro.co/directory/${'a'.repeat(80)}`)
+    const longName = 'Wolfeschlegelsteinhausenbergerdorff'
+    const longText = approvalText(longName, `https://neurochiro.co/directory/${'a'.repeat(80)}`)
+    assert.match(longText, new RegExp(`Dr\\. ${longName},`))
     assert.match(longText, /Reply STOP to opt out\.$/)
     assert.match(longText, /doctor\/welcome-videos/)
     assert.doesNotMatch(longText, /onboarding call|calendly\.com/)
+    const walkthrough = approvalText('Walkthrough', 'https://neurochiro.co/directory/dr-test-walkthrough-397f6')
+    assert.match(walkthrough, /Dr\. Walkthrough,/)
+    assert.ok(walkthrough.length <= 320)
 
     const emails: string[] = []
     const texts: Array<{ to: string; content: string }> = []

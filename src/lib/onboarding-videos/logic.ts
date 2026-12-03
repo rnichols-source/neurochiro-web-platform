@@ -8,6 +8,28 @@ export function reachedWatchedPoint(currentTime: number, duration: number): bool
   return currentTime / duration >= WATCHED_FRACTION
 }
 
+export type VimeoProgressMessage =
+  | { event: 'timeupdate'; seconds: number; duration: number }
+  | { event: 'ended' }
+
+/** Read a timeupdate or ended event from the Vimeo iframe postMessage payload. */
+export function vimeoProgressFromMessage(data: unknown): VimeoProgressMessage | null {
+  let parsed: unknown = data
+  if (typeof data === 'string') {
+    try { parsed = JSON.parse(data) } catch { return null }
+  }
+  if (!parsed || typeof parsed !== 'object') return null
+  const event = 'event' in parsed ? (parsed as { event?: unknown }).event : null
+  if (event === 'ended') return { event: 'ended' }
+  if (event !== 'timeupdate') return null
+  const inner = 'data' in parsed ? (parsed as { data?: unknown }).data : null
+  if (!inner || typeof inner !== 'object') return null
+  const seconds = Number((inner as { seconds?: unknown }).seconds)
+  const duration = Number((inner as { duration?: unknown }).duration)
+  if (!Number.isFinite(seconds) || !Number.isFinite(duration)) return null
+  return { event: 'timeupdate', seconds, duration }
+}
+
 export function allRequiredDone(completed: Iterable<number>, required: number[] = REQUIRED_PARTS): boolean {
   const have = new Set(completed)
   return required.every((part) => have.has(part))
