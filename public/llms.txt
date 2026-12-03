@@ -1,0 +1,30 @@
+# NeuroChiro
+
+> NeuroChiro is a free directory of verified nervous system chiropractors. Patients can search by city or ZIP, compare doctors, and request an appointment. Chiropractors can apply for a listing and use practice tools on the site.
+
+The canonical site is https://www.neurochiro.co.
+
+## Patients
+
+- [Find a nervous system chiropractor](https://www.neurochiro.co/directory)
+- [Learn about nervous system chiropractic](https://www.neurochiro.co/learn)
+- [What is nervous system chiropractic?](https://www.neurochiro.co/learn/what-is-nervous-system-chiropractic)
+- [Common questions](https://www.neurochiro.co/learn/faq)
+
+## Chiropractors
+
+- [NeuroChiro Pro](https://www.neurochiro.co/pro)
+- [Why NeuroChiro](https://www.neurochiro.co/why-neurochiro)
+- [Pricing](https://www.neurochiro.co/pricing)
+- [Join](https://www.neurochiro.co/join)
+- [Students](https://www.neurochiro.co/students)
+
+## More
+
+- [Seminars](https://www.neurochiro.co/seminars)
+- [The NeuroChiro Spotlight](https://www.neurochiro.co/spotlight)
+- [NeuroChiro TV](https://www.neurochiro.co/tv)
+- [Store](https://www.neurochiro.co/store)
+- [About](https://www.neurochiro.co/about)
+- [Contact](https://www.neurochiro.co/contact)
+- [Sitemap](https://www.neurochiro.co/sitemap.xml)
