@@ -221,6 +221,8 @@ export async function runDoctorGoLive(input: {
   try {
     const live = sendsAreLive(doctor.is_test === true)
     const wanted = new Set(input.only || ['checkout', 'profile', 'portal', 'welcome', 'waitlist', 'instagram', 'summary'])
+    // A retry that rebuilds the profile can finish it, so the welcome is looked at in the same run. It still waits below if the profile is not ok.
+    if (input.source === 'retry' && wanted.has('profile')) wanted.add('welcome')
     await db().from('doctors').update({ go_live_flow_at: new Date().toISOString() }).eq('id', input.doctorId).is('go_live_flow_at', null)
     const runId = await openGoLiveRun(input.doctorId, input.source, !live)
     const results: GoLiveStepResult[] = []
@@ -233,6 +235,12 @@ export async function runDoctorGoLive(input: {
     async function done(step: GoLiveStep): Promise<boolean> {
       if (input.force) return false
       return goLiveStepAlreadyOk(input.doctorId, step)
+    }
+
+    // The function can be cut off (60 second limit) part way. A step that never saved a row would never be retried, so the summary
+    // starts as a failed row and is overwritten when it really runs. The retry cron then finds a run that stopped early.
+    if (wanted.has('summary') && !(await done('summary'))) {
+      await saveGoLiveStep(runId, input.doctorId, { step: 'summary', status: 'failed', reason: 'The run started and did not reach the summary. The retry will finish it.' })
     }
 
     if (wanted.has('checkout')) {
@@ -257,6 +265,7 @@ export async function runDoctorGoLive(input: {
       } else {
         // Website search is a paid lookup. After 3 failed profile attempts it stops, so a bad listing cannot search every 15 minutes forever.
         const earlierFailures = await countGoLiveStep(input.doctorId, 'profile', 'failed')
+        await saveGoLiveStep(runId, input.doctorId, { step: 'profile', status: 'failed', reason: 'The profile build started and did not finish. If this stays, the run was cut off and the retry will pick it up.' })
         const built = await buildDoctorProfileNow(input.doctorId, { discover: earlierFailures < PROFILE_WELCOME_ATTEMPTS })
         await publishListing(doctor, input.source)
         const fresh = await loadDoctor(input.doctorId)
@@ -344,6 +353,9 @@ export async function runDoctorGoLive(input: {
       const welcomeJustSent = results.some((step) => step.step === 'welcome' && step.status !== 'skipped')
       if (await done('summary') && !welcomeJustSent) {
         await keep({ step: 'summary', status: 'skipped', reason: 'Summary was already sent for this doctor.' })
+      } else if (await summaryShouldWait(input.doctorId, live)) {
+        // The hand-off to Member Onboarding says "start the 7 day welcome", so it goes out after the welcome email, not before.
+        await keep({ step: 'summary', status: 'failed', reason: 'Waiting for the welcome email. The hand-off to Member Onboarding goes out after it.' })
       } else {
         await keep(await sendSummary(doctor, results, live))
       }
@@ -353,6 +365,16 @@ export async function runDoctorGoLive(input: {
   } finally {
     await releaseGoLiveLock(input.doctorId)
   }
+}
+
+/** True while the welcome is still held for the profile and has not been sent. A welcome that was tried and failed does not hold the summary. */
+async function summaryShouldWait(doctorId: string, live: boolean): Promise<boolean> {
+  if (!live) return false
+  const welcomeOk = await goLiveStepAlreadyOk(doctorId, 'welcome')
+  if (welcomeOk) return false
+  const profileOk = await goLiveStepAlreadyOk(doctorId, 'profile')
+  const profileFailures = await countGoLiveStep(doctorId, 'profile', 'failed')
+  return welcomeSendDecision({ profileOk, profileFailures, welcomeOk }) === 'wait_for_profile'
 }
 
 async function agreementLinkFor(doctorId: string): Promise<{ url: string; requestId: string } | null> {
@@ -530,7 +552,23 @@ async function queueInstagram(doctorId: string, name: string, live: boolean): Pr
   }
 }
 
-async function sendSummary(doctor: Record<string, unknown>, steps: GoLiveStepResult[], live: boolean): Promise<GoLiveStepResult> {
+async function sendSummary(doctor: Record<string, unknown>, ranSteps: GoLiveStepResult[], live: boolean): Promise<GoLiveStepResult> {
+  // When the welcome went out in an earlier run, the hand-off still has to say so.
+  let steps = ranSteps
+  if (!ranSteps.some((step) => step.step === 'welcome')) {
+    const earlier = await db()
+      .from('doctor_go_live_steps')
+      .select('reason, detail')
+      .eq('doctor_id', text(doctor.id))
+      .eq('step', 'welcome')
+      .eq('status', 'ok')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (earlier.data) {
+      steps = [...ranSteps, { step: 'welcome', status: 'ok', reason: text(earlier.data.reason), detail: (earlier.data.detail || {}) as Record<string, unknown> }]
+    }
+  }
   const name = text(doctor.last_name) || text(doctor.first_name) || 'Doctor'
   const fresh = await loadDoctor(text(doctor.id)) || doctor
   const missing = minimumProfileGaps({

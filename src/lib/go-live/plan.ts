@@ -909,6 +909,14 @@ export function unmatchedPaymentLine(name: string | null | undefined, email: str
   return `needs review: payment from ${payer} matched no listing`
 }
 
+/** A new doctor is only started this long after the retry cron began. The cron is cut off at 60 seconds. */
+export const RETRY_START_WINDOW_MS = 15_000
+
+/** Doctors whose last activity is oldest go first, so one that keeps failing cannot starve the others. */
+export function retryOrder<T>(byDoctor: Map<string, T>, lastTouched: Map<string, string>): [string, T][] {
+  return [...byDoctor.entries()].sort((a, b) => (lastTouched.get(a[0]) || '').localeCompare(lastTouched.get(b[0]) || ''))
+}
+
 export function retryPlanForDoctor(rows: { step: string; status: string }[]): GoLiveStep[] | null {
   const anyOk = (step: string) => rows.some((row) => row.step === step && row.status === 'ok')
   const profileFailures = rows.filter((row) => row.step === 'profile' && row.status === 'failed').length
