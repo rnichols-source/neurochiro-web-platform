@@ -407,11 +407,40 @@ function readAddress(nodes: JsonNode[]): Postal | null {
 function readAddressText(text: string): Postal {
   // The street and the city sit on one line with a comma, or on two lines (many builders break the address after the street).
   const match = text.match(/(\d{1,6}\s+[A-Za-z0-9.'’\- ]{3,60})(?:,[ \t]*|[ \t]*\n[ \t\n]*)([A-Za-z .'-]{2,40}),\s*([A-Z]{2})\s+(\d{5})(?:-\d{4})?/)
-  if (!match) return { street: '', city: '', state: '', zip: '', country: '' }
+  if (!match) return readSpacedAddress(text)
   return {
     street: match[1].replace(/\s+/g, ' ').trim().slice(0, 300),
     city: match[2].trim().slice(0, 80),
     state: match[3],
+    zip: match[4],
+    country: 'US',
+  }
+}
+
+const US_STATES = new Set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '))
+const STREET_SUFFIX = 'St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Ln|Lane|Way|Pkwy|Parkway|Hwy|Highway|Ct|Court|Pl|Place|Cir|Circle|Trl|Trail|Ter|Terrace|Sq|Square'
+
+/**
+ * The address with no comma after the street, such as "5714 El Cajon Blvd. San Diego, CA 92115" or
+ * "5714 El Cajon BLVD. San Diego Ca 92115". The street has to end in a street word, and the state has to be a real one.
+ */
+export function readSpacedAddress(text: string): Postal {
+  const empty = { street: '', city: '', state: '', zip: '', country: '' }
+  const pattern = new RegExp(
+    `((?<![\\d-])\\d{1,6}\\s+(?:(?!\\d+\\s)[A-Za-z0-9.'’-]+\\s+){0,5}?(?:${STREET_SUFFIX})\\b\\.?(?:,?\\s*(?:Ste|Suite|Unit|Apt|#)\\.?\\s*[A-Za-z0-9-]+)?)[,\\s]+([A-Z][A-Za-z.'-]+(?:[ \\t]+[A-Z][A-Za-z.'-]+){0,2}),?[ \\t]+([A-Za-z]{2})\\.?[ \\t]+(\\d{5})(?:-\\d{4})?`,
+    'i',
+  )
+  const match = text.match(pattern)
+  if (!match) return empty
+  const state = match[3].toUpperCase()
+  if (!US_STATES.has(state)) return empty
+  const city = match[2].trim()
+  // The city has to start with a capital as written, so "Blvd. san diego" style run-ons are not guessed at.
+  if (!/^[A-Z]/.test(city)) return empty
+  return {
+    street: match[1].replace(/\s+/g, ' ').trim().slice(0, 300),
+    city: city.slice(0, 80),
+    state,
     zip: match[4],
     country: 'US',
   }
