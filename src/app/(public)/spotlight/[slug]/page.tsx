@@ -100,6 +100,7 @@ export default async function SpotlightArticlePage({ params }: Props) {
           description: article.description,
           thumbnailUrl: subject.image ? [subject.image] : [],
           uploadDate: subject.publishedAt,
+          ...(subject.duration ? { duration: subject.duration } : {}),
           embedUrl: `https://www.youtube.com/embed/${videoId}`,
           contentUrl: `https://www.youtube.com/watch?v=${videoId}`,
           publisher: { "@type": "Organization", name: "NeuroChiro", url: "https://www.neurochiro.co" },

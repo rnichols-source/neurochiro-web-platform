@@ -4,8 +4,10 @@ import { spotlightEpisodes, type SpotlightEpisode } from '../app/(public)/spotli
  * Article pages for NeuroChiro Spotlight interviews, at /spotlight/<slug>.
  *
  * Each page is written from the interview and its Riverside transcript.
- * A published episode supplies the video. When the episode is not on YouTube yet,
- * omit episodeId and set guest. The page then skips the video embed and VideoObject.
+ * A published episode supplies the video from spotlight data. An article can also
+ * set videoUrl, publishedAt, and episodeNumber when that row is not available yet.
+ * When the interview is not on YouTube yet, omit those and set guest. The page
+ * then skips the video embed and VideoObject.
  *
  * Rules for this file:
  * - A quote is a short, word-for-word span of what the guest said in the interview.
@@ -34,6 +36,14 @@ export type SpotlightArticle = {
   slug: string
   /** Set when the episode is published. Omit when there is no YouTube video yet. */
   episodeId?: string
+  /** YouTube embed URL. Used when the episode row is not in spotlight data yet. */
+  videoUrl?: string
+  /** YouTube publish time. VideoObject uploadDate. */
+  publishedAt?: string
+  /** Badge number, for example 30 for EP 30. */
+  episodeNumber?: number
+  /** ISO 8601 runtime, for example PT25M5S. */
+  duration?: string
   /** City page slug on neurochiro.co, e.g. raleigh-nc */
   citySlug: string
   /** City name as shown in the call to action */
@@ -45,7 +55,7 @@ export type SpotlightArticle = {
   covers: string[]
   takeaways: SpotlightTakeaway[]
   about: string[]
-  /** Doctor details used when episodeId is omitted. */
+  /** Doctor details used when the episode row is not available. */
   guest?: SpotlightGuest
 }
 
@@ -373,6 +383,11 @@ export const spotlightArticles: SpotlightArticle[] = [
   },
   {
     slug: 'ashley-deboer-scottsdale-az',
+    episodeId: 'ep-030',
+    episodeNumber: 30,
+    videoUrl: 'https://www.youtube.com/embed/LkkuZIRR3bo',
+    publishedAt: '2026-12-04T16:17:44Z',
+    duration: 'PT25M5S',
     citySlug: 'scottsdale-az',
     cityLabel: 'Scottsdale, AZ',
     title: 'Dr. Ashley DeBoer: Chiropractor in Scottsdale, AZ',
@@ -447,20 +462,29 @@ export type SpotlightSubject = {
   videoUrl: string | null
   image: string | null
   publishedAt: string | null
+  duration: string | null
 }
 
-/** The published episode, or undefined when the interview is not on YouTube yet. */
+/** The published episode, or undefined when that row is not in spotlight data yet. */
 export function episodeForArticle(article: SpotlightArticle): SpotlightEpisode | undefined {
   if (!article.episodeId) return undefined
   const episode = spotlightEpisodes.find((ep) => ep.id === article.episodeId)
-  if (!episode) throw new Error(`No Spotlight episode ${article.episodeId} for article ${article.slug}`)
+  if (!episode) {
+    if (article.videoUrl && article.guest) return undefined
+    throw new Error(`No Spotlight episode ${article.episodeId} for article ${article.slug}`)
+  }
   return episode
 }
 
-/** Doctor, clinic, and video fields for a page. Video fields are null when there is no episode. */
+function youtubeThumbnail(videoUrl: string | null): string | null {
+  const id = videoUrl ? youTubeId(videoUrl) : ''
+  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null
+}
+
+/** Doctor, clinic, and video fields for a page. Video fields are null when the interview is not published. */
 export function subjectForArticle(article: SpotlightArticle): SpotlightSubject {
   const episode = episodeForArticle(article)
-  if (episode) {
+  if (episode && !article.videoUrl) {
     return {
       doctorName: episode.doctorName,
       doctorSlug: episode.doctorSlug,
@@ -471,19 +495,24 @@ export function subjectForArticle(article: SpotlightArticle): SpotlightSubject {
       videoUrl: episode.videoUrl,
       image: episode.thumbnail,
       publishedAt: episode.publishedAt,
+      duration: article.duration ?? null,
     }
   }
-  if (!article.guest) throw new Error(`Article ${article.slug} needs an episodeId or a guest`)
+
+  const videoUrl = article.videoUrl ?? episode?.videoUrl ?? null
+  const doctor = episode ?? article.guest
+  if (!doctor) throw new Error(`Article ${article.slug} needs an episodeId or a guest`)
   return {
-    doctorName: article.guest.doctorName,
-    doctorSlug: article.guest.doctorSlug,
-    clinicName: article.guest.clinicName,
-    city: article.guest.city,
-    state: article.guest.state,
-    episodeNumber: null,
-    videoUrl: null,
-    image: article.guest.image ?? null,
-    publishedAt: null,
+    doctorName: doctor.doctorName,
+    doctorSlug: doctor.doctorSlug,
+    clinicName: doctor.clinicName,
+    city: doctor.city,
+    state: doctor.state,
+    episodeNumber: article.episodeNumber ?? episode?.episodeNumber ?? null,
+    videoUrl,
+    image: episode?.thumbnail ?? youtubeThumbnail(videoUrl) ?? article.guest?.image ?? null,
+    publishedAt: article.publishedAt ?? episode?.publishedAt ?? null,
+    duration: article.duration ?? null,
   }
 }
 

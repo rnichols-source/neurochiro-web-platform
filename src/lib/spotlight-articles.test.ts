@@ -36,36 +36,61 @@ test('every article has a doctor profile, and a video only when the episode is p
     assert.equal(spotlightArticleUrl(article.slug), `https://www.neurochiro.co/spotlight/${article.slug}`)
     if (article.episodeId) {
       const episode = episodeForArticle(article)
-      assert.ok(episode)
-      assert.equal(episode.doctorSlug, subject.doctorSlug)
-      assert.match(youTubeId(episode.videoUrl), /^[A-Za-z0-9_-]{11}$/)
-      assert.equal(subject.videoUrl, episode.videoUrl)
-      assert.equal(subject.publishedAt, episode.publishedAt)
+      if (episode && !article.videoUrl) {
+        assert.equal(episode.doctorSlug, subject.doctorSlug)
+        assert.match(youTubeId(episode.videoUrl), /^[A-Za-z0-9_-]{11}$/)
+        assert.equal(subject.videoUrl, episode.videoUrl)
+        assert.equal(subject.publishedAt, episode.publishedAt)
+        assert.equal(subject.episodeNumber, episode.episodeNumber)
+      } else {
+        assert.ok(article.videoUrl)
+        assert.ok(article.publishedAt)
+        assert.ok(article.episodeNumber)
+        assert.equal(subject.videoUrl, article.videoUrl)
+        assert.equal(subject.publishedAt, article.publishedAt)
+        assert.equal(subject.episodeNumber, article.episodeNumber)
+        assert.match(youTubeId(article.videoUrl), /^[A-Za-z0-9_-]{11}$/)
+        if (episode) assert.equal(episode.doctorSlug, subject.doctorSlug)
+      }
     } else {
       unpublished += 1
       assert.equal(episodeForArticle(article), undefined)
       assert.equal(subject.videoUrl, null)
       assert.equal(subject.publishedAt, null)
       assert.equal(subject.episodeNumber, null)
+      assert.equal(subject.duration, null)
       assert.ok(article.guest)
       assert.equal(article.guest.doctorSlug, subject.doctorSlug)
     }
   }
-  assert.equal(unpublished, 1)
+  assert.equal(unpublished, 0)
   assert.ok(spotlightEpisodes.length >= spotlightArticles.length - unpublished)
 })
 
-test('the DeBoer article is a profile interview without a published episode', () => {
+test('the DeBoer article is Spotlight episode 30 with the published video', () => {
   const article = getSpotlightArticle('ashley-deboer-scottsdale-az')
   assert.ok(article)
-  assert.equal(article.episodeId, undefined)
+  assert.equal(article.episodeId, 'ep-030')
+  assert.equal(article.episodeNumber, 30)
+  assert.equal(article.videoUrl, 'https://www.youtube.com/embed/LkkuZIRR3bo')
+  assert.equal(article.publishedAt, '2026-12-04T16:17:44Z')
+  assert.equal(article.duration, 'PT25M5S')
   assert.equal(article.citySlug, 'scottsdale-az')
   assert.equal(article.cityLabel, 'Scottsdale, AZ')
   assert.equal(article.guest?.clinicName, 'reluume')
   assert.equal(article.guest?.doctorName, 'Dr. Ashley DeBoer')
   assert.equal(article.guest?.doctorSlug, 'dr-ashley-deboer')
-  assert.equal(article.guest?.city, 'Scottsdale')
-  assert.equal(article.guest?.state, 'AZ')
+  const subject = subjectForArticle(article)
+  assert.equal(subject.episodeNumber, 30)
+  assert.equal(subject.videoUrl, 'https://www.youtube.com/embed/LkkuZIRR3bo')
+  assert.equal(youTubeId(subject.videoUrl || ''), 'LkkuZIRR3bo')
+  assert.equal(subject.publishedAt, '2026-12-04T16:17:44Z')
+  assert.equal(subject.duration, 'PT25M5S')
+  assert.equal(subject.image, 'https://img.youtube.com/vi/LkkuZIRR3bo/hqdefault.jpg')
+  assert.equal(subject.doctorName, 'Dr. Ashley DeBoer')
+  assert.equal(subject.clinicName, 'reluume')
+  assert.equal(subject.city, 'Scottsdale')
+  assert.equal(subject.state, 'AZ')
 })
 
 test('slugs and episodes are unique', () => {
