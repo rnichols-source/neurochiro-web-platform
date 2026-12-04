@@ -3,9 +3,12 @@ import { spotlightEpisodes, type SpotlightEpisode } from '../app/(public)/spotli
 /**
  * Article pages for NeuroChiro Spotlight interviews, at /spotlight/<slug>.
  *
- * Each page is written from the published episode and its Riverside transcript.
+ * Each page is written from the interview and its Riverside transcript.
+ * A published episode supplies the video. When the episode is not on YouTube yet,
+ * omit episodeId and set guest. The page then skips the video embed and VideoObject.
+ *
  * Rules for this file:
- * - A quote is a short, word-for-word span of what the guest said in the episode.
+ * - A quote is a short, word-for-word span of what the guest said in the interview.
  * - Facts come from the interview or from the doctor's own NeuroChiro profile.
  * - No outcome promises. Quotes about conditions or medication are left out.
  */
@@ -17,9 +20,20 @@ export type SpotlightTakeaway = {
   quote: string
 }
 
+export type SpotlightGuest = {
+  doctorName: string
+  doctorSlug: string
+  clinicName: string
+  city: string
+  state: string
+  /** Share image when the interview has no episode thumbnail. */
+  image?: string
+}
+
 export type SpotlightArticle = {
   slug: string
-  episodeId: string
+  /** Set when the episode is published. Omit when there is no YouTube video yet. */
+  episodeId?: string
   /** City page slug on neurochiro.co, e.g. raleigh-nc */
   citySlug: string
   /** City name as shown in the call to action */
@@ -31,6 +45,8 @@ export type SpotlightArticle = {
   covers: string[]
   takeaways: SpotlightTakeaway[]
   about: string[]
+  /** Doctor details used when episodeId is omitted. */
+  guest?: SpotlightGuest
 }
 
 export const SPOTLIGHT_ARTICLE_DATE = '2026-12-03'
@@ -355,6 +371,62 @@ export const spotlightArticles: SpotlightArticle[] = [
       'If you are in Nashville and have been looking for an upper cervical chiropractor, watch the interview and compare it with your own questions.',
     ],
   },
+  {
+    slug: 'ashley-deboer-scottsdale-az',
+    citySlug: 'scottsdale-az',
+    cityLabel: 'Scottsdale, AZ',
+    title: 'Dr. Ashley DeBoer: Chiropractor in Scottsdale, AZ',
+    description:
+      'Dr. Ashley DeBoer of reluume in Scottsdale, AZ shares how she found chiropractic, why she cares for moms and babies, and what becoming a mother taught her.',
+    intro: [
+      'Dr. Ashley DeBoer practices at reluume in Scottsdale, Arizona. She went to chiropractic school in Southern California, started her first practice there, then moved to Colorado before landing in Arizona.',
+      'In this NeuroChiro Spotlight interview she explains how she chose chiropractic, why she focuses on moms and babies, and how becoming a mother changed the support she offers families. She describes this practice as the vision she had always wanted: a restart, with room to keep changing and evolving.',
+    ],
+    covers: [
+      'How she chose chiropractic in school',
+      'Why she focuses on moms and babies',
+      'What becoming a mother taught her about supporting families',
+      'How she sees a family nervous system move together',
+    ],
+    takeaways: [
+      {
+        heading: 'She knew she wanted to help people',
+        quote: 'I knew probably in high school that I did want to help people',
+      },
+      {
+        heading: 'Why chiropractic fit',
+        quote: 'fell in love with the idea of being able to help people',
+      },
+      {
+        heading: 'The patients she wanted to see',
+        quote: 'I wanted to see mainly moms and babies.',
+      },
+      {
+        heading: 'Grace for new mothers',
+        quote: 'it just has allowed me as a practitioner to have a lot, a lot of grace during that time.',
+      },
+      {
+        heading: 'Asking for help is part of the care',
+        quote: "it's okay to ask for help and to find support, that you don't have to do it alone.",
+      },
+      {
+        heading: 'A family moves together',
+        quote: 'My nervous system energy can affect theirs, and vice versa.',
+      },
+    ],
+    about: [
+      'Dr. DeBoer is Webster Technique trained and an IBCLC. She earned her Doctor of Chiropractic degree from Cleveland Chiropractic College in Los Angeles in 2009, and she practices at reluume in Scottsdale, Arizona. Her NeuroChiro profile lists the office and how to request a visit.',
+      'If you are in or near Scottsdale and want a chiropractor who cares for moms, babies, and families, start with her profile.',
+    ],
+    guest: {
+      doctorName: 'Dr. Ashley DeBoer',
+      doctorSlug: 'dr-ashley-deboer',
+      clinicName: 'reluume',
+      city: 'Scottsdale',
+      state: 'AZ',
+      image: 'https://www.neurochiro.co/api/og/profile?slug=dr-ashley-deboer&format=landscape',
+    },
+  },
 ]
 
 export function getSpotlightArticle(slug: string): SpotlightArticle | undefined {
@@ -365,10 +437,54 @@ export function getSpotlightArticleByEpisodeId(episodeId: string): SpotlightArti
   return spotlightArticles.find((article) => article.episodeId === episodeId)
 }
 
-export function episodeForArticle(article: SpotlightArticle): SpotlightEpisode {
+export type SpotlightSubject = {
+  doctorName: string
+  doctorSlug: string
+  clinicName: string
+  city: string
+  state: string
+  episodeNumber: number | null
+  videoUrl: string | null
+  image: string | null
+  publishedAt: string | null
+}
+
+/** The published episode, or undefined when the interview is not on YouTube yet. */
+export function episodeForArticle(article: SpotlightArticle): SpotlightEpisode | undefined {
+  if (!article.episodeId) return undefined
   const episode = spotlightEpisodes.find((ep) => ep.id === article.episodeId)
   if (!episode) throw new Error(`No Spotlight episode ${article.episodeId} for article ${article.slug}`)
   return episode
+}
+
+/** Doctor, clinic, and video fields for a page. Video fields are null when there is no episode. */
+export function subjectForArticle(article: SpotlightArticle): SpotlightSubject {
+  const episode = episodeForArticle(article)
+  if (episode) {
+    return {
+      doctorName: episode.doctorName,
+      doctorSlug: episode.doctorSlug,
+      clinicName: episode.clinicName,
+      city: episode.city,
+      state: episode.state,
+      episodeNumber: episode.episodeNumber,
+      videoUrl: episode.videoUrl,
+      image: episode.thumbnail,
+      publishedAt: episode.publishedAt,
+    }
+  }
+  if (!article.guest) throw new Error(`Article ${article.slug} needs an episodeId or a guest`)
+  return {
+    doctorName: article.guest.doctorName,
+    doctorSlug: article.guest.doctorSlug,
+    clinicName: article.guest.clinicName,
+    city: article.guest.city,
+    state: article.guest.state,
+    episodeNumber: null,
+    videoUrl: null,
+    image: article.guest.image ?? null,
+    publishedAt: null,
+  }
 }
 
 /** https://www.youtube.com/embed/<id>?rel=0 to the bare id. */

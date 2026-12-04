@@ -7,6 +7,7 @@ import {
   getSpotlightArticle,
   spotlightArticleUrl,
   spotlightArticles,
+  subjectForArticle,
   youTubeId,
 } from './spotlight-articles.ts'
 
@@ -26,20 +27,51 @@ function allCopy(): string[] {
   return out
 }
 
-test('every article points at a real Spotlight episode with a profile', () => {
+test('every article has a doctor profile, and a video only when the episode is published', () => {
+  let unpublished = 0
   for (const article of spotlightArticles) {
-    const episode = episodeForArticle(article)
-    assert.ok(episode.doctorSlug, `${article.slug} has a doctor slug`)
-    assert.match(youTubeId(episode.videoUrl), /^[A-Za-z0-9_-]{11}$/)
+    const subject = subjectForArticle(article)
+    assert.ok(subject.doctorSlug, `${article.slug} has a doctor slug`)
     assert.equal(getSpotlightArticle(article.slug), article)
     assert.equal(spotlightArticleUrl(article.slug), `https://www.neurochiro.co/spotlight/${article.slug}`)
+    if (article.episodeId) {
+      const episode = episodeForArticle(article)
+      assert.ok(episode)
+      assert.equal(episode.doctorSlug, subject.doctorSlug)
+      assert.match(youTubeId(episode.videoUrl), /^[A-Za-z0-9_-]{11}$/)
+      assert.equal(subject.videoUrl, episode.videoUrl)
+      assert.equal(subject.publishedAt, episode.publishedAt)
+    } else {
+      unpublished += 1
+      assert.equal(episodeForArticle(article), undefined)
+      assert.equal(subject.videoUrl, null)
+      assert.equal(subject.publishedAt, null)
+      assert.equal(subject.episodeNumber, null)
+      assert.ok(article.guest)
+      assert.equal(article.guest.doctorSlug, subject.doctorSlug)
+    }
   }
-  assert.ok(spotlightEpisodes.length >= spotlightArticles.length)
+  assert.equal(unpublished, 1)
+  assert.ok(spotlightEpisodes.length >= spotlightArticles.length - unpublished)
+})
+
+test('the DeBoer article is a profile interview without a published episode', () => {
+  const article = getSpotlightArticle('ashley-deboer-scottsdale-az')
+  assert.ok(article)
+  assert.equal(article.episodeId, undefined)
+  assert.equal(article.citySlug, 'scottsdale-az')
+  assert.equal(article.cityLabel, 'Scottsdale, AZ')
+  assert.equal(article.guest?.clinicName, 'reluume')
+  assert.equal(article.guest?.doctorName, 'Dr. Ashley DeBoer')
+  assert.equal(article.guest?.doctorSlug, 'dr-ashley-deboer')
+  assert.equal(article.guest?.city, 'Scottsdale')
+  assert.equal(article.guest?.state, 'AZ')
 })
 
 test('slugs and episodes are unique', () => {
   assert.equal(new Set(spotlightArticles.map((a) => a.slug)).size, spotlightArticles.length)
-  assert.equal(new Set(spotlightArticles.map((a) => a.episodeId)).size, spotlightArticles.length)
+  const episodeIds = spotlightArticles.flatMap((a) => (a.episodeId ? [a.episodeId] : []))
+  assert.equal(new Set(episodeIds).size, episodeIds.length)
   assert.equal(new Set(ARTICLES.map((a) => a.slug)).size, ARTICLES.length)
 })
 
