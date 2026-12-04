@@ -4,7 +4,7 @@ import { ArrowRight, Play, MapPin } from "lucide-react";
 import Footer from "@/components/landing/Footer";
 import { spotlightEpisodes, getLatestEpisode } from "./spotlight-data";
 import SpotlightModal from "./SpotlightModal";
-import { episodeForArticle, spotlightArticles } from "@/lib/spotlight-articles";
+import { spotlightArticles, subjectForArticle } from "@/lib/spotlight-articles";
 
 export const metadata = {
   title: "The NeuroChiro Spotlight | Doctor Interviews",
@@ -137,7 +137,7 @@ export default function SpotlightPage() {
         </p>
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {spotlightArticles.map((article) => {
-            const episode = episodeForArticle(article);
+            const subject = subjectForArticle(article);
             return (
               <li key={article.slug}>
                 <Link
@@ -147,7 +147,7 @@ export default function SpotlightPage() {
                   <span>
                     <span className="block font-black text-neuro-navy">{article.title}</span>
                     <span className="block text-sm text-gray-400">
-                      {episode.clinicName}
+                      {subject.clinicName}
                     </span>
                   </span>
                   <ArrowRight className="w-5 h-5 text-neuro-orange shrink-0" />

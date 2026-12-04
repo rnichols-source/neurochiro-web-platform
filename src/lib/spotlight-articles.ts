@@ -3,9 +3,14 @@ import { spotlightEpisodes, type SpotlightEpisode } from '../app/(public)/spotli
 /**
  * Article pages for NeuroChiro Spotlight interviews, at /spotlight/<slug>.
  *
- * Each page is written from the published episode and its Riverside transcript.
+ * Each page is written from the interview and its Riverside transcript.
+ * A published episode supplies the video from spotlight data. An article can also
+ * set videoUrl, publishedAt, and episodeNumber when that row is not available yet.
+ * When the interview is not on YouTube yet, omit those and set guest. The page
+ * then skips the video embed and VideoObject.
+ *
  * Rules for this file:
- * - A quote is a short, word-for-word span of what the guest said in the episode.
+ * - A quote is a short, word-for-word span of what the guest said in the interview.
  * - Facts come from the interview or from the doctor's own NeuroChiro profile.
  * - No outcome promises. Quotes about conditions or medication are left out.
  */
@@ -17,9 +22,28 @@ export type SpotlightTakeaway = {
   quote: string
 }
 
+export type SpotlightGuest = {
+  doctorName: string
+  doctorSlug: string
+  clinicName: string
+  city: string
+  state: string
+  /** Share image when the interview has no episode thumbnail. */
+  image?: string
+}
+
 export type SpotlightArticle = {
   slug: string
-  episodeId: string
+  /** Set when the episode is published. Omit when there is no YouTube video yet. */
+  episodeId?: string
+  /** YouTube embed URL. Used when the episode row is not in spotlight data yet. */
+  videoUrl?: string
+  /** YouTube publish time. VideoObject uploadDate. */
+  publishedAt?: string
+  /** Badge number, for example 30 for EP 30. */
+  episodeNumber?: number
+  /** ISO 8601 runtime, for example PT25M5S. */
+  duration?: string
   /** City page slug on neurochiro.co, e.g. raleigh-nc */
   citySlug: string
   /** City name as shown in the call to action */
@@ -31,6 +55,8 @@ export type SpotlightArticle = {
   covers: string[]
   takeaways: SpotlightTakeaway[]
   about: string[]
+  /** Doctor details used when the episode row is not available. */
+  guest?: SpotlightGuest
 }
 
 export const SPOTLIGHT_ARTICLE_DATE = '2026-12-03'
@@ -355,6 +381,67 @@ export const spotlightArticles: SpotlightArticle[] = [
       'If you are in Nashville and have been looking for an upper cervical chiropractor, watch the interview and compare it with your own questions.',
     ],
   },
+  {
+    slug: 'ashley-deboer-scottsdale-az',
+    episodeId: 'ep-030',
+    episodeNumber: 30,
+    videoUrl: 'https://www.youtube.com/embed/LkkuZIRR3bo',
+    publishedAt: '2026-12-04T16:17:44Z',
+    duration: 'PT25M5S',
+    citySlug: 'scottsdale-az',
+    cityLabel: 'Scottsdale, AZ',
+    title: 'Dr. Ashley DeBoer: Chiropractor in Scottsdale, AZ',
+    description:
+      'Dr. Ashley DeBoer of reluume in Scottsdale, AZ shares how she found chiropractic, why she cares for moms and babies, and what becoming a mother taught her.',
+    intro: [
+      'Dr. Ashley DeBoer practices at reluume in Scottsdale, Arizona. She went to chiropractic school in Southern California, started her first practice there, then moved to Colorado before landing in Arizona.',
+      'In this NeuroChiro Spotlight interview she explains how she chose chiropractic, why she focuses on moms and babies, and how becoming a mother changed the support she offers families. She describes this practice as the vision she had always wanted: a restart, with room to keep changing and evolving.',
+    ],
+    covers: [
+      'How she chose chiropractic in school',
+      'Why she focuses on moms and babies',
+      'What becoming a mother taught her about supporting families',
+      'How she sees a family nervous system move together',
+    ],
+    takeaways: [
+      {
+        heading: 'She knew she wanted to help people',
+        quote: 'I knew probably in high school that I did want to help people',
+      },
+      {
+        heading: 'Why chiropractic fit',
+        quote: 'fell in love with the idea of being able to help people',
+      },
+      {
+        heading: 'The patients she wanted to see',
+        quote: 'I wanted to see mainly moms and babies.',
+      },
+      {
+        heading: 'Grace for new mothers',
+        quote: 'it just has allowed me as a practitioner to have a lot, a lot of grace during that time.',
+      },
+      {
+        heading: 'Asking for help is part of the care',
+        quote: "it's okay to ask for help and to find support, that you don't have to do it alone.",
+      },
+      {
+        heading: 'A family moves together',
+        quote: 'My nervous system energy can affect theirs, and vice versa.',
+      },
+    ],
+    about: [
+      'Dr. DeBoer is Webster Technique trained and an IBCLC. She earned her Doctor of Chiropractic degree from Cleveland Chiropractic College in Los Angeles in 2009, and she practices at reluume in Scottsdale, Arizona. Her NeuroChiro profile lists the office and how to request a visit.',
+      'If you are in or near Scottsdale and want a chiropractor who cares for moms, babies, and families, start with her profile.',
+    ],
+    guest: {
+      doctorName: 'Dr. Ashley DeBoer',
+      doctorSlug: 'dr-ashley-deboer',
+      clinicName: 'reluume',
+      city: 'Scottsdale',
+      state: 'AZ',
+      image: 'https://www.neurochiro.co/api/og/profile?slug=dr-ashley-deboer&format=landscape',
+    },
+  },
 ]
 
 export function getSpotlightArticle(slug: string): SpotlightArticle | undefined {
@@ -365,10 +452,68 @@ export function getSpotlightArticleByEpisodeId(episodeId: string): SpotlightArti
   return spotlightArticles.find((article) => article.episodeId === episodeId)
 }
 
-export function episodeForArticle(article: SpotlightArticle): SpotlightEpisode {
+export type SpotlightSubject = {
+  doctorName: string
+  doctorSlug: string
+  clinicName: string
+  city: string
+  state: string
+  episodeNumber: number | null
+  videoUrl: string | null
+  image: string | null
+  publishedAt: string | null
+  duration: string | null
+}
+
+/** The published episode, or undefined when that row is not in spotlight data yet. */
+export function episodeForArticle(article: SpotlightArticle): SpotlightEpisode | undefined {
+  if (!article.episodeId) return undefined
   const episode = spotlightEpisodes.find((ep) => ep.id === article.episodeId)
-  if (!episode) throw new Error(`No Spotlight episode ${article.episodeId} for article ${article.slug}`)
+  if (!episode) {
+    if (article.videoUrl && article.guest) return undefined
+    throw new Error(`No Spotlight episode ${article.episodeId} for article ${article.slug}`)
+  }
   return episode
+}
+
+function youtubeThumbnail(videoUrl: string | null): string | null {
+  const id = videoUrl ? youTubeId(videoUrl) : ''
+  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null
+}
+
+/** Doctor, clinic, and video fields for a page. Video fields are null when the interview is not published. */
+export function subjectForArticle(article: SpotlightArticle): SpotlightSubject {
+  const episode = episodeForArticle(article)
+  if (episode && !article.videoUrl) {
+    return {
+      doctorName: episode.doctorName,
+      doctorSlug: episode.doctorSlug,
+      clinicName: episode.clinicName,
+      city: episode.city,
+      state: episode.state,
+      episodeNumber: episode.episodeNumber,
+      videoUrl: episode.videoUrl,
+      image: episode.thumbnail,
+      publishedAt: episode.publishedAt,
+      duration: article.duration ?? null,
+    }
+  }
+
+  const videoUrl = article.videoUrl ?? episode?.videoUrl ?? null
+  const doctor = episode ?? article.guest
+  if (!doctor) throw new Error(`Article ${article.slug} needs an episodeId or a guest`)
+  return {
+    doctorName: doctor.doctorName,
+    doctorSlug: doctor.doctorSlug,
+    clinicName: doctor.clinicName,
+    city: doctor.city,
+    state: doctor.state,
+    episodeNumber: article.episodeNumber ?? episode?.episodeNumber ?? null,
+    videoUrl,
+    image: episode?.thumbnail ?? youtubeThumbnail(videoUrl) ?? article.guest?.image ?? null,
+    publishedAt: article.publishedAt ?? episode?.publishedAt ?? null,
+    duration: article.duration ?? null,
+  }
 }
 
 /** https://www.youtube.com/embed/<id>?rel=0 to the bare id. */

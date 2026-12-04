@@ -6,10 +6,10 @@ import Footer from "@/components/landing/Footer";
 import SchemaMarkup from "@/components/seo/SchemaMarkup";
 import {
   SPOTLIGHT_ARTICLE_DATE,
-  episodeForArticle,
   getSpotlightArticle,
   spotlightArticleUrl,
   spotlightArticles,
+  subjectForArticle,
   youTubeId,
 } from "@/lib/spotlight-articles";
 
@@ -29,8 +29,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = getSpotlightArticle(slug);
   if (!article) return { title: "Interview Not Found | NeuroChiro" };
 
-  const episode = episodeForArticle(article);
+  const subject = subjectForArticle(article);
   const url = spotlightArticleUrl(article.slug);
+  const images = subject.image ? [subject.image] : undefined;
 
   return {
     title: `${article.title} | NeuroChiro Spotlight`,
@@ -41,13 +42,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: article.title,
       description: article.description,
       url,
-      images: [episode.thumbnail],
+      ...(images ? { images } : {}),
     },
     twitter: {
-      card: "summary_large_image",
+      card: images ? "summary_large_image" : "summary",
       title: article.title,
       description: article.description,
-      images: [episode.thumbnail],
+      ...(images ? { images } : {}),
     },
   };
 }
@@ -57,21 +58,26 @@ export default async function SpotlightArticlePage({ params }: Props) {
   const article = getSpotlightArticle(slug);
   if (!article) notFound();
 
-  const episode = episodeForArticle(article);
+  const subject = subjectForArticle(article);
   const url = spotlightArticleUrl(article.slug);
-  const profilePath = `/directory/${episode.doctorSlug}`;
+  const profilePath = `/directory/${subject.doctorSlug}`;
   const profileUrl = `https://www.neurochiro.co${profilePath}`;
   const cityPath = `/chiropractor/${article.citySlug}`;
-  const videoId = youTubeId(episode.videoUrl);
-  const epLabel = `EP ${String(episode.episodeNumber).padStart(2, "0")}`;
+  const videoUrl = subject.videoUrl;
+  const videoId = videoUrl ? youTubeId(videoUrl) : "";
+  const epLabel =
+    subject.episodeNumber != null
+      ? `EP ${String(subject.episodeNumber).padStart(2, "0")}`
+      : null;
   const others = spotlightArticles.filter((a) => a.slug !== article.slug);
+  const showVideo = Boolean(videoUrl && videoId && subject.publishedAt);
 
   const articleJsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: article.title,
     description: article.description,
-    image: episode.thumbnail,
+    ...(subject.image ? { image: subject.image } : {}),
     url,
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     datePublished: SPOTLIGHT_ARTICLE_DATE,
@@ -82,20 +88,24 @@ export default async function SpotlightArticlePage({ params }: Props) {
       name: "NeuroChiro",
       logo: { "@type": "ImageObject", url: "https://www.neurochiro.co/logo.png" },
     },
-    about: { "@type": "Person", name: episode.doctorName, url: profileUrl },
+    about: { "@type": "Person", name: subject.doctorName, url: profileUrl },
   };
 
-  const videoJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "VideoObject",
-    name: `NeuroChiro Spotlight ${epLabel}: ${episode.doctorName}`,
-    description: article.description,
-    thumbnailUrl: [episode.thumbnail],
-    uploadDate: episode.publishedAt,
-    embedUrl: `https://www.youtube.com/embed/${videoId}`,
-    contentUrl: `https://www.youtube.com/watch?v=${videoId}`,
-    publisher: { "@type": "Organization", name: "NeuroChiro", url: "https://www.neurochiro.co" },
-  };
+  const videoJsonLd =
+    videoUrl && videoId && subject.publishedAt
+      ? {
+          "@context": "https://schema.org",
+          "@type": "VideoObject",
+          name: `NeuroChiro Spotlight ${epLabel}: ${subject.doctorName}`,
+          description: article.description,
+          thumbnailUrl: subject.image ? [subject.image] : [],
+          uploadDate: subject.publishedAt,
+          ...(subject.duration ? { duration: subject.duration } : {}),
+          embedUrl: `https://www.youtube.com/embed/${videoId}`,
+          contentUrl: `https://www.youtube.com/watch?v=${videoId}`,
+          publisher: { "@type": "Organization", name: "NeuroChiro", url: "https://www.neurochiro.co" },
+        }
+      : null;
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -103,14 +113,14 @@ export default async function SpotlightArticlePage({ params }: Props) {
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: "https://www.neurochiro.co" },
       { "@type": "ListItem", position: 2, name: "Spotlight", item: "https://www.neurochiro.co/spotlight" },
-      { "@type": "ListItem", position: 3, name: episode.doctorName, item: url },
+      { "@type": "ListItem", position: 3, name: subject.doctorName, item: url },
     ],
   };
 
   return (
     <>
       <SchemaMarkup data={articleJsonLd} />
-      <SchemaMarkup data={videoJsonLd} />
+      {videoJsonLd ? <SchemaMarkup data={videoJsonLd} /> : null}
       <SchemaMarkup data={breadcrumbJsonLd} />
       <div className="min-h-dvh bg-white">
         <header className="bg-neuro-cream pt-32 pb-12 px-6 border-b border-gray-100">
@@ -123,30 +133,44 @@ export default async function SpotlightArticlePage({ params }: Props) {
             </Link>
             <div className="space-y-4">
               <span className="inline-block px-3 py-1 bg-neuro-orange/10 text-neuro-orange text-[10px] font-black uppercase tracking-widest rounded-md">
-                NeuroChiro Spotlight {epLabel}
+                NeuroChiro Spotlight{epLabel ? ` ${epLabel}` : ""}
               </span>
               <h1 className="text-3xl md:text-5xl font-heading font-black text-neuro-navy leading-tight">
                 {article.title}
               </h1>
               <p className="text-sm font-bold text-gray-400 flex items-center gap-1">
                 <MapPin className="w-4 h-4" />
-                {episode.clinicName} &middot; {episode.city}, {episode.state}
+                {subject.clinicName} &middot; {subject.city}, {subject.state}
               </p>
             </div>
           </div>
         </header>
 
         <main className="max-w-4xl mx-auto px-6 py-12 space-y-14">
-          <div className="rounded-2xl overflow-hidden shadow-xl bg-black aspect-video">
-            <iframe
-              src={episode.videoUrl}
-              className="w-full h-full"
-              loading="lazy"
-              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              title={`NeuroChiro Spotlight ${epLabel} with ${episode.doctorName}`}
-            />
-          </div>
+          {showVideo && videoUrl ? (
+            <div className="rounded-2xl overflow-hidden shadow-xl bg-black aspect-video">
+              <iframe
+                src={videoUrl}
+                className="w-full h-full"
+                loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                title={`NeuroChiro Spotlight ${epLabel} with ${subject.doctorName}`}
+              />
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-gray-100 bg-neuro-cream p-8 md:p-10 text-center space-y-4">
+              <p className="text-gray-600 text-lg leading-relaxed">
+                The video for this interview is not published yet. Read the conversation below, or browse the other episodes.
+              </p>
+              <Link
+                href="/spotlight"
+                className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-neuro-orange text-white font-black uppercase tracking-widest text-xs rounded-xl hover:bg-neuro-navy transition-all"
+              >
+                Spotlight episodes <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          )}
 
           <section className="space-y-4">
             <h2 className="text-2xl font-bold text-neuro-navy">About this interview</h2>
@@ -155,7 +179,7 @@ export default async function SpotlightArticlePage({ params }: Props) {
                 {paragraph}
               </p>
             ))}
-            <h3 className="text-lg font-bold text-neuro-navy pt-2">In this episode</h3>
+            <h3 className="text-lg font-bold text-neuro-navy pt-2">{epLabel ? "In this episode" : "In this interview"}</h3>
             <ul className="list-disc pl-6 space-y-1 text-gray-600 text-lg">
               {article.covers.map((item) => (
                 <li key={item}>{item}</li>
@@ -164,7 +188,7 @@ export default async function SpotlightArticlePage({ params }: Props) {
           </section>
 
           <section className="space-y-6">
-            <h2 className="text-2xl font-bold text-neuro-navy">Key takeaways in {episode.doctorName}&rsquo;s words</h2>
+            <h2 className="text-2xl font-bold text-neuro-navy">Key takeaways in {subject.doctorName}&rsquo;s words</h2>
             <p className="text-sm text-gray-400">
               Short quotes taken word for word from the interview.
             </p>
@@ -177,7 +201,7 @@ export default async function SpotlightArticlePage({ params }: Props) {
                     <span>&ldquo;{takeaway.quote}&rdquo;</span>
                   </blockquote>
                   <figcaption className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-                    {episode.doctorName}
+                    {subject.doctorName}
                   </figcaption>
                 </figure>
               ))}
@@ -185,7 +209,7 @@ export default async function SpotlightArticlePage({ params }: Props) {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-2xl font-bold text-neuro-navy">About {episode.doctorName}</h2>
+            <h2 className="text-2xl font-bold text-neuro-navy">About {subject.doctorName}</h2>
             {article.about.map((paragraph) => (
               <p key={paragraph} className="text-gray-600 text-lg leading-relaxed">
                 {paragraph}
@@ -196,7 +220,7 @@ export default async function SpotlightArticlePage({ params }: Props) {
                 href={profilePath}
                 className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-neuro-orange text-white font-black uppercase tracking-widest text-xs rounded-xl hover:bg-neuro-navy transition-all"
               >
-                View {episode.doctorName}&rsquo;s profile <ArrowRight className="w-4 h-4" />
+                View {subject.doctorName}&rsquo;s profile <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href={cityPath}
@@ -226,7 +250,7 @@ export default async function SpotlightArticlePage({ params }: Props) {
             <h2 className="text-xl font-bold text-neuro-navy">More Spotlight interviews</h2>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {others.map((other) => {
-                const otherEpisode = episodeForArticle(other);
+                const otherSubject = subjectForArticle(other);
                 return (
                   <li key={other.slug}>
                     <Link
@@ -235,7 +259,7 @@ export default async function SpotlightArticlePage({ params }: Props) {
                     >
                       <PlayCircle className="w-5 h-5 text-neuro-orange shrink-0" aria-hidden="true" />
                       <span className="font-bold text-neuro-navy text-sm">
-                        {otherEpisode.doctorName}, {otherEpisode.city}, {otherEpisode.state}
+                        {otherSubject.doctorName}, {otherSubject.city}, {otherSubject.state}
                       </span>
                     </Link>
                   </li>
