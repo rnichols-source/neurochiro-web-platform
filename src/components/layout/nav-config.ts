@@ -33,7 +33,7 @@ export function buildMenus(joinMenuLabel: string, joinMenuHref: string): NavMenu
       items: [
         { name: joinMenuLabel, href: joinMenuHref, desc: "Get listed and receive appointment requests." },
         { name: "Membership", href: "/pro?source=nav", desc: "What members get and what it costs." },
-        { name: "NeuroChiro TV", href: "/tv", desc: "A new patient education slideshow for your waiting-room TV every month." },
+        { name: "NeuroChiro TV", href: "/tv", desc: "A new patient education episode on your waiting-room TV every day." },
         { name: "Seminars", href: "/seminars", desc: "Find or list chiropractic seminars." },
         { name: "Associate jobs", href: "/jobs", desc: "Find or post an associateship." },
         { name: "Students", href: "/students", desc: "Membership for chiropractic students." },
