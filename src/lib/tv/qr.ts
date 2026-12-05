@@ -54,6 +54,15 @@ export const QR_SLIDES: QrSlide[] = [
   { key: 'welcome', label: 'Welcome card', kind: 'profile' },
   { key: 'closing', label: 'Closing card: ask the office', kind: 'profile', capture: true },
   { key: 'review', label: 'Review card', kind: 'profile' },
+  // Shared patient segments. The all-office loop prints these paths directly. A custom office can get a tracked code per slide.
+  { key: 'recipe-week', label: 'Recipe of the week', kind: 'path', path: '/tv/recipes' },
+  { key: 'stretch', label: 'Stretch of the day', kind: 'path', path: '/tv/stretch' },
+  { key: 'kids', label: "Kids' corner", kind: 'path', path: '/tv/kids' },
+  { key: 'tips', label: 'Sleep, screen time and stress tips', kind: 'path', path: '/tv/tips' },
+  { key: 'questions', label: 'Questions to ask your doctor', kind: 'path', path: '/tv/questions' },
+  { key: 'find-doctor', label: 'Find a doctor for family in another city', kind: 'path', path: '/tv/find' },
+  // Custom offices: goes straight to this office's own doctor profile, where the Share button lives.
+  { key: 'share-doctor', label: 'Share your chiropractor (own doctor profile)', kind: 'profile' },
 ]
 
 const TOKEN_RE = /\{\{QR:([a-z0-9][a-z0-9-]{0,40})\}\}/g

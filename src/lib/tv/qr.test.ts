@@ -80,3 +80,12 @@ test('summarizeScans skips bots and counts a phone once per slide per day', () =
   assert.equal(s.bySlide[0].slideKey, 'welcome')
   assert.equal(s.bySlide[0].scans, 3)
 })
+
+test('patient segments are registered with neurochiro.co paths or profile targets', () => {
+  for (const key of ['recipe-week', 'stretch', 'kids', 'tips', 'questions', 'find-doctor', 'share-doctor']) {
+    const slide = QR_SLIDES.find((s) => s.key === key)
+    assert.ok(slide, key)
+    if (slide.kind === 'path') assert.ok(slide.path?.startsWith('/tv/'), key)
+  }
+  assert.equal(new URL(buildDestination({ slideKey: 'stretch', kind: 'path', path: '/tv/stretch', officeCode: 'abc' })).pathname, '/tv/stretch')
+})
