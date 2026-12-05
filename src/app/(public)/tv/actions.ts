@@ -1,5 +1,6 @@
 'use server'
 
+import { guaranteeMode, trialDays } from '@/lib/tv/page-config'
 import { headers } from 'next/headers'
 import { stripe } from '@/lib/stripe'
 import { checkoutLineItems, clampScreens, isBilling, isTier, TV_METADATA_TYPE, tvQuote, type TvAudience } from '@/lib/tv/plans'
@@ -86,7 +87,7 @@ export async function startTvCheckout(input: { tier: string; billing: string; sc
       billing_address_collection: 'auto',
       shipping_address_collection: { allowed_countries: ['US'] },
       phone_number_collection: { enabled: true },
-      subscription_data: { metadata: meta, description: `NeuroChiro TV ${quote.tier === 'custom' ? 'Custom' : 'Branded'}, ${quote.screens} TV${quote.screens === 1 ? '' : 's'}` },
+      subscription_data: { ...(trialDays(guaranteeMode()) > 0 ? { trial_period_days: trialDays(guaranteeMode()) } : {}), metadata: meta, description: `NeuroChiro TV ${quote.tier === 'custom' ? 'Custom' : 'Branded'}, ${quote.screens} TV${quote.screens === 1 ? '' : 's'}` },
       metadata: { ...meta, ...(userId ? { userId } : {}), ...(doctorId ? { doctorId } : {}), ...(viewer.practiceName ? { practiceName: viewer.practiceName.slice(0, 200) } : {}), ...(viewer.name ? { contactName: viewer.name.slice(0, 200) } : {}) },
       custom_text: {
         shipping_address: { message: 'Your NeuroChiro TV player box ships here. Use your office address.' },

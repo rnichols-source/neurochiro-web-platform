@@ -4,15 +4,16 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { Check, Minus, Plus } from 'lucide-react'
 import { dollars, TV_MAX_SCREENS, TV_PRICES, tvQuote, type TvAudience, type TvBilling, type TvTier } from '@/lib/tv/plans'
+import { guaranteeCopy, trialDays, type GuaranteeMode } from '@/lib/tv/page-config'
 import { checkTvMemberEmail, startTvCheckout } from './actions'
 
 const FEATURES: Record<TvTier, string[]> = {
   branded: [
-    'A new 16-slide patient education slideshow every month',
+    'A new patient education episode every day',
     'Your practice name on screen',
-    'A QR code to your NeuroChiro profile',
+    'QR codes for your office, with scan counts',
     'Player box set up for you',
-    'Updates itself on the 1st of every month',
+    'Updates itself, nothing to download',
   ],
   custom: [
     'Everything in Branded',
@@ -23,7 +24,9 @@ const FEATURES: Record<TvTier, string[]> = {
   ],
 }
 
-export function TvPricing({ initialAudience, signedIn }: { initialAudience: TvAudience; signedIn: boolean }) {
+export function TvPricing({ initialAudience, signedIn, guarantee = 'off' }: { initialAudience: TvAudience; signedIn: boolean; guarantee?: GuaranteeMode }) {
+  const trial = trialDays(guarantee)
+  const promise = guaranteeCopy(guarantee)
   const [billing, setBilling] = useState<TvBilling>('annual')
   const [screens, setScreens] = useState(1)
   const [audience, setAudience] = useState<TvAudience>(initialAudience)
@@ -144,10 +147,10 @@ export function TvPricing({ initialAudience, signedIn }: { initialAudience: TvAu
                 </ul>
                 <p className="mt-3 flex justify-between border-t border-current/10 pt-2 font-black">
                   <span>Due today</span>
-                  <span>{dollars(quote.dueTodayDollars)}</span>
+                  <span>{dollars(trial > 0 ? quote.oneTimeDollars : quote.dueTodayDollars)}</span>
                 </p>
                 <p className={`mt-1 text-xs ${featured ? 'text-white/70' : 'text-gray-600'}`}>
-                  Then {dollars(quote.recurringDollars)}/{billing === 'monthly' ? 'mo' : 'yr'}.
+                  {trial > 0 ? `After your ${trial} free days: ` : 'Then '}{dollars(quote.recurringDollars)}/{billing === 'monthly' ? 'mo' : 'yr'}.
                   {billing === 'annual' && quote.annualSavingsDollars > 0 ? ` You save ${dollars(quote.annualSavingsDollars)} vs monthly.` : ''}
                   {memberPrices && other.recurringDollars > quote.recurringDollars ? ` Members save ${dollars(other.recurringDollars - quote.recurringDollars)}/${billing === 'monthly' ? 'mo' : 'yr'}.` : ''}
                 </p>
@@ -161,6 +164,7 @@ export function TvPricing({ initialAudience, signedIn }: { initialAudience: TvAu
               >
                 {pendingTier === tier ? 'Opening checkout...' : `Start ${tier === 'branded' ? 'Branded' : 'Custom'}`}
               </button>
+              {promise ? <p className={`mt-2 text-center text-xs ${featured ? 'text-white/70' : 'text-gray-600'}`}>{promise.short}</p> : null}
             </section>
           )
         })}

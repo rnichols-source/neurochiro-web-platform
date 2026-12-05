@@ -3,6 +3,7 @@ import { sendChangesReminder, tvEmailsEnabled } from '@/lib/tv/emails'
 import { countRequestsForCycle, expireEndedPromos } from '@/lib/tv/request-store'
 import { cycleMonth, nextCycleStart } from '@/lib/tv/requests'
 import { claimReminderMonth, listActiveCustom } from '@/lib/tv/store'
+import { IMPACT_REPORT_DAY, sendMonthlyImpactReports } from '@/lib/tv/impact-run'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -14,6 +15,7 @@ const REMINDER_DAY = 15
  * NeuroChiro TV daily upkeep (9 AM ET):
  * - every day: promos past their end date are marked expired (so admin shows what to pull from Yodeck)
  * - on the 15th: Custom offices with no request yet for next month get one reminder email
+ * - on the 2nd: last month's QR impact report to each live office, only when NEUROCHIRO_TV_IMPACT_REPORTS=true (off by default)
  */
 export async function GET(req: NextRequest) {
   if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -34,5 +36,7 @@ export async function GET(req: NextRequest) {
       if (await sendChangesReminder(row, monthLabel)) reminded += 1
     }
   }
-  return NextResponse.json({ ok: true, expired, reminded })
+  let impact = { enabled: false, sent: 0, skipped: 0 }
+  if (now.getUTCDate() === IMPACT_REPORT_DAY) impact = await sendMonthlyImpactReports(now)
+  return NextResponse.json({ ok: true, expired, reminded, impact })
 }

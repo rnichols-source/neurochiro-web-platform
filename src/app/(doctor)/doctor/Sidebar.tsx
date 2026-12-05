@@ -58,7 +58,7 @@ const coreNavSections = [
     label: "ADD-ONS",
     items: [
       { name: "Care Plan Closer", href: "/doctor/care-plan-closer", icon: Calculator },
-      { name: "NeuroChiro TV", href: "/tv", icon: Tv },
+      { name: "NeuroChiro TV", href: "/doctor/tv", icon: Tv },
     ],
   },
   {

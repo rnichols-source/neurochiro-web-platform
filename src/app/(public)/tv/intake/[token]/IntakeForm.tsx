@@ -32,7 +32,7 @@ export function IntakeForm({ token, tier, hasLogo, defaults }: { token: string; 
     return (
       <div role="status" className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-neuro-navy/10">
         <h2 className="text-2xl font-black text-neuro-navy">Got it. Thank you!</h2>
-        <p className="mt-2 text-gray-700">We will set up your player box and email you when it ships. Your first slideshow goes live as soon as you plug it in.</p>
+        <p className="mt-2 text-gray-700">We will set up your player box and email you when it ships. Your first episode plays as soon as you plug it in.</p>
         <div className="mt-4 flex flex-wrap gap-3">
           <button type="button" onClick={() => setDone(false)} className="min-h-11 rounded-xl border border-neuro-navy/20 px-4 font-bold text-neuro-navy">Edit my details</button>
           <Link href="/tv" className="inline-flex min-h-11 items-center rounded-xl bg-neuro-navy px-4 font-bold text-white">Back to NeuroChiro TV</Link>

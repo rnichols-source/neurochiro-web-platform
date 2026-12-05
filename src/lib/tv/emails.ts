@@ -5,6 +5,7 @@ import { wrapEmail } from '@/lib/email-template'
 import { escapeHtml } from '@/lib/jobs/posting-pure'
 import { BILLING_LABEL, TIER_LABEL, TV_CHANGES_DEADLINE_DAY } from './plans.ts'
 import { claimEmail, releaseEmail, type TvSubscription } from './store.ts'
+import { renderImpactBody, reportSubject, type ImpactReport } from './impact.ts'
 import type { TvSlideRequest } from './request-store.ts'
 import { KIND_LABEL } from './requests.ts'
 
@@ -31,6 +32,19 @@ export function intakeUrl(token: string, base: string = siteBase()): string {
 
 export function requestUrl(token: string, base: string = siteBase()): string {
   return `${base.replace(/\/$/, '')}/tv/request/${token}`
+}
+
+/** Private billing page for an office: update the card, see invoices, or cancel, with no email needed. */
+export function manageUrl(token: string, base: string = siteBase()): string {
+  return `${base.replace(/\/$/, '')}/tv/manage/${token}`
+}
+
+/**
+ * Monthly impact reports are OFF unless NEUROCHIRO_TV_IMPACT_REPORTS=true. Production alone does not turn them on,
+ * so nothing goes to a doctor until Raymond says so.
+ */
+export function tvImpactReportsEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.NEUROCHIRO_TV_IMPACT_REPORTS === 'true' && tvEmailsEnabled(env)
 }
 
 function planLine(row: TvSubscription): string {
@@ -83,9 +97,9 @@ export async function sendPaidEmails(row: TvSubscription): Promise<void> {
     <ul>
       <li>We set up your player box and ship it to your office.</li>
       <li>You plug it into your TV's HDMI port and connect it to Wi-Fi.</li>
-      <li>A fresh slideshow goes live on the 1st of every month, automatically.</li>
+      <li>A new episode plays on your screen every day, automatically.</li>
     </ul>
-    <p>Questions? Just reply to this email.</p>`
+    <p>Questions? Just reply to this email. You can update your card or cancel any time from <a href="${manageUrl(row.intakeToken)}">your billing page</a>.</p>`
   const ok = await send([row.email], 'Welcome to NeuroChiro TV: finish your setup', doctorBody)
   if (!ok) {
     await releaseEmail(row.id, 'confirmation_emailed_at')
@@ -115,7 +129,7 @@ export async function sendIntakeEmails(row: TvSubscription): Promise<void> {
     <p>Thanks, ${escapeHtml(row.practiceName || 'your practice')} is all set on our side. We will set up your player box and email you when it ships.</p>
     ${row.tier === 'custom' ? `<p>Your custom slides: send changes by the ${TV_CHANGES_DEADLINE_DAY}th of each month and they go live on the 1st.</p>` : ''}
     <p>Need to change something? <a href="${intakeUrl(row.intakeToken)}">Update your details</a> or reply to this email.</p>
-    <p>Want a promo or event on your screen? <a href="${requestUrl(row.intakeToken)}">Send a promo request</a>. Keep this email: that link is yours.</p>`
+    <p>Want a promo or event on your screen? <a href="${requestUrl(row.intakeToken)}">Send a promo request</a>. Need to update your card or cancel? <a href="${manageUrl(row.intakeToken)}">Open your billing page</a>. Keep this email: those links are yours.</p>`
   await send([row.email], 'NeuroChiro TV: we have your details', doctorBody)
   const ownerBody = `
     <h1>NeuroChiro TV intake received</h1>
@@ -157,7 +171,7 @@ export async function sendShippedEmail(row: TvSubscription): Promise<void> {
       <li>Plug the player into a free HDMI port on the TV, and into power with the cable in the box.</li>
       <li>Turn the TV on and switch it to that HDMI input.</li>
       <li>Connect the player to your office Wi-Fi when the screen asks. An ethernet cable works too.</li>
-      <li>Your slideshow starts on its own within a few minutes. Leave the player plugged in so it gets each new month.</li>
+      <li>Your channel starts on its own within a few minutes. Leave the player plugged in so each new day's episode arrives.</li>
     </ol>
     <p>If the screen shows a code or a message instead of slides, reply to this email with a photo of the screen and we will sort it out.</p>`
   const ok = await send([row.email], 'NeuroChiro TV: your player shipped', body)
@@ -224,4 +238,17 @@ export async function sendChangesReminder(row: TvSubscription, goLiveMonthLabel:
     <p style="text-align:center;margin:28px 0;"><a href="${requestUrl(row.intakeToken)}" style="display:inline-block;background:#D66829;color:#fff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;">Send my update</a></p>
     <p>No changes? Nothing to do. Your current spotlight keeps running.</p>`
   return send([row.email], `NeuroChiro TV: your ${goLiveMonthLabel} spotlight is due by the ${TV_CHANGES_DEADLINE_DAY}th`, body)
+}
+
+/**
+ * One monthly impact report to one office. Caller has already claimed the month for that office.
+ * Returns false when reports are off or the send failed. Never throws.
+ */
+export async function sendImpactReport(row: TvSubscription, report: ImpactReport): Promise<boolean> {
+  if (!tvImpactReportsEnabled()) return false
+  const body = renderImpactBody(report, {
+    dashboardUrl: `${siteBase()}/doctor/tv`,
+    requestUrl: row.tier === 'custom' ? requestUrl(row.intakeToken) : null,
+  })
+  return send([row.email], reportSubject(report), body)
 }
