@@ -2,8 +2,11 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { checkAdminAuth } from '@/lib/admin-auth'
 import { BILLING_LABEL, TIER_LABEL } from '@/lib/tv/plans'
+import { listOpenRequests } from '@/lib/tv/request-store'
+import { KIND_LABEL } from '@/lib/tv/requests'
 import { listTvSubscriptions, logoSignedUrl } from '@/lib/tv/store'
 import { FlagToggle } from './FlagToggle'
+import { RequestControls, TextSetting } from './RequestControls'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,6 +34,8 @@ export default async function AdminTvPage() {
   const screens = live.reduce((sum, r) => sum + r.screens, 0)
   const toShip = live.filter((r) => !r.shipped).length
   const toPair = live.filter((r) => !r.yodeckPaired).length
+  const requests = await listOpenRequests()
+  const byId = new Map(rows.map((r) => [r.id, r]))
   const logos = await Promise.all(rows.map((r) => (r.logoPath ? logoSignedUrl(r.logoPath) : Promise.resolve(null))))
 
   return (
@@ -109,8 +114,15 @@ export default async function AdminTvPage() {
                         <span className="text-gray-400">Not yet</span>
                       )}
                     </td>
-                    <td className="px-4 py-3"><FlagToggle id={row.id} flag="shipped" initial={row.shipped} label={`Shipped for ${row.practiceName || row.email}`} /></td>
-                    <td className="px-4 py-3"><FlagToggle id={row.id} flag="yodeck_paired" initial={row.yodeckPaired} label={`Yodeck paired for ${row.practiceName || row.email}`} /></td>
+                    <td className="px-4 py-3">
+                      <TextSetting id={row.id} field="tracking_url" initial={row.trackingUrl || ''} placeholder="Tracking link (before Shipped)" />
+                      <FlagToggle id={row.id} flag="shipped" initial={row.shipped} label={`Shipped for ${row.practiceName || row.email}`} />
+                      {row.shippedEmailedAt ? <p className="mt-1 text-xs text-gray-500">Setup email sent {day(row.shippedEmailedAt)}</p> : null}
+                    </td>
+                    <td className="px-4 py-3">
+                      <TextSetting id={row.id} field="yodeck_playlist" initial={row.yodeckPlaylist || ''} placeholder="Yodeck playlist name" />
+                      <FlagToggle id={row.id} flag="yodeck_paired" initial={row.yodeckPaired} label={`Yodeck paired for ${row.practiceName || row.email}`} />
+                    </td>
                   </tr>
                 )
               })}
@@ -118,6 +130,45 @@ export default async function AdminTvPage() {
           </table>
         )}
       </section>
+
+      {requests.rows.length > 0 ? (
+        <section className="overflow-x-auto rounded-xl border border-white/5 bg-white/5">
+          <h2 className="px-4 pt-4 font-heading text-lg font-black text-white">Promo and spotlight requests</h2>
+          <table className="w-full min-w-[960px] text-left text-sm">
+            <thead className="border-b border-white/10 text-xs text-gray-400">
+              <tr>
+                <th className="px-4 py-3 font-bold">Office</th>
+                <th className="px-4 py-3 font-bold">Request</th>
+                <th className="px-4 py-3 font-bold">Goes live</th>
+                <th className="px-4 py-3 font-bold">Included?</th>
+                <th className="px-4 py-3 font-bold">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {requests.rows.map((req) => {
+                const office = byId.get(req.tvSubscriptionId)
+                return (
+                  <tr key={req.id} className="align-top">
+                    <td className="px-4 py-3 text-white">{office?.practiceName || office?.email || 'Unknown office'}<p className="text-xs text-gray-400">{office ? TIER_LABEL[office.tier] : ''}</p></td>
+                    <td className="px-4 py-3 text-xs text-gray-300">
+                      <p className="text-sm font-bold text-white">{req.title}</p>
+                      <p>{KIND_LABEL[req.kind]}</p>
+                      {req.whenText ? <p>When: {req.whenText}</p> : null}
+                      {req.whereText ? <p>Where: {req.whereText}</p> : null}
+                      {req.details ? <p>{req.details}</p> : null}
+                      {req.cta ? <p>CTA: {req.cta}</p> : null}
+                      {req.photoPath ? <p>Photo uploaded</p> : null}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-gray-300">{req.goLiveDate}{req.endDate ? <><br />ends {req.endDate}</> : null}</td>
+                    <td className="px-4 py-3 text-xs">{req.included ? <span className="text-emerald-300">Included</span> : <span className="text-amber-200">Over plan, needs a price or a no</span>}</td>
+                    <td className="px-4 py-3"><RequestControls id={req.id} status={req.status} /></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
     </div>
   )
 }

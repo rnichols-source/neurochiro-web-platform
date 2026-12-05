@@ -29,12 +29,12 @@ const STEPS = [
 ]
 
 const SLIDES = [
-  { src: '/tv/02-did-you-know-86-billion.webp', alt: 'Slide: did you know your brain has about 86 billion nerve cells' },
-  { src: '/tv/05-two-gears.webp', alt: 'Slide: your nervous system has two gears, go mode and rest mode' },
-  { src: '/tv/07-myth-crack.webp', alt: 'Slide: myth or fact about adjustments' },
-  { src: '/tv/10-kids-1-million.webp', alt: 'Slide: over 1 million new brain connections form every second in the first few years of life' },
-  { src: '/tv/12-sleep-1-in-3.webp', alt: 'Slide: 1 in 3 U.S. adults do not get enough sleep' },
-  { src: '/tv/15-ask-about-scan.webp', alt: 'Slide: ask us about your nervous system scan' },
+  { src: '/tv/v3-86-billion.webp', alt: 'Slide: your brain has about 86 billion nerve cells' },
+  { src: '/tv/v3-two-gears.webp', alt: 'Slide: your nervous system has two gears, go mode and rest mode' },
+  { src: '/tv/v3-myth-the-pop.webp', alt: 'Slide: myth or fact, the pop is the adjustment' },
+  { src: '/tv/v3-kids-1-million.webp', alt: 'Slide: over 1 million new brain connections form every second in the first few years of life' },
+  { src: '/tv/v3-sleep-1-in-3.webp', alt: 'Slide: 1 in 3 U.S. adults do not get enough sleep' },
+  { src: '/tv/v3-posture-check.webp', alt: 'Slide: posture check, right now' },
 ]
 
 const LINEUP = [
@@ -45,7 +45,7 @@ const LINEUP = [
   'Kids and the nervous system',
   'Myth or fact',
   'A breathing exercise patients can try while they wait',
-  'Your office spotlight (Custom) or a scan prompt',
+  'Your office spotlight and promos (Custom)',
   'A QR code to your NeuroChiro profile',
 ]
 
@@ -56,7 +56,7 @@ const FAQ = [
   },
   {
     q: 'How does it update?',
-    a: 'We build a new 16-slide slideshow every month. It goes live on every NeuroChiro TV screen on the 1st, automatically. You never have to touch it.',
+    a: 'We build a new slideshow of about 25 slides every month, with seasonal slides mixed in. It goes live on every NeuroChiro TV screen on the 1st, automatically. You never have to touch it.',
   },
   {
     q: "What's the difference between Branded and Custom?",
@@ -65,6 +65,10 @@ const FAQ = [
   {
     q: 'How do changes work on Custom?',
     a: 'You get one round of changes each month. Send them by the 20th and they go live with the next slideshow on the 1st.',
+  },
+  {
+    q: 'Can I put a promo or event on the screen?',
+    a: 'Yes. Custom includes one request a month, like an event, a new service or a spotlight update, from your personal request link. Dated promos need 5 business days, can run up to 60 days, and come off the screen on their end date. On Branded, send the idea and we will reply with options.',
   },
   {
     q: 'Do I have to be a NeuroChiro member?',
@@ -117,7 +121,7 @@ export default async function NeuroChiroTvPage() {
             <div className="relative">
               <div className="rounded-[28px] bg-black p-3 shadow-2xl ring-1 ring-white/10 md:p-4">
                 <div className="overflow-hidden rounded-2xl">
-                  <Image src="/tv/01-hello-december.webp" alt="NeuroChiro TV slide: Hello, December" width={1280} height={720} priority className="h-auto w-full" />
+                  <Image src="/tv/v3-while-you-wait.webp" alt="NeuroChiro TV slide: while you wait, meet the system that runs you" width={1280} height={720} priority className="h-auto w-full" />
                 </div>
               </div>
               <div className="mx-auto h-6 w-24 bg-gradient-to-b from-black to-neuro-navy" aria-hidden />
@@ -146,7 +150,7 @@ export default async function NeuroChiroTvPage() {
         <section id="slides" aria-labelledby="on-screen" className="bg-white py-16 md:py-20">
           <div className="mx-auto max-w-6xl px-5">
             <p className="text-xs font-black uppercase tracking-widest text-neuro-orange-ink">What&apos;s on screen</p>
-            <h2 id="on-screen" className="mt-2 text-3xl font-black text-neuro-navy md:text-4xl">16 slides. About 10 seconds each. New every month.</h2>
+            <h2 id="on-screen" className="mt-2 text-3xl font-black text-neuro-navy md:text-4xl">About 25 slides. About 9 seconds each. New every month.</h2>
             <p className="mt-3 max-w-2xl text-gray-600">
               Bold, easy to read from across the room, and written for patients. Here are a few slides from this month&apos;s show.
             </p>

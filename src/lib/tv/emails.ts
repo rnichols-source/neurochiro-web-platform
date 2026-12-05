@@ -5,6 +5,8 @@ import { wrapEmail } from '@/lib/email-template'
 import { escapeHtml } from '@/lib/jobs/posting-pure'
 import { BILLING_LABEL, TIER_LABEL, TV_CHANGES_DEADLINE_DAY } from './plans.ts'
 import { claimEmail, releaseEmail, type TvSubscription } from './store.ts'
+import type { TvSlideRequest } from './request-store.ts'
+import { KIND_LABEL } from './requests.ts'
 
 export const TV_OWNER_EMAIL = 'drray@neurochirodirectory.com'
 const FROM = 'Dr. Ray <ray@neurochirodirectory.com>'
@@ -27,13 +29,14 @@ export function intakeUrl(token: string, base: string = siteBase()): string {
   return `${base.replace(/\/$/, '')}/tv/intake/${token}`
 }
 
+export function requestUrl(token: string, base: string = siteBase()): string {
+  return `${base.replace(/\/$/, '')}/tv/request/${token}`
+}
+
 function planLine(row: TvSubscription): string {
   return `${TIER_LABEL[row.tier]}, ${BILLING_LABEL[row.billing].toLowerCase()}, ${row.screens} TV${row.screens === 1 ? '' : 's'}${row.isMember ? ' (member price)' : ''}`
 }
 
-function signOff(): string {
-  return '<p>Dr. Ray<br>NeuroChiro<br><a href="https://neurochiro.co">neurochiro.co</a></p>'
-}
 
 function addressText(row: TvSubscription): string {
   const a = row.shippingAddress
@@ -82,8 +85,7 @@ export async function sendPaidEmails(row: TvSubscription): Promise<void> {
       <li>You plug it into your TV's HDMI port and connect it to Wi-Fi.</li>
       <li>A fresh slideshow goes live on the 1st of every month, automatically.</li>
     </ul>
-    <p>Questions? Just reply to this email.</p>
-    ${signOff()}`
+    <p>Questions? Just reply to this email.</p>`
   const ok = await send([row.email], 'Welcome to NeuroChiro TV: finish your setup', doctorBody)
   if (!ok) {
     await releaseEmail(row.id, 'confirmation_emailed_at')
@@ -113,7 +115,7 @@ export async function sendIntakeEmails(row: TvSubscription): Promise<void> {
     <p>Thanks, ${escapeHtml(row.practiceName || 'your practice')} is all set on our side. We will set up your player box and email you when it ships.</p>
     ${row.tier === 'custom' ? `<p>Your custom slides: send changes by the ${TV_CHANGES_DEADLINE_DAY}th of each month and they go live on the 1st.</p>` : ''}
     <p>Need to change something? <a href="${intakeUrl(row.intakeToken)}">Update your details</a> or reply to this email.</p>
-    ${signOff()}`
+    <p>Want a promo or event on your screen? <a href="${requestUrl(row.intakeToken)}">Send a promo request</a>. Keep this email: that link is yours.</p>`
   await send([row.email], 'NeuroChiro TV: we have your details', doctorBody)
   const ownerBody = `
     <h1>NeuroChiro TV intake received</h1>
@@ -127,4 +129,99 @@ export async function sendIntakeEmails(row: TvSubscription): Promise<void> {
     </ul>
     <p><a href="${siteBase()}/admin/tv">Open NeuroChiro TV admin</a></p>`
   await send(ownerTo(), `NeuroChiro TV intake: ${row.practiceName || row.email}`, ownerBody)
+}
+
+function firstName(row: TvSubscription): string {
+  return (row.contactName || '').split(' ')[0] || 'Doctor'
+}
+
+function longDay(value: string | null): string {
+  if (!value) return ''
+  return new Date(`${value}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
+}
+
+/** When admin marks a box shipped: setup steps to the doctor. Sends once per row. Never throws. */
+export async function sendShippedEmail(row: TvSubscription): Promise<void> {
+  if (!tvEmailsEnabled()) return
+  if (!(await claimEmail(row.id, 'shipped_emailed_at'))) return
+  const tracking = row.trackingUrl && /^https:\/\//.test(row.trackingUrl)
+    ? `<p><a href="${escapeHtml(row.trackingUrl)}">Track your box</a></p>`
+    : ''
+  const body = `
+    <h1>Your NeuroChiro TV player is on the way</h1>
+    <p>Hi ${escapeHtml(firstName(row))},</p>
+    <p>Your player box${row.screens === 1 ? ' has' : 'es have'} shipped to ${escapeHtml(row.practiceName || 'your office')}.</p>
+    ${tracking}
+    <p>When it arrives, setup takes about five minutes:</p>
+    <ol>
+      <li>Plug the player into a free HDMI port on the TV, and into power with the cable in the box.</li>
+      <li>Turn the TV on and switch it to that HDMI input.</li>
+      <li>Connect the player to your office Wi-Fi when the screen asks. An ethernet cable works too.</li>
+      <li>Your slideshow starts on its own within a few minutes. Leave the player plugged in so it gets each new month.</li>
+    </ol>
+    <p>If the screen shows a code or a message instead of slides, reply to this email with a photo of the screen and we will sort it out.</p>`
+  const ok = await send([row.email], 'NeuroChiro TV: your player shipped', body)
+  if (!ok) await releaseEmail(row.id, 'shipped_emailed_at')
+}
+
+/** A new promo, spotlight or change request: receipt to the doctor, details to Dr. Ray. Never throws. */
+export async function sendRequestEmails(row: TvSubscription, req: TvSlideRequest): Promise<void> {
+  if (!tvEmailsEnabled()) {
+    console.info('[neurochiro-tv] request emails not sent outside production', { id: req.id })
+    return
+  }
+  const doctorBody = `
+    <h1>We have your NeuroChiro TV request</h1>
+    <p>Hi ${escapeHtml(firstName(row))},</p>
+    <p>Request: <strong>${escapeHtml(req.title)}</strong> (${escapeHtml(KIND_LABEL[req.kind])}).</p>
+    <p>Planned to go live: <strong>${escapeHtml(longDay(req.goLiveDate))}</strong>${req.endDate ? `, and it comes off the screen after ${escapeHtml(longDay(req.endDate))}` : ''}.</p>
+    ${req.included ? '' : '<p>This one is beyond what your plan includes this month. We will reply with options before it goes live.</p>'}
+    <p>We will email you a preview if anything needs a tweak. Reply to this email with any changes.</p>`
+  await send([row.email], `NeuroChiro TV request received: ${req.title}`, doctorBody)
+  const ownerBody = `
+    <h1>NeuroChiro TV request</h1>
+    <p><strong>${escapeHtml(row.practiceName || row.email)}</strong> · ${escapeHtml(planLine(row))}</p>
+    <ul>
+      <li>Kind: ${escapeHtml(KIND_LABEL[req.kind])}${req.included ? ' (included)' : ' (NOT included, needs a price or a no)'}</li>
+      <li>Title: ${escapeHtml(req.title)}</li>
+      <li>When: ${escapeHtml(req.whenText || 'n/a')} · Where: ${escapeHtml(req.whereText || 'n/a')}</li>
+      <li>Details: ${escapeHtml(req.details || 'n/a')}</li>
+      <li>Call to action: ${escapeHtml(req.cta || 'n/a')}</li>
+      <li>Runs: ${escapeHtml(longDay(req.startDate) || 'n/a')} to ${escapeHtml(longDay(req.endDate) || 'n/a')} · go live ${escapeHtml(longDay(req.goLiveDate))}</li>
+      <li>Photo: ${req.photoPath ? 'uploaded' : 'none'}</li>
+    </ul>
+    <p><a href="${siteBase()}/admin/tv">Open NeuroChiro TV admin</a></p>`
+  await send(ownerTo(), `NeuroChiro TV request: ${row.practiceName || row.email}: ${req.title}`, ownerBody)
+}
+
+/** Status change the doctor should hear about (approved, needs changes, declined). Never throws. */
+export async function sendRequestStatusEmail(row: TvSubscription, req: TvSlideRequest): Promise<void> {
+  if (!tvEmailsEnabled()) return
+  if (!['approved', 'needs_changes', 'declined'].includes(req.status)) return
+  const line =
+    req.status === 'approved'
+      ? `It is approved and goes live ${escapeHtml(longDay(req.goLiveDate))}.`
+      : req.status === 'needs_changes'
+        ? 'It needs a small change before it can play in a waiting room.'
+        : 'We are not able to run this one on NeuroChiro TV.'
+  const body = `
+    <h1>Update on your NeuroChiro TV request</h1>
+    <p>Hi ${escapeHtml(firstName(row))},</p>
+    <p>Your request <strong>${escapeHtml(req.title)}</strong>: ${line}</p>
+    ${req.adminNote ? `<p>${escapeHtml(req.adminNote)}</p>` : ''}
+    <p>Reply to this email with any questions, or <a href="${requestUrl(row.intakeToken)}">send a new request</a>.</p>`
+  await send([row.email], `NeuroChiro TV: ${req.title}`, body)
+}
+
+/** Monthly reminder to Custom offices: spotlight and changes are due by the 20th. Caller dedupes per month. */
+export async function sendChangesReminder(row: TvSubscription, goLiveMonthLabel: string): Promise<boolean> {
+  if (!tvEmailsEnabled()) return false
+  const body = `
+    <h1>Your ${escapeHtml(goLiveMonthLabel)} spotlight</h1>
+    <p>Hi ${escapeHtml(firstName(row))},</p>
+    <p>Anything new you want patients to see in ${escapeHtml(goLiveMonthLabel)}? A new service, an event, a team member, an offer?</p>
+    <p>Send it by the ${TV_CHANGES_DEADLINE_DAY}th and it goes live on the 1st.</p>
+    <p style="text-align:center;margin:28px 0;"><a href="${requestUrl(row.intakeToken)}" style="display:inline-block;background:#D66829;color:#fff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;">Send my update</a></p>
+    <p>No changes? Nothing to do. Your current spotlight keeps running.</p>`
+  return send([row.email], `NeuroChiro TV: your ${goLiveMonthLabel} spotlight is due by the ${TV_CHANGES_DEADLINE_DAY}th`, body)
 }
