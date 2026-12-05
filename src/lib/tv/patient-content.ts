@@ -571,7 +571,29 @@ export const KIDS_HABITS = [
   { label: 'Screens', text: 'Make a family media plan together, with screen free times and places, like meals and bedtime.' },
 ]
 
+export const KIDS_NERVOUS = [
+  { label: 'It coordinates your child', text: 'The nervous system guides brain growth and development, movement, balance and coordination, learning and memory, sleep, and how the body responds to stress (NICHD). The brain is built over time, starting before birth, and that early architecture shapes later learning and behavior (Harvard Center on the Developing Child).' },
+  { label: 'Our doctors\' view', text: 'A nervous system free of interference can coordinate the body better. Interference can build up quietly as kids grow, fall, sit, carry and play.' },
+  { label: 'Our focus', text: 'Chiropractic care focuses on reducing that interference. That is why nervous system chiropractors check kids: to look at how your child moves and develops, and to care for the nervous system that coordinates it.' },
+]
+
+export const KIDS_RESEARCH = [
+  { label: 'The science of the connection', text: 'Dr. Heidi Haavik\'s research group proposes that spinal joint dysfunction changes the sensory information the brain receives, and that a chiropractic adjustment changes how the brain processes it. Their 2021 review summarizes that model. In one brain study of 19 adults, an adjustment of dysfunctional spinal joints lowered activity in the prefrontal cortex, a brain area involved in sensorimotor integration, and a control did not.' },
+  { label: 'Safety in children', text: 'Reviews of the research on infants and children find serious adverse events are rare. One study of 5,242 visits by children under 3 found that seven parents reported a reaction, six of them increased crying, and none were serious. A survey of chiropractors and parents found only minor reactions.' },
+  { label: 'What good pediatric care looks like', text: 'The best practice guidelines for chiropractic care of children call for a thorough history and exam first, parent consent, force that is gentler and lighter to suit a child\'s size, and referral to a medical provider whenever red flags show up.' },
+  { label: 'Keep in mind', text: 'This is our doctors\' view alongside the research, and the research on benefits for children is still early. A 2019 systematic review rated the evidence for specific conditions in children as very low quality. Chiropractic care is not a substitute for your child\'s pediatrician, checkups or vaccines, and we do not claim it fixes any condition.' },
+]
+
 export const KIDS_SOURCES: SourceLink[] = [
+  { label: 'NICHD: What does the nervous system do?', href: 'https://www.nichd.nih.gov/health/topics/neuro/conditioninfo/functions' },
+  { label: 'Harvard Center on the Developing Child: Brain Architecture', href: 'https://developingchild.harvard.edu/science/key-concepts/brain-architecture/' },
+  { label: 'Haavik et al. 2021, Eur J Appl Physiol 121(10):2675-2720: the contemporary model of vertebral column joint dysfunction', href: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8416873/' },
+  { label: 'Lelic et al. 2016, Neural Plasticity: spinal joint manipulation and sensorimotor integration in the prefrontal cortex (adults)', href: 'https://pubmed.ncbi.nlm.nih.gov/27047694/' },
+  { label: 'Todd et al. 2015, J Manipulative Physiol Ther 38(9):699-712: adverse events in infants and children', href: 'https://pubmed.ncbi.nlm.nih.gov/25439034/' },
+  { label: 'Miller and Benfield 2008, J Manipulative Physiol Ther 31(6):419-423: children younger than 3 years', href: 'https://pubmed.ncbi.nlm.nih.gov/18722196/' },
+  { label: 'Alcantara et al. 2009, Explore 5(5):290-295: safety and effectiveness of pediatric chiropractic survey', href: 'https://pubmed.ncbi.nlm.nih.gov/19733815/' },
+  { label: 'Hawk et al. 2016, J Manipulative Physiol Ther 39(3):158-168: best practices for chiropractic care of children', href: 'https://pubmed.ncbi.nlm.nih.gov/27040034/' },
+  { label: 'Driehuis et al. 2019, PLoS One 14(6):e0218940: spinal manual therapy in infants, children and adolescents, a systematic review', href: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6592551/' },
   { label: 'CDC: Learn the Signs. Act Early.', href: 'https://www.cdc.gov/act-early/index.html' },
   { label: 'CDC: How much sleep do I need?', href: 'https://www.cdc.gov/sleep/about/index.html' },
   { label: 'CDC: physical activity guidelines for children and teens', href: 'https://www.cdc.gov/physical-activity-basics/guidelines/children.html' },

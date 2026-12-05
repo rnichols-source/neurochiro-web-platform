@@ -1,18 +1,39 @@
 import type { Metadata } from 'next'
 import { Card, SourceList, TvPageShell } from '@/components/tv/tv-page-shell'
-import { KIDS_HABITS, KIDS_SIGNS, KIDS_SOURCES } from '@/lib/tv/patient-content'
+import { KIDS_HABITS, KIDS_NERVOUS, KIDS_RESEARCH, KIDS_SIGNS, KIDS_SOURCES } from '@/lib/tv/patient-content'
 
 export const metadata: Metadata = {
-  title: "Kids' corner | NeuroChiro",
-  description: 'Signs to share with your child\u2019s doctor, and good habits for growing kids.',
+  title: "Your child's nervous system | Kids' corner | NeuroChiro",
+  description:
+    'The nervous system coordinates your child\u2019s growth and development. Our doctors\u2019 view, what the research says, signs to bring up at your visit, and good habits for growing kids.',
   alternates: { canonical: 'https://neurochiro.co/tv/kids' },
 }
 
 export default function KidsCornerPage() {
   return (
-    <TvPageShell eyebrow="Kids' corner" title="Signs worth a closer look" lead="You know your child best. If something seems off, bring it up. Here is what the CDC suggests watching for.">
-      <Card title="Talk with your child's doctor if you notice">
-        <ul className="list-disc space-y-1 pl-5 text-neuro-gray">
+    <TvPageShell
+      eyebrow="Kids' corner"
+      title="Your child's nervous system"
+      lead="The nervous system coordinates every part of a child's body, including growth and development. Here is why NeuroChiro doctors check kids, what the research says, and what to bring up at your visit."
+    >
+      {KIDS_NERVOUS.map((item) => (
+        <Card key={item.label} title={item.label}>
+          <p className="text-neuro-gray">{item.text}</p>
+        </Card>
+      ))}
+      <Card title="What the research says">
+        <dl className="space-y-3">
+          {KIDS_RESEARCH.map((item) => (
+            <div key={item.label}>
+              <dt className="font-black">{item.label}</dt>
+              <dd className="text-neuro-gray">{item.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      <Card title="Signs to bring up at your visit">
+        <p className="text-neuro-gray">You know your child best. If you notice any of these, tell your child&apos;s doctor. Here is what the CDC suggests watching for.</p>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-neuro-gray">
           {KIDS_SIGNS.map((sign) => (
             <li key={sign}>{sign}</li>
           ))}
