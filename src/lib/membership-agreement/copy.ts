@@ -1,9 +1,8 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import {
-  AGREEMENT_INTRO,
-  AGREEMENT_SECTIONS,
   AGREEMENT_TITLE,
-  AGREEMENT_VERSION,
+  agreementIntroForVersion,
+  agreementSectionsForVersion,
   planSummary,
   type AgreementPlan,
 } from './text.ts'
@@ -108,7 +107,8 @@ export function certificateRows(record: SignedRecord): Array<[string, string]> {
 
 /** HTML body for the signed copy email. Wrap with wrapEmail before sending. */
 export function signedCopyHtml(record: SignedRecord): string {
-  const sections = AGREEMENT_SECTIONS.map((section) => {
+  const intro = agreementIntroForVersion(record.agreementVersion)
+  const sections = agreementSectionsForVersion(record.agreementVersion).map((section) => {
     const paragraphs = (section.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('')
     const bullets = section.bullets?.length ? `<ul>${section.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''
     const after = (section.after || []).map((p) => `<p>${esc(p)}</p>`).join('')
@@ -124,8 +124,8 @@ export function signedCopyHtml(record: SignedRecord): string {
 <table style="border-collapse:collapse;font-size:14px;">${rows}</table>
 <hr style="border:none;border-top:1px solid #E5E7EB;margin:24px 0;">
 <h2>${esc(AGREEMENT_TITLE)}</h2>
-<p style="font-size:13px;color:#6B7280;">Version ${esc(AGREEMENT_VERSION)}</p>
-<p>${esc(AGREEMENT_INTRO)}</p>
+<p style="font-size:13px;color:#6B7280;">Version ${esc(record.agreementVersion)}</p>
+<p>${esc(intro)}</p>
 ${sections}
 <h2>Certificate of completion</h2>
 <p>This agreement was signed electronically on neurochiro.co under the U.S. ESIGN Act and the Uniform Electronic Transactions Act (UETA).</p>
@@ -162,10 +162,12 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
 
 /** Signed agreement as a PDF, attached to the signed copy email. */
 export async function signedCopyPdf(record: SignedRecord): Promise<Uint8Array> {
+  const intro = agreementIntroForVersion(record.agreementVersion)
+  const sections = agreementSectionsForVersion(record.agreementVersion)
   const pdf = await PDFDocument.create()
   pdf.setTitle(`${AGREEMENT_TITLE} - ${pdfSafe(record.fullName)}`)
   pdf.setAuthor('NeuroChiro')
-  pdf.setSubject(`Version ${AGREEMENT_VERSION}`)
+  pdf.setSubject(`Version ${record.agreementVersion}`)
   const regular = await pdf.embedFont(StandardFonts.Helvetica)
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   const navy = rgb(0x1e / 255, 0x2d / 255, 0x3b / 255)
@@ -178,7 +180,7 @@ export async function signedCopyPdf(record: SignedRecord): Promise<Uint8Array> {
   let y = pageHeight - margin
 
   const footer = (p: PDFPage, n: number) => {
-    p.drawText(pdfSafe(`NeuroChiro  |  neurochiro.co  |  Version ${AGREEMENT_VERSION}  |  Page ${n}`), { x: margin, y: 30, size: 8, font: regular, color: grey })
+    p.drawText(pdfSafe(`NeuroChiro  |  neurochiro.co  |  Version ${record.agreementVersion}  |  Page ${n}`), { x: margin, y: 30, size: 8, font: regular, color: grey })
   }
   let pageNo = 1
   const ensure = (needed: number) => {
@@ -202,9 +204,9 @@ export async function signedCopyPdf(record: SignedRecord): Promise<Uint8Array> {
   }
 
   para(AGREEMENT_TITLE, { size: 18, font: bold, gap: 2 })
-  para(`Version ${AGREEMENT_VERSION}`, { size: 9, color: grey, gap: 10 })
-  para(AGREEMENT_INTRO)
-  for (const section of AGREEMENT_SECTIONS) {
+  para(`Version ${record.agreementVersion}`, { size: 9, color: grey, gap: 10 })
+  para(intro)
+  for (const section of sections) {
     ensure(30)
     y -= 4
     para(section.heading, { size: 11, font: bold, gap: 2 })

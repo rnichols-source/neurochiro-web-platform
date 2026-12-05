@@ -9,7 +9,7 @@ const ROW = {
   co_owners: [{ name: 'Dr. Kent Replogle' }, { name: 'Dr. Jocelyn Redlinski' }],
 }
 
-const WELCOME_OK = { step: 'welcome', status: 'ok', reason: 'Welcome email sent. Text sent. Agreement link included. Receipt included. Onboarding call link only.', detail: { agreementIncluded: true, receiptIncluded: true } }
+const WELCOME_OK = { step: 'welcome', status: 'ok', reason: 'Welcome email sent. Text sent. Agreement link included. Receipt included. Onboarding videos link only.', detail: { agreementIncluded: true, receiptIncluded: true } }
 
 describe('launch hand-off block', () => {
   it('names the member, the handle, the team and what already went out', () => {

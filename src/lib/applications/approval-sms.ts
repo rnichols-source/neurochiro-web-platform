@@ -1,5 +1,5 @@
 import { safeApplicationUrl } from './apply-nav.ts'
-import { ONBOARDING_CALL_URL } from './emails.ts'
+import { ONBOARDING_VIDEOS_URL } from '../onboarding-videos/config.ts'
 import { canTextNumber, safePayUrl } from '../go-live/plan.ts'
 import { last4 } from '../sms/phone.ts'
 import type { Mail } from './emails.ts'
@@ -46,16 +46,18 @@ export function canonicalProfileUrl(value: string | null | undefined): string {
 
 export function approvalText(lastName: string, profileUrl: string): string {
   const url = canonicalProfileUrl(profileUrl)
-  const cleaned = (lastName || 'there').replace(/\s+/g, ' ').trim() || 'there'
-  const build = (who: string) =>
-    `Dr. ${who}, your NeuroChiro profile is live: ${url}. Log in or set your password at https://neurochiro.co/login. Book your onboarding call: ${ONBOARDING_CALL_URL} - Dr. Ray, NeuroChiro. Reply STOP to opt out.`
-  let name = cleaned
-  let body = build(name)
-  while (body.length > TEXT_LIMIT && name.length > 1) {
-    name = name.slice(0, -1).trim()
-    body = build(name || 'there')
-  }
-  return body
+  const who = (lastName || 'there').replace(/\s+/g, ' ').trim() || 'there'
+  const login = 'https://neurochiro.co/login'
+  const videos = ONBOARDING_VIDEOS_URL
+  const stop = 'Reply STOP to opt out.'
+  // Never cut the doctor's last name. If the text would go over 2 SMS segments (320
+  // characters), drop optional asides first. If it is still long, keep the full name.
+  const candidates = [
+    `Dr. ${who}, your NeuroChiro profile is live: ${url}. Log in at ${login}. Watch your onboarding videos (about 9 minutes): ${videos} When you finish, you get both interview links by email and text. ${stop}`,
+    `Dr. ${who}, your NeuroChiro profile is live: ${url}. Log in at ${login}. Watch your onboarding videos: ${videos} When you finish, you get both interview links by email and text. ${stop}`,
+    `Dr. ${who}, your NeuroChiro profile is live: ${url}. Log in at ${login}. Watch your onboarding videos: ${videos} ${stop}`,
+  ]
+  return candidates.find((body) => body.length <= TEXT_LIMIT) ?? candidates[candidates.length - 1]
 }
 
 export function paymentLinkText(lastName: string, payUrl: string): string {
@@ -152,9 +154,9 @@ export async function deliverApprovalNotices(input: {
   if (input.email) {
     try {
       const sent = await input.sendEmail(input.email)
-      if (!sent) warnings.push(`The approval email did not send. Send them this call link: ${ONBOARDING_CALL_URL}`)
+      if (!sent) warnings.push(`The approval email did not send. Send them this videos link: ${ONBOARDING_VIDEOS_URL}`)
     } catch {
-      warnings.push(`The approval email did not send. Send them this call link: ${ONBOARDING_CALL_URL}`)
+      warnings.push(`The approval email did not send. Send them this videos link: ${ONBOARDING_VIDEOS_URL}`)
     }
   }
   const gated = gateApprovalSms({ sms: input.sms, runtime: input.runtime })

@@ -10,6 +10,11 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
+// Articles are a fixed list, so build every page ahead of time.
+export function generateStaticParams() {
+  return ARTICLES.map((article) => ({ slug: article.slug }));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const article = ARTICLES.find(a => a.slug === slug);
@@ -18,12 +23,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: "Article Not Found | NeuroChiro" };
   }
 
+  const articleUrl = `https://www.neurochiro.co/learn/${article.slug}`;
+
   return {
     title: `${article.title} | NeuroChiro Learn`,
     description: article.intro,
+    alternates: {
+      canonical: articleUrl,
+    },
     openGraph: {
       title: article.title,
       description: article.intro,
+      url: articleUrl,
       images: [article.img],
     },
   };
@@ -37,12 +48,26 @@ export default async function ArticlePage({ params }: Props) {
     notFound();
   }
 
+  const articleUrl = `https://www.neurochiro.co/learn/${article.slug}`;
+  const articleDate = "2026-11-15";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
     "headline": article.title,
     "image": article.img,
     "description": article.intro,
+    "url": articleUrl,
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": articleUrl,
+    },
+    "datePublished": articleDate,
+    "dateModified": articleDate,
+    "author": {
+      "@type": "Organization",
+      "name": "NeuroChiro",
+      "url": "https://www.neurochiro.co",
+    },
     "publisher": {
       "@type": "Organization",
       "name": "NeuroChiro",

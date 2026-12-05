@@ -12,6 +12,8 @@ interface Props {
   subtext?: string
   /** Dark variant (white text on navy) */
   dark?: boolean
+  /** Optional link to the application page, opened in this country's currency */
+  applyHref?: string
 }
 
 export default function CountryCTA({
@@ -22,6 +24,7 @@ export default function CountryCTA({
   stripeUrlAnnual,
   subtext,
   dark = false,
+  applyHref,
 }: Props) {
   const hasAnnual = !!stripeUrlAnnual
   const [annual, setAnnual] = useState(false)
@@ -82,6 +85,22 @@ export default function CountryCTA({
           ? `Join for ${symbol}${priceAnnual}/year`
           : `Join for ${symbol}${price}/month`}
       </a>
+
+      {applyHref && (
+        <a
+          href={applyHref}
+          style={{
+            display: 'block', textAlign: 'center',
+            border: `2px solid ${dark ? '#F0EBDD' : '#1E2D3B'}`,
+            color: textColor, background: 'transparent',
+            fontFamily: 'Lato, sans-serif', fontSize: 'clamp(15px, 4vw, 18px)', fontWeight: 700,
+            padding: '14px 24px', borderRadius: 12, textDecoration: 'none',
+            margin: '4px 0 12px',
+          }}
+        >
+          Prefer to apply first? Start your application
+        </a>
+      )}
 
       {/* Annual savings note */}
       {annual && hasAnnual && (

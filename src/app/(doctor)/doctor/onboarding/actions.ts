@@ -13,7 +13,7 @@ export async function completeOnboarding() {
     onboarding_completed_at: new Date().toISOString(),
   }).eq('id', user.id);
 
-  // Profile onboarding complete — verification happens after onboarding call with Dr. Ray
+  // Profile onboarding complete — verification happens after review
   const admin = createAdminClient();
   await admin.from('doctors').update({
     verification_status: 'pending',

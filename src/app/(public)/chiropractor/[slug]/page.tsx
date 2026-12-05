@@ -3,15 +3,24 @@ import { MapPin, ArrowRight, CheckCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { slugToCity, STATE_NAMES, getCityCoords } from "@/lib/city-data";
-import { getDoctorsNearCity, getNearestDoctors, getNearbyCityPages, type CityDoctor } from "../actions";
+import { getDoctorsNearCity, getNearestDoctors, getNearbyCityPages, getCityCenterFromDoctors, type CityDoctor } from "../actions";
+import { cityDataFaqs, cityIntroParagraphs, summarizeCityDoctors } from "@/lib/city-copy";
 import { formatDistance } from "@/lib/geo";
 import Footer from "@/components/landing/Footer";
 import FindSomeoneForm from "./FindSomeoneForm";
 import CityDoctorCard from "./CityDoctorCard";
 import { isPracticeListing, listingDisplayName } from "@/lib/listing-display";
 
-// Force dynamic rendering — database queries change as doctors join
-export const dynamic = 'force-dynamic';
+// Cached for an hour, then rebuilt in the background. Doctors joining show up
+// within the hour, and visitors and Googlebot get a cached page instead of a
+// fresh database round trip. No cities are prebuilt, each one is generated on
+// its first visit and cached from there.
+export const revalidate = 3600;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -48,11 +57,21 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
   let lat = coords?.lat || 0;
   let lng = coords?.lng || 0;
 
-  // Fallback: geocode via Nominatim for cities not in the static lookup
+  // Next: the center of the doctors we already list in that city
+  if (!lat || !lng) {
+    const center = await getCityCenterFromDoctors(slug, state);
+    if (center) {
+      lat = center.lat;
+      lng = center.lng;
+    }
+  }
+
+  // Last resort: geocode via Nominatim, cached for a day so one city is one lookup
   if (!lat || !lng) {
     try {
       const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(`${city}, ${state}, USA`)}&limit=1`, {
         headers: { 'User-Agent': 'NeuroChiro/1.0 (neurochiro.co)' },
+        next: { revalidate: 86400 },
       });
       const data = await res.json();
       if (data[0]) {
@@ -82,9 +101,57 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
     '@context': 'https://schema.org',
     '@type': 'MedicalWebPage',
     name: `Nervous System Chiropractor in ${location}`,
-    url: `https://neurochiro.co/chiropractor/${slug}`,
+    url: `https://www.neurochiro.co/chiropractor/${slug}`,
     description: `Find a nervous system chiropractor near ${location}.`,
     about: { '@type': 'MedicalSpecialty', name: 'Chiropractic' },
+  };
+
+  const doctorFact = (d: CityDoctor) => ({
+    name: isPracticeListing(d) ? listingDisplayName(d) : (d.clinic_name || `Dr. ${d.first_name} ${d.last_name}`),
+    city: d.city,
+    state: d.state,
+    distance_miles: d.distance_miles,
+    accepting_new_patients: d.accepting_new_patients,
+    offers_telehealth: d.offers_telehealth,
+    accepts_walkins: d.accepts_walkins,
+    specialties: d.specialties,
+  });
+  const facts = summarizeCityDoctors(city, state, stateName, nearbyDoctors.map(doctorFact));
+  if (!hasLocalDoctors && nearestDoctors[0]) {
+    const closest = doctorFact(nearestDoctors[0]);
+    facts.nearest = { name: closest.name, miles: Math.round(closest.distance_miles) };
+  }
+  const introParagraphs = hasLocalDoctors ? cityIntroParagraphs(facts, nearbyCities) : [];
+
+  const cityFaqs = [
+    ...cityDataFaqs(facts),
+    { q: `How do I find a nervous system chiropractor near ${city}?`, a: `Browse the doctors listed on this page, or search the full NeuroChiro directory. Every doctor listed has been reviewed and focuses on nervous system care.` },
+    { q: 'Do I need a referral?', a: 'No. You can contact any doctor on this page directly. Most accept new patients without a referral.' },
+    { q: 'Does insurance cover this?', a: 'Many insurance plans cover chiropractic. Coverage varies by plan and provider. Contact the office directly to verify your benefits before your first visit.' },
+    { q: 'Is this different from regular chiropractic?', a: 'Yes. Nervous system chiropractors focus on how your brain communicates with your body through the spine. The goal is better overall function, not just pain relief.' },
+  ];
+
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: cityFaqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.a,
+      },
+    })),
+  };
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.neurochiro.co' },
+      { '@type': 'ListItem', position: 2, name: 'Directory', item: 'https://www.neurochiro.co/directory' },
+      { '@type': 'ListItem', position: 3, name: `Nervous System Chiropractor in ${location}`, item: `https://www.neurochiro.co/chiropractor/${slug}` },
+    ],
   };
 
   const doctorJsonLd = nearbyDoctors.map(doc => {
@@ -92,7 +159,7 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
       '@context': 'https://schema.org',
       '@type': ['LocalBusiness', 'Physician'],
       name: isPracticeListing(doc) ? listingDisplayName(doc) : (doc.clinic_name || `Dr. ${doc.first_name} ${doc.last_name}`),
-      url: `https://neurochiro.co/directory/${doc.slug}`,
+      url: `https://www.neurochiro.co/directory/${doc.slug}`,
       ...(doc.phone && { telephone: doc.phone }),
       ...(doc.website_url && { url: doc.website_url }),
       address: {
@@ -130,6 +197,8 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
     <div className="min-h-dvh bg-neuro-cream">
       {/* Structured Data */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       {doctorJsonLd.map((ld, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       ))}
@@ -159,6 +228,14 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
       <div className="max-w-3xl mx-auto px-6 py-12">
         {hasLocalDoctors ? (
           <>
+            {introParagraphs.length > 0 && (
+              <div className="mb-8 space-y-3 text-neuro-navy/80 text-[15px] leading-relaxed">
+                {introParagraphs.map((paragraph, i) => (
+                  <p key={i}>{paragraph}</p>
+                ))}
+              </div>
+            )}
+
             {/* Doctor cards */}
             <div className="space-y-4 mb-12">
               {nearbyDoctors.map((doc) => (
@@ -264,12 +341,7 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
             Questions People Ask
           </h2>
           <div className="space-y-4">
-            {[
-              { q: `How do I find a nervous system chiropractor near ${city}?`, a: `Browse the doctors listed on this page, or search the full NeuroChiro directory. Every doctor listed has been reviewed and focuses on nervous system care.` },
-              { q: 'Do I need a referral?', a: 'No. You can contact any doctor on this page directly. Most accept new patients without a referral.' },
-              { q: 'Does insurance cover this?', a: 'Many insurance plans cover chiropractic. Coverage varies by plan and provider. Contact the office directly to verify your benefits before your first visit.' },
-              { q: 'Is this different from regular chiropractic?', a: 'Yes. Nervous system chiropractors focus on how your brain communicates with your body through the spine. The goal is better overall function, not just pain relief.' },
-            ].map((faq, i) => (
+            {cityFaqs.map((faq, i) => (
               <div key={i}>
                 <h3 className="font-bold text-neuro-navy text-sm">{faq.q}</h3>
                 <p className="text-gray-500 text-sm mt-1 leading-relaxed">{faq.a}</p>

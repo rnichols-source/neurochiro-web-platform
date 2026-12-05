@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { ReferDesk } from '@/components/doctor/refer-desk'
 import { ShareDoctor } from '@/components/doctor/share-doctor'
+import { WebsiteBadge } from '@/components/doctor/website-badge'
 import { NetworkFrame } from '@/components/doctor/network-frame'
 import { getPortalContext } from '@/lib/portal/context'
 import { loadReferralDesk } from '@/lib/doctor/portal-data'
@@ -15,6 +16,7 @@ export default async function NetworkReferPage({ searchParams }: { searchParams:
   return (
     <NetworkFrame active="/doctor/network">
       <ShareDoctor />
+      <WebsiteBadge slug={ctx.doctor.slug} name={ctx.doctor.clinic_name || ctx.fullName || ''} />
       <ReferDesk sent={desk.sent} received={desk.received} trusted={desk.trusted} initialWho={who} />
     </NetworkFrame>
   )

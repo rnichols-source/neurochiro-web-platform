@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { describe, it } from 'node:test'
-import { agreementPlainText, commitmentEndDate, hasDash, planSummary, AGREEMENT_SECTIONS } from './text.ts'
+import { agreementPlainText, agreementPlainTextForVersion, AGREEMENT_VERSION, commitmentEndDate, hasDash, planSummary, AGREEMENT_SECTIONS } from './text.ts'
 import { signatureMatchesName, signedRecordPlainText, validateSignInput } from './sign-input.ts'
 import { joinHref } from './links.ts'
 import { aboutSavings, commitmentState, membershipPriceLine } from './commitment.ts'
@@ -61,6 +62,27 @@ describe('membership agreement text', () => {
     assert.match(text, /ESIGN/)
     assert.equal(/You can cancel at any time/i.test(text), false)
     assert.ok(AGREEMENT_SECTIONS.length >= 14)
+  })
+  it('describes onboarding videos, not a scheduled call', () => {
+    assert.equal(AGREEMENT_VERSION, '2026-12-03')
+    assert.match(text, /Version 2026-12-03/)
+    assert.match(text, /eight short onboarding videos in your portal/)
+    assert.match(text, /Onboarding videos and interviews/)
+    assert.match(text, /Spotlight interview/)
+    assert.match(text, /Weekly Adjustment/)
+    assert.equal(/30-minute onboarding call/i.test(text), false)
+    assert.equal(/scheduling link in your welcome email/i.test(text), false)
+  })
+  it('keeps the archived 2026-12-02c wording and hash', () => {
+    const archived = agreementPlainTextForVersion('2026-12-02c')
+    assert.ok(archived)
+    assert.match(archived, /Version 2026-12-02c/)
+    assert.match(archived, /30-minute onboarding call/)
+    assert.match(archived, /scheduling link in your welcome email/)
+    assert.equal(/eight short onboarding videos/i.test(archived), false)
+    const hash = createHash('sha256').update(archived, 'utf8').digest('hex')
+    assert.equal(hash, 'd28642d1178b53b303b524a2b1ff7aa0b261b5292aa625ef2c1a6946af7a81f3')
+    assert.equal(agreementPlainTextForVersion('no-such-version'), null)
   })
   it('summarizes the plan', () => {
     assert.equal(planSummary('monthly', '$199 per month'), 'Monthly, $199 per month, 6-month minimum commitment, then month to month')
@@ -248,7 +270,7 @@ describe('checkout consent', () => {
 
 describe('signed copy', () => {
   const record: SignedRecord = {
-    id: ID, agreementVersion: '2026-12-02', agreementHash: 'abc', fullName: 'Jane Smith', credentials: 'DC',
+    id: ID, agreementVersion: '2026-12-02c', agreementHash: 'abc', fullName: 'Jane Smith', credentials: 'DC',
     practiceName: 'Smith <Family> Chiropractic', email: 'jane@example.com', phone: '864-555-0100', address: '1 Main St',
     city: 'Greenville', state: 'SC', postalCode: '29601', country: 'US', plan: 'monthly', priceLabel: '$199 per month',
     signedName: 'Jane Smith', signatureMethod: 'typed', signatureImage: null, signedAt: '2026-12-02T13:18:00Z', ip: '1.2.3.4',
@@ -265,6 +287,21 @@ describe('signed copy', () => {
     assert.match(html, /Signed record SHA-256/)
     assert.match(html, /Consent to sign electronically/)
     assert.equal(hasDash(html), false)
+  })
+  it('rebuilds a 2026-12-02c signed copy from the archived call wording', () => {
+    const html = signedCopyHtml(record)
+    assert.match(html, /Version 2026-12-02c/)
+    assert.match(html, /30-minute onboarding call/)
+    assert.match(html, /scheduling link in your welcome email/)
+    assert.equal(/eight short onboarding videos/i.test(html), false)
+    assert.equal(/Version 2026-12-03/.test(html), false)
+  })
+  it('rebuilds a current signed copy from the onboarding-video wording', () => {
+    const html = signedCopyHtml({ ...record, agreementVersion: AGREEMENT_VERSION })
+    assert.match(html, /Version 2026-12-03/)
+    assert.match(html, /eight short onboarding videos in your portal/)
+    assert.equal(/30-minute onboarding call/i.test(html), false)
+    assert.equal(/scheduling link in your welcome email/i.test(html), false)
   })
   it('renders a PDF with a certificate page', async () => {
     const pdf = await signedCopyPdf(record)

@@ -412,6 +412,21 @@ export const spotlightEpisodes: SpotlightEpisode[] = [
     episodeNumber: 28,
     publishedAt: "2026-11-12T12:00:00Z",
   },
+  {
+    id: "ep-030",
+    doctorName: "Dr. Ashley DeBoer",
+    doctorSlug: "dr-ashley-deboer",
+    clinicName: "reluume",
+    city: "Scottsdale",
+    state: "AZ",
+    videoUrl: "https://www.youtube.com/embed/LkkuZIRR3bo",
+    thumbnail: "https://img.youtube.com/vi/LkkuZIRR3bo/hqdefault.jpg",
+    quote: "It's okay to ask for help.",
+    description:
+      "Dr. Ashley DeBoer leads reluume in Scottsdale, Arizona, where she cares for moms and babies through pregnancy, birth, and the newborn season, and she is also an IBCLC lactation consultant. She shares how she went from planning to be a pediatric dentist to chiropractic, what her own emergency C-section and postpartum season taught her about supporting new moms, why asking for help is part of the process, how she built practices in California, Colorado, and Arizona and what the name reluume means to her, why she became an IBCLC, why she sees pregnancy, birth, and the newborn phase as one connected journey for the whole family, and what she wants parents to understand about lip and tongue ties.",
+    episodeNumber: 30,
+    publishedAt: "2026-11-25T12:00:00Z",
+  },
 ];
 
 /** Patient-facing episodes first. Falls back to the newest episodes. */

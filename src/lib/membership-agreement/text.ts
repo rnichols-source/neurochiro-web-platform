@@ -1,5 +1,5 @@
 /**
- * NeuroChiro Pro membership agreement, version 2026-12-02c.
+ * NeuroChiro Pro membership agreement, version 2026-12-03.
  *
  * Built from the original Pro Membership Agreement PDF, with the 6-month
  * monthly commitment and electronic signature terms added. This file is the
@@ -12,7 +12,15 @@
  * neurochiro.co only, no other brand names.
  */
 
-export const AGREEMENT_VERSION = '2026-12-02c'
+import {
+  ARCHIVED_AGREEMENT_VERSION_2026_12_02C,
+  AGREEMENT_INTRO_2026_12_02C,
+  AGREEMENT_SECTIONS_2026_12_02C,
+  agreementPlainText20261202c,
+} from './text-2026-12-02c.ts'
+
+
+export const AGREEMENT_VERSION = '2026-12-03'
 export const AGREEMENT_TITLE = 'NeuroChiro Pro Membership Agreement'
 export const COMMITMENT_MONTHS = 6
 /** Real inbox. neurochiro.co has no mail server yet, so notices go here. */
@@ -36,7 +44,7 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
       'You are charged on your Start Date and again on every Renewal Date until your cancellation takes effect.',
       'Monthly members commit to 6 monthly payments. After that, the plan is month to month. Annual members pay for 12 months up front and may cancel before renewal.',
       'No refunds or partial refunds are given for unused time, except in the situations described in Section 9.',
-      'Your membership includes a 30-minute onboarding call, a Spotlight interview, a live Instagram interview, and short-form clips from both, posted on a schedule for up to 12 months (Sections 4 and 5).',
+      'Your membership includes onboarding through eight short onboarding videos in your portal, a Spotlight interview, a live Instagram interview, and short-form clips from both, posted on a schedule for up to 12 months (Sections 4 and 5).',
       'NeuroChiro does not guarantee any number of clips, leads, views, patients, or revenue.',
     ],
     after: [
@@ -77,7 +85,7 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
       'Patient matching and lead alerts when someone near you asks for a nervous system chiropractor.',
       'A doctor dashboard with analytics, patient leads, and practice tools.',
       'Member Discounts from NeuroChiro partners.',
-      'One 30-minute onboarding call with Dr. Ray (Section 4).',
+      'Onboarding through eight short onboarding videos in your portal (Section 4).',
       'One NeuroChiro Spotlight interview and one live interview on Dr. Ray\'s Instagram, The Weekly Adjustment (Section 4).',
       'Short-form video clips made from those two interviews, posted on a schedule for up to 12 months, with a shared Google Drive folder of the clips for your own use (Section 5).',
       'Access to the job board, seminars marketplace, and community.',
@@ -88,16 +96,16 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
     ],
   },
   {
-    heading: '4. Onboarding call and interviews',
+    heading: '4. Onboarding videos and interviews',
     bullets: [
-      'Onboarding call: one 30-minute call with Dr. Ray. You agree to schedule it within 14 days of your Start Date, using the scheduling link in your welcome email. On this call, we set up your profile and strategy and schedule your two interviews.',
+      'Onboarding videos: eight short videos in your portal that walk you through everything. You agree to watch them after your Start Date. When you finish the videos, you automatically receive booking links for your two interviews, the Spotlight interview and the Weekly Adjustment Instagram Live, by email and text.',
       'Spotlight interview: one recorded NeuroChiro Spotlight interview with Dr. Ray.',
       'Instagram Live interview: one live interview broadcast on Dr. Ray\'s Instagram account (@dr.raymondnichols), as part of The Weekly Adjustment. The live broadcast may also be recorded.',
       'Both interviews must be completed within 90 days of your Start Date. Interviews not completed within 90 days because of scheduling on your side expire and are not refunded or carried over.',
       'Missed interviews: if you miss a scheduled interview or cancel with less than 24 hours of notice, we will reschedule it one time. If you miss the rescheduled interview, that interview is forfeited and no refund is owed.',
     ],
     after: [
-      'Your directory listing goes live once your first payment is charged and your profile is complete. Clip promotion (Section 5) begins only after your interviews are recorded. Your billing is not paused, delayed, or reduced while your onboarding call or interviews are pending.',
+      'Your directory listing goes live once your first payment is charged and your profile is complete. Clip promotion (Section 5) begins only after your interviews are recorded. Your billing is not paused, delayed, or reduced while your onboarding videos or interviews are pending.',
     ],
   },
   {
@@ -244,4 +252,26 @@ export function commitmentEndDate(start: Date, months: number = COMMITMENT_MONTH
 
 export function hasDash(text: string): boolean {
   return /[\u2013\u2014]/.test(text)
+}
+
+/** Every wording this codebase can still rebuild for a stored signature. */
+export const KNOWN_AGREEMENT_VERSIONS = [ARCHIVED_AGREEMENT_VERSION_2026_12_02C, AGREEMENT_VERSION] as const
+
+export function agreementIntroForVersion(version: string): string {
+  if (version === AGREEMENT_VERSION) return AGREEMENT_INTRO
+  if (version === ARCHIVED_AGREEMENT_VERSION_2026_12_02C) return AGREEMENT_INTRO_2026_12_02C
+  throw new Error(`No archived agreement text for version ${version}`)
+}
+
+export function agreementSectionsForVersion(version: string): AgreementSection[] {
+  if (version === AGREEMENT_VERSION) return AGREEMENT_SECTIONS
+  if (version === ARCHIVED_AGREEMENT_VERSION_2026_12_02C) return AGREEMENT_SECTIONS_2026_12_02C
+  throw new Error(`No archived agreement text for version ${version}`)
+}
+
+/** Plain text for a stored signature version. Unknown versions return null so a copy is not rebuilt from the wrong words. */
+export function agreementPlainTextForVersion(version: string): string | null {
+  if (version === ARCHIVED_AGREEMENT_VERSION_2026_12_02C) return agreementPlainText20261202c()
+  if (version === AGREEMENT_VERSION) return agreementPlainText()
+  return null
 }

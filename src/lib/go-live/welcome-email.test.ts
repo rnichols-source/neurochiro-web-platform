@@ -31,15 +31,18 @@ describe('go-live welcome email', () => {
     assert.doesNotMatch(mail.html, /come through (today|tonight)/)
     assert.match(mail.html, /https:\/\/neurochiro\.co\/directory\/ada-lovelace/)
     assert.match(mail.html, /reset-password\?email=ada%40example\.com/)
-    assert.match(mail.html, /use ada@example\.com at <a href="https:\/\/www\.neurochiro\.co\/login">/)
+    assert.match(mail.html, /use ada@example\.com at <a href="https:\/\/www\.neurochiro\.co\/login\?next=%2Fdoctor%2Fwelcome-videos">/)
     assert.match(mail.html, /Didn't get the code\? Resend it/)
     assert.match(mail.html, /8-digit code/)
     assert.match(mail.html, /support@neurochirodirectory\.com/)
     assert.match(mail.html, /15 minutes/)
-    assert.match(mail.html, /https:\/\/www\.neurochiro\.co\/login/)
-    assert.match(mail.html, /neurochiro-onboarding-call/)
+    assert.match(mail.html, /https:\/\/www\.neurochiro\.co\/login\?next=%2Fdoctor%2Fwelcome-videos/)
+    assert.match(mail.html, /WATCH YOUR ONBOARDING VIDEOS/)
+    assert.match(mail.html, /https:\/\/neurochiro\.co\/doctor\/welcome-videos/)
+    assert.match(mail.html, /eight short videos, about 9 minutes in all/)
     assert.match(mail.html, /NeuroChiro Spotlight interview/)
     assert.match(mail.html, /Weekly Adjustment Instagram Live/)
+    assert.doesNotMatch(mail.html, /neurochiro-onboarding-call|calendly\.com/)
     assert.equal(welcomeHasOtherBookingLink(mail.html), false)
     assert.doesNotMatch(mail.html, /<h1|<button/i)
     assert.doesNotMatch(mail.html, /auth\/activate/)
@@ -113,7 +116,7 @@ describe('go-live welcome email', () => {
     assert.equal(safeReceiptUrl('https://evil.example/receipt'), '')
   })
 
-  it('fails the guard only when another Calendly link is present', () => {
+  it('fails the guard when any Calendly link is present', () => {
     const ok = '<p>NeuroChiro Spotlight interview and Weekly Adjustment Instagram Live</p>'
     assert.equal(welcomeHasOtherBookingLink(ok), false)
     const bad = `${ok}<a href="https://calendly.com/drray-neurochirodirectory/spotlight">book</a>`
@@ -176,9 +179,9 @@ describe('go-live welcome email', () => {
     assert.match(mail.html, /so families around Nashville can find you and Dr\. Jocelyn:/)
     assert.match(mail.html, /I built the listing from your website: address and map pin, booking link, both of your photos and bios, Dr\. Jocelyn as your co-owner/)
     assert.match(mail.html, /One thing to check: I listed \$120 as the first visit price/)
-    assert.match(mail.html, /Grab a time for your onboarding call here, and Dr\. Jocelyn is welcome to join:/)
+    assert.match(mail.html, /eight short videos, about 9 minutes in all, that walk you through everything, and Dr\. Jocelyn is welcome to watch them too/)
     assert.match(mail.html, /That's \$199 for NeuroChiro Pro Monthly \(invoice E57PF3JG-0001\), billed monthly\. Your next renewal is January 2, 2027\./)
-    const order = ['SIGN YOUR MEMBERSHIP AGREEMENT', 'LOGGING IN', 'YOUR ONBOARDING CALL', 'YOUR RECEIPT', 'Talk soon,'].map((word) => mail.html.indexOf(word))
+    const order = ['SIGN YOUR MEMBERSHIP AGREEMENT', 'LOGGING IN', 'WATCH YOUR ONBOARDING VIDEOS', 'YOUR RECEIPT', 'Talk soon,'].map((word) => mail.html.indexOf(word))
     assert.ok(order.every((place) => place > 0))
     assert.deepEqual([...order].sort((a, b) => a - b), order)
     assert.match(mail.html, /Talk soon,<br>Dr\. Ray<\/p>$/)

@@ -74,11 +74,11 @@ export default function MH4Page() {
             <CheckCircle2 className="w-16 h-16 text-green-500 mx-auto mb-5" />
             <h1 className="text-2xl font-black text-white mb-3">You're In!</h1>
             <p className="text-white/50 text-sm mb-4 leading-relaxed">
-              Your account is created. Log in to {role === "doctor" ? "complete your profile and book your onboarding call with Dr. Ray. After the call, activate Pro to unlock everything." : "book your onboarding call with Dr. Ray and explore your career tools."}
+              Your account is created. Log in to {role === "doctor" ? "complete your profile and watch your onboarding videos, about 9 minutes. When you finish, you get both interview links by email and text. Activate Pro to unlock everything." : "watch your onboarding videos, about 9 minutes, and explore your career tools."}
             </p>
             <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-4 mb-6">
               <p className="text-green-400 font-bold text-sm">MH4 access granted</p>
-              <p className="text-white/30 text-xs mt-1">{role === "doctor" ? `Start with a free account. Activate Pro (${plan.perMonth}) after your onboarding call.` : "Students join free. No subscription required."}</p>
+              <p className="text-white/30 text-xs mt-1">{role === "doctor" ? `Start with a free account. Activate Pro (${plan.perMonth}) when you are ready.` : "Students join free. No subscription required."}</p>
             </div>
             <Link
               href="/login"
@@ -109,14 +109,14 @@ export default function MH4Page() {
         </h1>
 
         <p className="text-white/45 text-lg leading-relaxed max-w-xl mx-auto mb-2">
-          As a Mile High attendee, create your NeuroChiro account free and book a personal onboarding call with Dr. Ray.
-          {role === "doctor" ? " He'll walk you through the network, weekly promotion, patient leads, and every tool included in Pro." : " He'll walk you through the career tools, job matching, Academy, and everything included in your membership."}
+          As a Mile High attendee, create your NeuroChiro account free and watch eight short onboarding videos, about 9 minutes, in your portal.
+          {role === "doctor" ? " They walk you through the network, weekly promotion, patient leads, and every tool included in Pro." : " They walk you through the career tools, job matching, Academy, and everything included in your membership."}
         </p>
 
         <div className="inline-flex items-center gap-2 bg-neuro-orange/15 border border-neuro-orange/30 rounded-full px-4 py-2 mt-4">
           <span className="text-neuro-orange text-sm font-black">Exclusive MH4 Access</span>
           <span className="text-white/30 text-sm">|</span>
-          <span className="text-white/40 text-sm">Free account + personal onboarding</span>
+          <span className="text-white/40 text-sm">Free account + onboarding videos</span>
         </div>
       </div>
 
@@ -179,7 +179,7 @@ export default function MH4Page() {
             </button>
 
             <p className="text-center text-[11px] text-white/25 mt-3">
-              Free account. Book your onboarding call. Activate {role === "doctor" ? `Pro (${plan.perMonth})` : "your free student account"} when you're ready.
+              Free account. Watch your onboarding videos. Activate {role === "doctor" ? `Pro (${plan.perMonth})` : "your free student account"} when you're ready.
             </p>
           </form>
 
@@ -203,8 +203,8 @@ export default function MH4Page() {
               <p className="text-green-400 font-black text-base mb-1">Exclusive access for MH4 attendees</p>
               <p className="text-white/30 text-xs">
                 {role === "doctor"
-                  ? `Free account + personal onboarding. Pro is ${plan.perMonth} or ${plan.perYear} when you're ready.`
-                  : "Free account + personal onboarding. Students join free."}
+                  ? `Free account + onboarding videos. Pro is ${plan.perMonth} or ${plan.perYear} when you're ready.`
+                  : "Free account + onboarding videos. Students join free."}
               </p>
             </div>
 

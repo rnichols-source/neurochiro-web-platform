@@ -6,6 +6,16 @@ import {
 } from "lucide-react";
 import Footer from "@/components/landing/Footer";
 import NetworkStats from "@/components/common/NetworkStats";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Why NeuroChiro | Practice Tools for Nervous System Chiropractors",
+  description: "See how NeuroChiro helps nervous system chiropractors get found by patients, hire, track CE credits, and grow a practice. More than a directory listing.",
+  alternates: {
+    canonical: "https://www.neurochiro.co/why-neurochiro",
+  },
+};
+
 
 const comparison = [
   { feature: "Directory listing", neurochiro: true, others: true },

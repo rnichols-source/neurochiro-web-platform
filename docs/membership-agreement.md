@@ -1,6 +1,6 @@
 # NeuroChiro Pro Membership Agreement
 
-> DRAFT for Dr. Ray's review. Version 2026-12-02c. Built from the original Pro Membership Agreement PDF, with the 6-month monthly commitment and electronic signature terms added. Have a South Carolina lawyer glance at this before it goes live.
+> DRAFT for Dr. Ray's review. Version 2026-12-03. Built from the original Pro Membership Agreement PDF, with the 6-month monthly commitment and electronic signature terms added. Have a South Carolina lawyer glance at this before it goes live.
 >
 > The live text is generated from src/lib/membership-agreement/text.ts. Edit that file (and bump AGREEMENT_VERSION), then regenerate this page.
 
@@ -14,7 +14,7 @@ This Pro Membership Agreement (the "Agreement") is between Aligned Ventures, LLC
 - You are charged on your Start Date and again on every Renewal Date until your cancellation takes effect.
 - Monthly members commit to 6 monthly payments. After that, the plan is month to month. Annual members pay for 12 months up front and may cancel before renewal.
 - No refunds or partial refunds are given for unused time, except in the situations described in Section 9.
-- Your membership includes a 30-minute onboarding call, a Spotlight interview, a live Instagram interview, and short-form clips from both, posted on a schedule for up to 12 months (Sections 4 and 5).
+- Your membership includes onboarding through eight short onboarding videos in your portal, a Spotlight interview, a live Instagram interview, and short-form clips from both, posted on a schedule for up to 12 months (Sections 4 and 5).
 - NeuroChiro does not guarantee any number of clips, leads, views, patients, or revenue.
 
 This summary is for convenience only. If anything in this summary differs from the full terms below, the full terms control.
@@ -49,7 +49,7 @@ As a NeuroChiro Pro member, you receive:
 - Patient matching and lead alerts when someone near you asks for a nervous system chiropractor.
 - A doctor dashboard with analytics, patient leads, and practice tools.
 - Member Discounts from NeuroChiro partners.
-- One 30-minute onboarding call with Dr. Ray (Section 4).
+- Onboarding through eight short onboarding videos in your portal (Section 4).
 - One NeuroChiro Spotlight interview and one live interview on Dr. Ray's Instagram, The Weekly Adjustment (Section 4).
 - Short-form video clips made from those two interviews, posted on a schedule for up to 12 months, with a shared Google Drive folder of the clips for your own use (Section 5).
 - Access to the job board, seminars marketplace, and community.
@@ -57,15 +57,15 @@ As a NeuroChiro Pro member, you receive:
 
 We may add, change, or improve features over time. We will not remove your directory listing during a paid Billing Period except as described in Section 9. We may offer additional promotional services in the future. Any future service is not part of your membership unless and until we announce in writing that it is included, and we may change or discontinue it at any time.
 
-## 4. Onboarding call and interviews
+## 4. Onboarding videos and interviews
 
-- Onboarding call: one 30-minute call with Dr. Ray. You agree to schedule it within 14 days of your Start Date, using the scheduling link in your welcome email. On this call, we set up your profile and strategy and schedule your two interviews.
+- Onboarding videos: eight short videos in your portal that walk you through everything. You agree to watch them after your Start Date. When you finish the videos, you automatically receive booking links for your two interviews, the Spotlight interview and the Weekly Adjustment Instagram Live, by email and text.
 - Spotlight interview: one recorded NeuroChiro Spotlight interview with Dr. Ray.
 - Instagram Live interview: one live interview broadcast on Dr. Ray's Instagram account (@dr.raymondnichols), as part of The Weekly Adjustment. The live broadcast may also be recorded.
 - Both interviews must be completed within 90 days of your Start Date. Interviews not completed within 90 days because of scheduling on your side expire and are not refunded or carried over.
 - Missed interviews: if you miss a scheduled interview or cancel with less than 24 hours of notice, we will reschedule it one time. If you miss the rescheduled interview, that interview is forfeited and no refund is owed.
 
-Your directory listing goes live once your first payment is charged and your profile is complete. Clip promotion (Section 5) begins only after your interviews are recorded. Your billing is not paused, delayed, or reduced while your onboarding call or interviews are pending.
+Your directory listing goes live once your first payment is charged and your profile is complete. Clip promotion (Section 5) begins only after your interviews are recorded. Your billing is not paused, delayed, or reduced while your onboarding videos or interviews are pending.
 
 ## 5. Promotional clip content
 

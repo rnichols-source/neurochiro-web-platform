@@ -431,13 +431,13 @@ async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Prom
     profileUrl: url,
   })
   if (welcomeHasOtherBookingLink(mail.html)) {
-    return { step: 'welcome', status: 'failed', reason: 'Welcome copy includes a booking link other than the onboarding call.' }
+    return { step: 'welcome', status: 'failed', reason: 'Welcome copy includes a booking link.' }
   }
   if (!live) {
     return {
       step: 'welcome',
       status: 'ok',
-      reason: `Would email ${email || 'the doctor'} the personal welcome and text the onboarding link. Nothing was sent.`,
+      reason: `Would email ${email || 'the doctor'} the personal welcome and text the onboarding videos link. Nothing was sent.`,
       detail: { subject: mail.subject, sms: sms?.body || null, profileUrl: url },
     }
   }
@@ -472,7 +472,7 @@ async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Prom
   return {
     step: 'welcome',
     status: ok ? 'ok' : 'failed',
-    reason: `${emailOk ? 'Welcome email sent.' : 'Welcome email failed.'} ${smsReason} ${agreementIncluded ? 'Agreement link included.' : 'Agreement link was not included.'} ${receiptIncluded ? 'Receipt included.' : 'Receipt was not included.'} Onboarding call link only.`,
+    reason: `${emailOk ? 'Welcome email sent.' : 'Welcome email failed.'} ${smsReason} ${agreementIncluded ? 'Agreement link included.' : 'Agreement link was not included.'} ${receiptIncluded ? 'Receipt included.' : 'Receipt was not included.'} Onboarding videos link only.`,
     detail: { agreementIncluded, receiptIncluded },
   }
 }

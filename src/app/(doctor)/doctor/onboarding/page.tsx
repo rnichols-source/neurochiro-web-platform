@@ -263,8 +263,8 @@ export default function DoctorOnboardingPage() {
 
             {/* Activation notice */}
             <div className="bg-neuro-orange/10 border border-neuro-orange/20 rounded-xl p-4">
-              <p className="text-neuro-orange font-bold text-sm">Your account will be activated after your onboarding call with Dr. Ray.</p>
-              <p className="text-white/40 text-xs mt-1">Book your call from the dashboard to get started with all Pro tools.</p>
+              <p className="text-neuro-orange font-bold text-sm">Your next step is eight short onboarding videos, about 9 minutes, in your portal.</p>
+              <p className="text-white/40 text-xs mt-1">Watch them from the Onboarding videos page. When you finish, you get both interview links by email and text.</p>
             </div>
 
             {/* Share buttons */}
