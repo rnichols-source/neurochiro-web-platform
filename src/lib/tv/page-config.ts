@@ -1,49 +1,11 @@
 /**
- * Switches for the NeuroChiro TV sales page. Pure, no server imports, so the page,
- * the pricing card and the checkout action can all read the same answer.
+ * Switches and content for the NeuroChiro TV sales page. Pure, no server imports.
  *
- * Guarantee: OFF until Raymond picks one. Set NEUROCHIRO_TV_GUARANTEE to
- * `trial` or `money_back` to turn it on. Anything else means off.
+ * There is no free trial and no guarantee switch. (An older NEUROCHIRO_TV_GUARANTEE env var is ignored.)
  *
  * Testimonials: the section stays hidden until a real, approved quote is added to
  * TV_TESTIMONIALS. Never add a quote a practice did not send us in writing.
  */
-
-export type GuaranteeMode = 'off' | 'trial' | 'money_back'
-
-export const TV_TRIAL_DAYS = 14
-export const TV_MONEY_BACK_DAYS = 30
-
-export function guaranteeMode(env: Record<string, string | undefined> = process.env): GuaranteeMode {
-  const raw = (env.NEUROCHIRO_TV_GUARANTEE || '').trim().toLowerCase()
-  if (raw === 'trial' || raw === 'money_back') return raw
-  return 'off'
-}
-
-/** Days of free plan time before the first charge. 0 unless the trial is on. */
-export function trialDays(mode: GuaranteeMode): number {
-  return mode === 'trial' ? TV_TRIAL_DAYS : 0
-}
-
-export type GuaranteeCopy = { title: string; body: string; short: string }
-
-export function guaranteeCopy(mode: GuaranteeMode): GuaranteeCopy | null {
-  if (mode === 'trial') {
-    return {
-      title: `Try it free for ${TV_TRIAL_DAYS} days`,
-      body: `Your plan starts with ${TV_TRIAL_DAYS} days on us. Cancel any time before day ${TV_TRIAL_DAYS} from your billing page and the plan fee is never charged. One-time items, like the player box on a monthly plan, are charged at checkout.`,
-      short: `${TV_TRIAL_DAYS} days free, cancel any time`,
-    }
-  }
-  if (mode === 'money_back') {
-    return {
-      title: `${TV_MONEY_BACK_DAYS}-day money-back promise`,
-      body: `If NeuroChiro TV is not right for your office, tell us within ${TV_MONEY_BACK_DAYS} days of your first payment and we will refund the plan fee. Return the player box and we refund that too.`,
-      short: `${TV_MONEY_BACK_DAYS}-day money-back promise`,
-    }
-  }
-  return null
-}
 
 export type Testimonial = {
   quote: string
@@ -70,9 +32,25 @@ export function visibleTestimonials(list: Testimonial[] = TV_TESTIMONIALS): Test
   )
 }
 
-/** January preview shown in the demo slot. Set src to null to show the placeholder card. */
-export const TV_DEMO = {
-  src: '/tv/demo/january-preview.mp4' as string | null,
-  poster: '/tv/demo/january-preview.jpg',
-  caption: 'A 10 second look at January: a New Year welcome, an adjustment explained, and a nervous system quiz.',
-}
+/**
+ * Demo slot. The default is Dr. Andrew Burd's Foundry custom loop plus principle frames. Dr. Burd has not approved
+ * public use of his logo or name yet, so the January demo files are kept in public/tv/demo and public/tv/jan.
+ * To swap back, set DEMO_SET to 'january'.
+ */
+export type DemoSet = 'foundry' | 'january'
+export const DEMO_SET: DemoSet = 'foundry'
+
+const DEMOS = {
+  foundry: {
+    src: '/tv/demo/foundry-preview.mp4' as string | null,
+    poster: '/tv/demo/foundry-preview.jpg',
+    caption: 'A short look at a Custom loop: a branded welcome with the office QR, social and review codes, hours and booking, and two of the 33 principles.',
+  },
+  january: {
+    src: '/tv/demo/january-preview.mp4' as string | null,
+    poster: '/tv/demo/january-preview.jpg',
+    caption: 'A 10 second look at January: a New Year welcome, an adjustment explained, and a nervous system quiz.',
+  },
+} as const
+
+export const TV_DEMO = DEMOS[DEMO_SET]

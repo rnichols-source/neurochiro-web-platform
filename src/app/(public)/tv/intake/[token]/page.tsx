@@ -24,6 +24,8 @@ export default async function TvIntakePage({ params }: { params: Promise<{ token
         token={token}
         tier={row.tier}
         hasLogo={Boolean(row.logoPath)}
+        isMember={row.isMember}
+        photoCount={row.intakeExtra?.photoPaths.length ?? 0}
         defaults={{
           practiceName: row.practiceName || '',
           contactName: row.contactName || '',
@@ -39,7 +41,14 @@ export default async function TvIntakePage({ params }: { params: Promise<{ token
           city: a.city || '',
           state: a.state || '',
           postal_code: a.postal_code || '',
-          notes: row.notes || '',
+          notes: (row.notes || '').split('--- Intake details ---')[0].trim(),
+          bookingUrl: row.intakeExtra?.bookingUrl || '',
+          googleReviewUrl: row.intakeExtra?.googleReviewUrl || '',
+          instagram: row.intakeExtra?.instagramUrl || '',
+          facebook: row.intakeExtra?.facebookUrl || '',
+          otherSocial: row.intakeExtra?.otherSocial || '',
+          hours: row.intakeExtra?.hours || '',
+          teamNotes: row.intakeExtra?.teamNotes || '',
         }}
       />
     </main>

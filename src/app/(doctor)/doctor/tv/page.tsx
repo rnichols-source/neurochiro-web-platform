@@ -7,6 +7,7 @@ import { getPortalContext } from '@/lib/portal/context'
 import { impactReportFor } from '@/lib/tv/impact-run'
 import { monthLabel, monthRange, previousMonthOf } from '@/lib/tv/impact'
 import { BILLING_LABEL, TIER_LABEL, TV_PRICES } from '@/lib/tv/plans'
+import { currentFoundingState } from '@/lib/tv/founding-count'
 import { summarizeScans } from '@/lib/tv/qr'
 import { scansForOffice } from '@/lib/tv/qr-store'
 import { tvForDoctor } from '@/lib/tv/store'
@@ -26,10 +27,11 @@ export default async function DoctorTvPage() {
   const row = rows.find((r) => r.status === 'active' || r.status === 'past_due') || rows[0]
 
   if (!row) {
+    const founding = await currentFoundingState()
     return (
       <div className="max-w-3xl">
-        <PageHeader title="NeuroChiro TV" description="A new episode on your waiting-room TV every day, with QR codes that count how many patients want to know more." />
-        <EmptyState icon={Tv} title="No NeuroChiro TV on your account yet" sentence={`Members start at $${TV_PRICES.plan.member.branded.monthly} a month. We ship the player, you plug it in.`} action={{ label: 'See plans', href: '/tv' }} />
+        <PageHeader title="NeuroChiro TV" description="A full loop on your waiting-room TV, with QR codes that count how many patients want to know more." />
+        <EmptyState icon={Tv} title="No NeuroChiro TV on your account yet" sentence={`Members start at $${founding.open ? TV_PRICES.monthly.founding.branded : TV_PRICES.monthly.member.branded} a month${founding.open ? ' as a founding member' : ''}. We ship the player, you plug it in.`} action={{ label: 'See plans', href: '/tv' }} />
       </div>
     )
   }

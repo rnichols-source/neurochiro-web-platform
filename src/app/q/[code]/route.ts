@@ -1,7 +1,7 @@
 import { after, NextRequest, NextResponse } from 'next/server'
 import { getIP, rateLimit } from '@/lib/rate-limit'
-import { buildDestination, deviceKind, isBotAgent, isValidCode, utcDay, visitorHash } from '@/lib/tv/qr'
-import { codeByValue, doctorSlug, recordScan } from '@/lib/tv/qr-store'
+import { deviceKind, isBotAgent, isValidCode, resolveScanTarget, utcDay, visitorHash } from '@/lib/tv/qr'
+import { codeByValue, doctorSlug, officeLinksFor, recordScan } from '@/lib/tv/qr-store'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,7 +41,9 @@ export async function GET(req: NextRequest, context: { params: Promise<{ code: s
     })
   }
 
-  if (row.capture) return go(`${base}/tv/hi/${code}`)
   const slug = await doctorSlug(row.doctorId).catch(() => null)
-  return go(buildDestination({ slideKey: row.slideKey, kind: row.targetKind, path: row.targetPath, doctorSlug: slug, officeCode: row.officeCode, base }))
+  const links = await officeLinksFor(row.subscriptionId)
+  const target = resolveScanTarget({ slideKey: row.slideKey, kind: row.targetKind, path: row.targetPath, doctorSlug: slug, officeCode: row.officeCode, base, capture: row.capture, isMemberOffice: Boolean(row.doctorId), links })
+  if (target.kind === 'capture') return go(`${base}/tv/hi/${code}`)
+  return go(target.url)
 }

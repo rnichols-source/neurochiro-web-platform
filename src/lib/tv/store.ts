@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { isMissingRelation } from '@/lib/missing-table'
 import type { TvBilling, TvStatus, TvTier } from './plans.ts'
+import { MAX_PHOTOS, parseExtra, type TvIntakeExtra } from './intake-extra.ts'
 
 export const TV_LOGO_BUCKET = 'tv-logos'
 
@@ -32,6 +33,8 @@ export type TvSubscription = {
   services: string | null
   offer: string | null
   logoPath: string | null
+  /** Review link, booking link, hours, socials and photos. null until the office fills them in (or the migration runs). */
+  intakeExtra: TvIntakeExtra | null
   notes: string | null
   intakeCompletedAt: string | null
   shipped: boolean
@@ -98,6 +101,7 @@ function fromRow(row: any): TvSubscription {
     services: row.services ?? null,
     offer: row.offer ?? null,
     logoPath: row.logo_path ?? null,
+    intakeExtra: row.intake_extra ? parseExtra(row.intake_extra) : null,
     notes: row.notes ?? null,
     intakeCompletedAt: row.intake_completed_at ?? null,
     shipped: Boolean(row.shipped),
@@ -250,6 +254,27 @@ export async function saveIntake(id: string, intake: TvIntake): Promise<boolean>
   if (intake.logoPath) patch.logo_path = intake.logoPath
   const { error } = await table().update(patch).eq('id', id)
   return !error
+}
+
+/** Saves the extra intake details. Returns false (and the caller keeps the plain-text copy in notes) if the column is not there yet. */
+export async function saveIntakeExtra(id: string, extra: TvIntakeExtra): Promise<boolean> {
+  const { error } = await table().update({ intake_extra: extra, updated_at: new Date().toISOString() }).eq('id', id)
+  if (error) console.error('[neurochiro-tv] intake extra not saved', error.code || 'error')
+  return !error
+}
+
+/** Office photos for Custom slides. Same private bucket as logos. */
+export async function uploadPhoto(subscriptionRowId: string, file: File, index: number): Promise<{ path: string } | { error: string }> {
+  const allowed = ['image/png', 'image/jpeg', 'image/webp']
+  if (!allowed.includes(file.type)) return { error: 'Photos must be PNG, JPG or WebP files.' }
+  if (file.size > 5 * 1024 * 1024) return { error: 'Each photo must be 5 MB or smaller.' }
+  if (index >= MAX_PHOTOS) return { error: `Up to ${MAX_PHOTOS} photos.` }
+  const ext = file.type.split('/')[1].replace('jpeg', 'jpg')
+  const path = `${subscriptionRowId}/photo-${Date.now()}-${index}.${ext}`
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const uploaded = await createAdminClient().storage.from(TV_LOGO_BUCKET).upload(path, bytes, { contentType: file.type, upsert: true })
+  if (uploaded.error) return { error: 'A photo did not upload. Try again or email it to us.' }
+  return { path }
 }
 
 export async function setSubscriptionStatus(subscriptionId: string, status: TvStatus): Promise<boolean> {

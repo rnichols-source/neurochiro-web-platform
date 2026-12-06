@@ -110,6 +110,16 @@ export default async function AdminTvPage() {
                                 <p>Logo: {logos[index] ? <a href={logos[index] as string} target="_blank" rel="noopener noreferrer" className="font-bold text-neuro-orange">open</a> : 'not uploaded'}</p>
                               </>
                             ) : null}
+                            {row.intakeExtra?.bookingUrl ? <p>Booking: {row.intakeExtra.bookingUrl}</p> : null}
+                            {row.tier === 'custom' && row.intakeExtra ? (
+                              <>
+                                {row.intakeExtra.googleReviewUrl ? <p>Google review: {row.intakeExtra.googleReviewUrl}</p> : null}
+                                {row.intakeExtra.instagramUrl ? <p>Instagram: {row.intakeExtra.instagramUrl}</p> : null}
+                                {row.intakeExtra.facebookUrl ? <p>Facebook: {row.intakeExtra.facebookUrl}</p> : null}
+                                {row.intakeExtra.hours ? <p className="whitespace-pre-line">Hours: {row.intakeExtra.hours}</p> : null}
+                                <p>Photos: {row.intakeExtra.photoPaths.length} uploaded</p>
+                              </>
+                            ) : null}
                             {row.notes ? <p className="whitespace-pre-line">Notes: {row.notes}</p> : null}
                           </div>
                         </details>

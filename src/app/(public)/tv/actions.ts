@@ -1,9 +1,10 @@
 'use server'
 
-import { guaranteeMode, trialDays } from '@/lib/tv/page-config'
 import { headers } from 'next/headers'
 import { stripe } from '@/lib/stripe'
-import { checkoutLineItems, clampScreens, isBilling, isTier, TV_METADATA_TYPE, tvQuote, type TvAudience } from '@/lib/tv/plans'
+import { checkoutLineItems } from '@/lib/tv/price-ids'
+import { freshFoundingState } from '@/lib/tv/founding-count'
+import { clampScreens, isTier, TIER_LABEL, TV_MEMBER_SWITCH_DAYS, TV_METADATA_TYPE, tvQuote, type TvAudience } from '@/lib/tv/plans'
 import { memberByEmail, tvViewer } from '@/lib/tv/member'
 import { rateLimit } from '@/lib/rate-limit'
 
@@ -44,8 +45,9 @@ export async function checkTvMemberEmail(email: string): Promise<{ member: boole
   return { member: Boolean(await memberByEmail(clean)) }
 }
 
-export async function startTvCheckout(input: { tier: string; billing: string; screens: number; email?: string }): Promise<TvCheckoutResult> {
-  if (!isTier(input.tier) || !isBilling(input.billing)) return { error: 'Pick a plan first.' }
+/** Monthly billing only. There is no free trial, so the first invoice is the first month plus the one-time setup or build fee. */
+export async function startTvCheckout(input: { tier: string; screens: number; email?: string }): Promise<TvCheckoutResult> {
+  if (!isTier(input.tier)) return { error: 'Pick a plan first.' }
   if (await limited(checkoutLimit)) return { error: 'Too many tries. Wait a minute and try again.' }
   const screens = clampScreens(input.screens)
   const viewer = await tvViewer()
@@ -67,7 +69,9 @@ export async function startTvCheckout(input: { tier: string; billing: string; sc
       }
     }
   }
-  const quote = tvQuote({ tier: input.tier, billing: input.billing, audience, screens })
+  // Members get the founding price while spots remain (re-counted from Stripe right now, never from a cached page).
+  const founding = audience === 'member' ? (await freshFoundingState()).open : false
+  const quote = tvQuote({ tier: input.tier, audience, screens, founding })
   const meta: Record<string, string> = {
     type: TV_METADATA_TYPE,
     tier: quote.tier,
@@ -76,22 +80,27 @@ export async function startTvCheckout(input: { tier: string; billing: string; sc
     screens: String(quote.screens),
     // NeuroChiro TV has no 6-month membership commitment.
     commitment_months: '0',
+    ...(founding ? { founding: '1' } : {}),
+    // A non-member who joins NeuroChiro by this date moves to the founding member price for their plan.
+    ...(audience === 'nonmember' ? { member_switch_until: new Date(Date.now() + TV_MEMBER_SWITCH_DAYS * 86_400_000).toISOString().slice(0, 10) } : {}),
   }
   const base = await siteBase()
   try {
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
-      line_items: checkoutLineItems(quote),
+      line_items: await checkoutLineItems(quote),
+      // A founding checkout holds its spot for 31 minutes (Stripe's minimum is 30), then the spot is released.
+      ...(founding ? { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 } : {}),
       // Always a fresh Stripe customer, so NeuroChiro TV never touches a membership subscription or billing page.
       ...(email ? { customer_email: email } : {}),
       billing_address_collection: 'auto',
       shipping_address_collection: { allowed_countries: ['US'] },
       phone_number_collection: { enabled: true },
-      subscription_data: { ...(trialDays(guaranteeMode()) > 0 ? { trial_period_days: trialDays(guaranteeMode()) } : {}), metadata: meta, description: `NeuroChiro TV ${quote.tier === 'custom' ? 'Custom' : 'Branded'}, ${quote.screens} TV${quote.screens === 1 ? '' : 's'}` },
+      subscription_data: { metadata: meta, description: `NeuroChiro TV ${TIER_LABEL[quote.tier]}${founding ? ' (founding member)' : ''}, ${quote.screens} TV${quote.screens === 1 ? '' : 's'}` },
       metadata: { ...meta, ...(userId ? { userId } : {}), ...(doctorId ? { doctorId } : {}), ...(viewer.practiceName ? { practiceName: viewer.practiceName.slice(0, 200) } : {}), ...(viewer.name ? { contactName: viewer.name.slice(0, 200) } : {}) },
       custom_text: {
         shipping_address: { message: 'Your NeuroChiro TV player box ships here. Use your office address.' },
-        submit: { message: 'After payment you will get a short setup form for your practice details.' },
+        submit: { message: 'Your first payment is the first month plus the one-time fee shown above. After payment you will get a short setup form for your practice details.' },
       },
       success_url: `${base}/tv/welcome?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/tv?canceled=1#pricing`,

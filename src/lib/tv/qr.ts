@@ -63,6 +63,10 @@ export const QR_SLIDES: QrSlide[] = [
   { key: 'find-doctor', label: 'Find a doctor for family in another city', kind: 'path', path: '/tv/find' },
   // Custom offices: goes straight to this office's own doctor profile, where the Share button lives.
   { key: 'share-doctor', label: 'Share your chiropractor (own doctor profile)', kind: 'profile' },
+  // Custom offices: go to the link the office gave at intake (see resolveScanTarget).
+  { key: 'booking', label: 'Book a visit', kind: 'profile' },
+  { key: 'instagram', label: 'Follow on Instagram', kind: 'profile' },
+  { key: 'facebook', label: 'Follow on Facebook', kind: 'profile' },
 ]
 
 const TOKEN_RE = /\{\{QR:([a-z0-9][a-z0-9-]{0,40})\}\}/g
@@ -112,6 +116,58 @@ export function buildDestination(input: QrDestinationInput): string {
   url.searchParams.set('utm_campaign', input.slideKey)
   url.searchParams.set('utm_content', input.officeCode)
   return url.toString()
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Office links (non-members, review, booking, socials)
+// ---------------------------------------------------------------------------------------------------------------
+
+export type OfficeLinks = {
+  website?: string | null
+  bookingUrl?: string | null
+  googleReviewUrl?: string | null
+  instagramUrl?: string | null
+  facebookUrl?: string | null
+}
+
+/**
+ * Slides that point at NeuroChiro member pages (a profile, the member finder, the share flow). An office that is not a
+ * NeuroChiro member sends these scans to its own booking link or website instead.
+ */
+export const MEMBER_PAGE_SLIDES = new Set(['welcome', 'closing', 'review', 'share-doctor', 'find-doctor', 'booking'])
+
+export function safeHttps(value: string | null | undefined): string | null {
+  if (!value) return null
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+export type ScanTarget = { kind: 'capture' } | { kind: 'url'; url: string }
+
+/**
+ * Where a scan goes, given the office. Members keep the profile and note-form behavior. A slide with a link the office
+ * gave (review, booking, Instagram, Facebook) goes to that link. A non-member office has no NeuroChiro profile or lead
+ * inbox, so its member-page slides go to its booking link, then its website, then the TV page.
+ */
+export function resolveScanTarget(input: QrDestinationInput & { capture: boolean; isMemberOffice: boolean; links: OfficeLinks }): ScanTarget {
+  const { slideKey, links } = input
+  const fallbackOffice = safeHttps(links.bookingUrl) || safeHttps(links.website)
+  const direct: Record<string, string | null> = {
+    review: safeHttps(links.googleReviewUrl),
+    booking: safeHttps(links.bookingUrl) || (input.isMemberOffice ? null : fallbackOffice),
+    instagram: safeHttps(links.instagramUrl),
+    facebook: safeHttps(links.facebookUrl),
+  }
+  if (direct[slideKey]) return { kind: 'url', url: direct[slideKey] as string }
+  if (!input.isMemberOffice && MEMBER_PAGE_SLIDES.has(slideKey) && fallbackOffice) return { kind: 'url', url: fallbackOffice }
+  if (input.capture && input.isMemberOffice) return { kind: 'capture' }
+  // A non-member office with no link yet: never send its patients to other doctors. The TV page is the safe landing.
+  if (!input.isMemberOffice && MEMBER_PAGE_SLIDES.has(slideKey)) return { kind: 'url', url: buildDestination({ ...input, kind: 'profile', path: null, doctorSlug: null }) }
+  return { kind: 'url', url: buildDestination({ ...input, doctorSlug: input.isMemberOffice ? input.doctorSlug : null }) }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

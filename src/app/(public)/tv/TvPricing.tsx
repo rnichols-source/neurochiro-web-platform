@@ -3,31 +3,32 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { Check, Minus, Plus } from 'lucide-react'
-import { dollars, TV_MAX_SCREENS, TV_PRICES, tvQuote, type TvAudience, type TvBilling, type TvTier } from '@/lib/tv/plans'
-import { guaranteeCopy, trialDays, type GuaranteeMode } from '@/lib/tv/page-config'
+import { dollars, ONE_TIME_LABEL, TIER_LABEL, TV_MAX_SCREENS, TV_PRICES, tvQuote, type TvAudience, type TvTier } from '@/lib/tv/plans'
+import { foundingCounterCopy, TV_FOUNDING_CLOSES_LABEL, TV_FOUNDING_RULES, TV_LAUNCH_LABEL, TV_SWITCH_COPY, type FoundingState } from '@/lib/tv/founding'
 import { checkTvMemberEmail, startTvCheckout } from './actions'
 
 const FEATURES: Record<TvTier, string[]> = {
   branded: [
-    'A new patient education episode every day',
-    'Your practice name on screen',
-    'QR codes for your office, with scan counts',
-    'Player box set up for you',
-    'Updates itself, nothing to download',
+    'A branded welcome with your practice name and your QR code',
+    'The daily NeuroChiro episode',
+    "Recipe of the week, stretch of the day and kids' corner",
+    'Sleep, screen time and stress tips, and questions to ask your doctor',
+    'The 33 chiropractic principles, explained in everyday pictures',
+    'Patient QR codes: find a doctor in another city, share with a friend',
+    'Player box shipped set up for you. It updates itself.',
   ],
   custom: [
-    'Everything in Branded',
+    'Everything in Basic',
     'Built around your logo, colors and photos',
-    'Your services and your current office offer',
-    'Your own spotlight slide every month',
+    'Your socials and a Google review QR code',
+    'Your office hours and a booking QR code',
+    'Meet the team slides and a new patient offer',
+    'A fresh office news slide every month',
     'One round of changes each month (send by the 20th)',
   ],
 }
 
-export function TvPricing({ initialAudience, signedIn, guarantee = 'off' }: { initialAudience: TvAudience; signedIn: boolean; guarantee?: GuaranteeMode }) {
-  const trial = trialDays(guarantee)
-  const promise = guaranteeCopy(guarantee)
-  const [billing, setBilling] = useState<TvBilling>('annual')
+export function TvPricing({ initialAudience, signedIn, founding }: { initialAudience: TvAudience; signedIn: boolean; founding: FoundingState }) {
   const [screens, setScreens] = useState(1)
   const [audience, setAudience] = useState<TvAudience>(initialAudience)
   const [email, setEmail] = useState('')
@@ -37,12 +38,13 @@ export function TvPricing({ initialAudience, signedIn, guarantee = 'off' }: { in
   const [isPending, startTransition] = useTransition()
 
   const memberPrices = audience === 'member'
+  const foundingNow = memberPrices && founding.open
 
   function checkout(tier: TvTier) {
     setError(null)
     setPendingTier(tier)
     startTransition(async () => {
-      const result = await startTvCheckout({ tier, billing, screens, email: memberPrices && !signedIn ? email : undefined })
+      const result = await startTvCheckout({ tier, screens, email: memberPrices && !signedIn ? email : undefined })
       if ('url' in result) {
         window.location.href = result.url
         return
@@ -67,23 +69,15 @@ export function TvPricing({ initialAudience, signedIn, guarantee = 'off' }: { in
 
   return (
     <div>
-      <div className="flex flex-col items-center gap-4">
-        <div role="radiogroup" aria-label="Billing" className="inline-flex rounded-full bg-white p-1 shadow-sm ring-1 ring-neuro-navy/10">
-          {(['monthly', 'annual'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={billing === value}
-              onClick={() => setBilling(value)}
-              className={`min-h-11 rounded-full px-5 text-sm font-bold transition ${billing === value ? 'bg-neuro-navy text-white' : 'text-neuro-navy hover:bg-neuro-cream'}`}
-            >
-              {value === 'monthly' ? 'Monthly' : 'Annual'}
-              {value === 'annual' ? <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${billing === value ? 'bg-neuro-orange text-white' : 'bg-neuro-orange/10 text-neuro-orange-ink'}`}>Box free</span> : null}
-            </button>
-          ))}
-        </div>
+      <div className="mx-auto max-w-3xl rounded-3xl bg-neuro-navy p-6 text-center text-white ring-2 ring-neuro-orange" data-tv-founding={founding.reason}>
+        <p className="text-xs font-black uppercase tracking-widest text-neuro-orange">Founding offer</p>
+        <p className="mt-2 text-3xl font-black text-white md:text-4xl" data-tv-founding-counter>{foundingCounterCopy(founding)}</p>
+        <p className="mx-auto mt-3 max-w-2xl text-sm text-white/75">
+          NeuroChiro TV launches {TV_LAUNCH_LABEL}. {TV_FOUNDING_RULES}
+        </p>
+      </div>
 
+      <div className="mt-8 flex flex-col items-center gap-4">
         <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-2 shadow-sm ring-1 ring-neuro-navy/10">
           <span id="tv-screens-label" className="text-sm font-bold text-neuro-navy">TVs in your office</span>
           <button type="button" aria-label="One fewer TV" onClick={() => setScreens((n) => Math.max(1, n - 1))} className="flex h-11 w-11 items-center justify-center rounded-full bg-neuro-cream text-neuro-navy disabled:opacity-40" disabled={screens <= 1}>
@@ -95,35 +89,39 @@ export function TvPricing({ initialAudience, signedIn, guarantee = 'off' }: { in
           </button>
         </div>
         <p className="text-center text-sm text-gray-600">
-          Extra TVs in the same office are {dollars(TV_PRICES.extraScreen.monthly)}/mo or {dollars(TV_PRICES.extraScreen.annual)}/yr each.
-          {billing === 'monthly' ? ` Monthly plans include a one-time ${dollars(TV_PRICES.hardware)} player box fee per TV.` : ' Player boxes are free on annual plans.'}
+          Extra TVs in the same office are {dollars(TV_PRICES.extraScreenMonthly)}/mo each, with their own player box. The one-time fee is charged once per office. Plans bill monthly.
         </p>
       </div>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         {(['branded', 'custom'] as const).map((tier) => {
-          const quote = tvQuote({ tier, billing, audience, screens })
-          const other = tvQuote({ tier, billing, audience: 'nonmember', screens })
-          const base = TV_PRICES.plan[audience][tier][billing]
+          const quote = tvQuote({ tier, audience, screens, founding: foundingNow })
+          const base = quote.lines[0].unitDollars
           const featured = tier === 'custom'
+          const muted = featured ? 'text-white/75' : 'text-gray-600'
           return (
             <section
               key={tier}
               aria-labelledby={`tv-tier-${tier}`}
+              data-tv-tier={tier}
               className={`relative flex flex-col rounded-3xl p-6 shadow-sm md:p-8 ${featured ? 'bg-neuro-navy text-white ring-2 ring-neuro-orange' : 'bg-white text-neuro-navy ring-1 ring-neuro-navy/10'}`}
             >
               {featured ? <span className="absolute -top-3 left-6 rounded-full bg-neuro-orange px-3 py-1 text-xs font-bold text-white">Most personal</span> : null}
-              <h3 id={`tv-tier-${tier}`} className={`text-2xl font-black ${featured ? 'text-white' : 'text-neuro-navy'}`}>{tier === 'branded' ? 'Branded' : 'Custom'}</h3>
-              <p className={`mt-1 text-sm ${featured ? 'text-white/75' : 'text-gray-600'}`}>
-                {tier === 'branded' ? 'NeuroChiro content with your practice name.' : 'Your brand, your services, your offer.'}
+              <h3 id={`tv-tier-${tier}`} className={`text-2xl font-black ${featured ? 'text-white' : 'text-neuro-navy'}`}>{TIER_LABEL[tier]}</h3>
+              <p className={`mt-1 text-sm ${muted}`}>
+                {tier === 'branded' ? 'The NeuroChiro loop with your practice name and QR code.' : 'Your own branded loop: your logo, socials, reviews, hours and offer.'}
               </p>
               <p className="mt-5 flex items-baseline gap-1">
-                <span className="text-5xl font-black">{dollars(base)}</span>
-                <span className={`text-sm font-bold ${featured ? 'text-white/75' : 'text-gray-600'}`}>/{billing === 'monthly' ? 'mo' : 'yr'}</span>
+                <span className="text-5xl font-black" data-tv-price>{dollars(base)}</span>
+                <span className={`text-sm font-bold ${muted}`}>/mo</span>
               </p>
-              <p className={`mt-1 text-sm ${featured ? 'text-white/75' : 'text-gray-600'}`}>
-                {memberPrices ? `Member price. Non-members pay ${dollars(TV_PRICES.plan.nonmember[tier][billing])}.` : `Members pay ${dollars(TV_PRICES.plan.member[tier][billing])}.`}
-                {tier === 'custom' ? ` Plus ${dollars(TV_PRICES.setup[audience])} one-time setup.` : ''}
+              <p className={`mt-1 text-sm ${muted}`}>
+                {foundingNow
+                  ? `Founding member price, locked in while your plan stays active. Regular member price is ${dollars(TV_PRICES.monthly.member[tier])}.`
+                  : memberPrices
+                    ? `Member price. Non-members pay ${dollars(TV_PRICES.monthly.nonmember[tier])}.`
+                    : `Non-member price. Members pay ${dollars(TV_PRICES.monthly.member[tier])}${founding.open ? `, or ${dollars(TV_PRICES.monthly.founding[tier])} as a founding member` : ''}.`}
+                {` Plus a ${dollars(TV_PRICES.oneTime[tier][audience])} one-time ${tier === 'branded' ? 'setup fee' : 'build fee'}.`}
               </p>
 
               <ul className="mt-6 space-y-3 text-sm">
@@ -135,24 +133,22 @@ export function TvPricing({ initialAudience, signedIn, guarantee = 'off' }: { in
                 ))}
               </ul>
 
-              <div className={`mt-6 rounded-2xl p-4 text-sm ${featured ? 'bg-white/10' : 'bg-neuro-cream'}`}>
+              <div className={`mt-6 rounded-2xl p-4 text-sm ${featured ? 'bg-white/10' : 'bg-neuro-cream'}`} data-tv-total>
                 <p className="font-bold">Your total for {screens} TV{screens === 1 ? '' : 's'}</p>
                 <ul className="mt-2 space-y-1">
                   {quote.lines.map((line) => (
                     <li key={line.key} className="flex justify-between gap-3">
                       <span>{line.label}{line.quantity > 1 ? ` x ${line.quantity}` : ''}</span>
-                      <span className="font-bold">{dollars(line.unitDollars * line.quantity)}</span>
+                      <span className="font-bold">{dollars(line.unitDollars * line.quantity)}{line.recurring ? '/mo' : ''}</span>
                     </li>
                   ))}
                 </ul>
                 <p className="mt-3 flex justify-between border-t border-current/10 pt-2 font-black">
                   <span>Due today</span>
-                  <span>{dollars(trial > 0 ? quote.oneTimeDollars : quote.dueTodayDollars)}</span>
+                  <span data-tv-due-today>{dollars(quote.dueTodayDollars)}</span>
                 </p>
                 <p className={`mt-1 text-xs ${featured ? 'text-white/70' : 'text-gray-600'}`}>
-                  {trial > 0 ? `After your ${trial} free days: ` : 'Then '}{dollars(quote.recurringDollars)}/{billing === 'monthly' ? 'mo' : 'yr'}.
-                  {billing === 'annual' && quote.annualSavingsDollars > 0 ? ` You save ${dollars(quote.annualSavingsDollars)} vs monthly.` : ''}
-                  {memberPrices && other.recurringDollars > quote.recurringDollars ? ` Members save ${dollars(other.recurringDollars - quote.recurringDollars)}/${billing === 'monthly' ? 'mo' : 'yr'}.` : ''}
+                  First month plus the one-time {tier === 'branded' ? 'setup' : 'build'} fee ({ONE_TIME_LABEL[tier].toLowerCase()}). Then {dollars(quote.recurringDollars)}/mo. Cancel any time.
                 </p>
               </div>
 
@@ -162,9 +158,8 @@ export function TvPricing({ initialAudience, signedIn, guarantee = 'off' }: { in
                 disabled={isPending}
                 className={`mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-base font-bold disabled:opacity-60 ${featured ? 'bg-neuro-orange text-white hover:bg-neuro-orange-ink' : 'bg-neuro-navy text-white hover:bg-neuro-navy-light'}`}
               >
-                {pendingTier === tier ? 'Opening checkout...' : `Start ${tier === 'branded' ? 'Branded' : 'Custom'}`}
+                {pendingTier === tier ? 'Opening checkout...' : `Start ${TIER_LABEL[tier]}`}
               </button>
-              {promise ? <p className={`mt-2 text-center text-xs ${featured ? 'text-white/70' : 'text-gray-600'}`}>{promise.short}</p> : null}
             </section>
           )
         })}
@@ -175,12 +170,13 @@ export function TvPricing({ initialAudience, signedIn, guarantee = 'off' }: { in
       {!memberPrices ? (
         <div className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-neuro-orange/30 md:flex md:items-center md:justify-between md:gap-8">
           <div>
-            <p className="text-lg font-black text-neuro-navy">Members save up to {dollars(TV_PRICES.plan.nonmember.custom.annual - TV_PRICES.plan.member.custom.annual)} a year</p>
+            <p className="text-lg font-black text-neuro-navy">Members pay less{founding.open ? `, and founding members pay the least` : ''}</p>
             <p className="mt-1 text-sm text-gray-600">
-              NeuroChiro members get Branded for {dollars(TV_PRICES.plan.member.branded.monthly)}/mo and Custom for {dollars(TV_PRICES.plan.member.custom.monthly)}/mo, plus a directory listing, patient leads and more.{' '}
+              NeuroChiro members get Basic for {dollars(founding.open ? TV_PRICES.monthly.founding.branded : TV_PRICES.monthly.member.branded)}/mo and Custom for {dollars(founding.open ? TV_PRICES.monthly.founding.custom : TV_PRICES.monthly.member.custom)}/mo, plus a directory listing, patient leads and more.{' '}
               <Link href="/pro?source=tv" className="font-bold text-neuro-orange-ink underline">See membership</Link>
               {!signedIn ? <> or <Link href="/login?next=/tv%23pricing" className="font-bold text-neuro-orange-ink underline">sign in</Link>.</> : '.'}
             </p>
+            <p className="mt-2 text-sm font-bold text-neuro-navy" data-tv-switch>{TV_SWITCH_COPY}</p>
           </div>
           {!signedIn ? (
             <form
@@ -210,7 +206,7 @@ export function TvPricing({ initialAudience, signedIn, guarantee = 'off' }: { in
         </div>
       ) : (
         <p className="mt-6 text-center text-sm font-bold text-neuro-navy" role="status">
-          {checkMsg || 'You are seeing member prices.'}
+          {checkMsg || (foundingNow ? `You are seeing founding member prices. The offer closes at ${founding.cap} offices or ${TV_FOUNDING_CLOSES_LABEL}.` : 'You are seeing member prices.')}
         </p>
       )}
     </div>

@@ -91,13 +91,13 @@ export async function sendPaidEmails(row: TvSubscription): Promise<void> {
     <h1>Welcome to NeuroChiro TV</h1>
     <p>Hi ${escapeHtml(first)},</p>
     <p>Thanks for signing up. Your plan: <strong>${escapeHtml(planLine(row))}</strong>.</p>
-    <p>One quick step so we can set up your screen${row.screens === 1 ? '' : 's'} and ship your player box: tell us about your practice${row.tier === 'custom' ? ', upload your logo and share the services and offer you want patients to see' : ''}.</p>
+    <p>One quick step so we can set up your screen${row.screens === 1 ? '' : 's'} and ship your player box: tell us about your practice${row.tier === 'custom' ? ', upload your logo and photos, and share your review link, hours, socials, services and offer' : ''}.</p>
     <p style="text-align:center;margin:28px 0;"><a href="${link}" style="display:inline-block;background:#D66829;color:#fff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;">Finish your setup</a></p>
     <p>What happens next:</p>
     <ul>
       <li>We set up your player box and ship it to your office.</li>
       <li>You plug it into your TV's HDMI port and connect it to Wi-Fi.</li>
-      <li>A new episode plays on your screen every day, automatically.</li>
+      <li>Your loop plays on your screen all day and updates itself.</li>
     </ul>
     <p>Questions? Just reply to this email. You can update your card or cancel any time from <a href="${manageUrl(row.intakeToken)}">your billing page</a>.</p>`
   const ok = await send([row.email], 'Welcome to NeuroChiro TV: finish your setup', doctorBody)
@@ -139,6 +139,8 @@ export async function sendIntakeEmails(row: TvSubscription): Promise<void> {
       <li>Website: ${escapeHtml(row.website || 'n/a')}</li>
       <li>Ship to: ${escapeHtml(addressText(row))}</li>
       ${row.tier === 'custom' ? `<li>Brand colors: ${escapeHtml(row.brandColors || 'n/a')}</li><li>Services: ${escapeHtml(row.services || 'n/a')}</li><li>Offer: ${escapeHtml(row.offer || 'n/a')}</li><li>Logo: ${row.logoPath ? 'uploaded' : 'not uploaded'}</li>` : ''}
+      <li>Booking link: ${escapeHtml(row.intakeExtra?.bookingUrl || 'n/a')}</li>
+      ${row.tier === 'custom' ? `<li>Google review link: ${escapeHtml(row.intakeExtra?.googleReviewUrl || 'n/a')}</li><li>Instagram: ${escapeHtml(row.intakeExtra?.instagramUrl || 'n/a')}</li><li>Facebook: ${escapeHtml(row.intakeExtra?.facebookUrl || 'n/a')}</li><li>Hours: ${escapeHtml(row.intakeExtra?.hours || 'n/a')}</li><li>Photos: ${row.intakeExtra?.photoPaths.length ?? 0} uploaded</li>` : ''}
       <li>Notes: ${escapeHtml(row.notes || 'none')}</li>
     </ul>
     <p><a href="${siteBase()}/admin/tv">Open NeuroChiro TV admin</a></p>`

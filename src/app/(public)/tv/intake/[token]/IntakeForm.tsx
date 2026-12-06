@@ -6,7 +6,7 @@ import type { TvTier } from '@/lib/tv/plans'
 import { submitTvIntake } from './actions'
 
 type Defaults = Record<
-  'practiceName' | 'contactName' | 'contactPhone' | 'website' | 'brandColors' | 'services' | 'offer' | 'shippingName' | 'line1' | 'line2' | 'city' | 'state' | 'postal_code' | 'notes',
+  'practiceName' | 'contactName' | 'contactPhone' | 'website' | 'brandColors' | 'services' | 'offer' | 'shippingName' | 'line1' | 'line2' | 'city' | 'state' | 'postal_code' | 'notes' | 'bookingUrl' | 'googleReviewUrl' | 'instagram' | 'facebook' | 'otherSocial' | 'hours' | 'teamNotes',
   string
 > & { screens: number }
 
@@ -23,7 +23,7 @@ function Field({ name, title, defaultValue, required, type = 'text', autoComplet
   )
 }
 
-export function IntakeForm({ token, tier, hasLogo, defaults }: { token: string; tier: TvTier; hasLogo: boolean; defaults: Defaults }) {
+export function IntakeForm({ token, tier, hasLogo, isMember, photoCount, defaults }: { token: string; tier: TvTier; hasLogo: boolean; isMember: boolean; photoCount: number; defaults: Defaults }) {
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -32,7 +32,7 @@ export function IntakeForm({ token, tier, hasLogo, defaults }: { token: string; 
     return (
       <div role="status" className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-neuro-navy/10">
         <h2 className="text-2xl font-black text-neuro-navy">Got it. Thank you!</h2>
-        <p className="mt-2 text-gray-700">We will set up your player box and email you when it ships. Your first episode plays as soon as you plug it in.</p>
+        <p className="mt-2 text-gray-700">We will set up your player box and email you when it ships. Your loop plays as soon as you plug it in.</p>
         <div className="mt-4 flex flex-wrap gap-3">
           <button type="button" onClick={() => setDone(false)} className="min-h-11 rounded-xl border border-neuro-navy/20 px-4 font-bold text-neuro-navy">Edit my details</button>
           <Link href="/tv" className="inline-flex min-h-11 items-center rounded-xl bg-neuro-navy px-4 font-bold text-white">Back to NeuroChiro TV</Link>
@@ -62,7 +62,8 @@ export function IntakeForm({ token, tier, hasLogo, defaults }: { token: string; 
           <Field name="contactName" title="Contact name" defaultValue={defaults.contactName} required autoComplete="name" />
           <Field name="contactPhone" title="Contact phone" type="tel" defaultValue={defaults.contactPhone} required autoComplete="tel" />
         </div>
-        <Field name="website" title="Website" defaultValue={defaults.website} autoComplete="url" />
+        <Field name="website" title="Website" defaultValue={defaults.website} autoComplete="url" required={!isMember} hint={isMember ? undefined : 'Your QR codes send patients to your website or your booking link.'} />
+        <Field name="bookingUrl" title="Online booking link" defaultValue={defaults.bookingUrl} hint="Optional. If you add one, it becomes the link behind your QR codes." />
         <label className={label}>
           Number of TVs in your office
           <input name="screens" type="number" min={1} max={10} defaultValue={defaults.screens} className={input} />
@@ -83,7 +84,26 @@ export function IntakeForm({ token, tier, hasLogo, defaults }: { token: string; 
               <input type="checkbox" name="logoLater" className="h-5 w-5" /> I will email my logo later
             </label>
           ) : null}
+          <label className={label}>
+            Office photos (up to 6){photoCount > 0 ? ` (${photoCount} uploaded, add more to keep them all)` : ''}
+            <input name="photos" type="file" multiple accept="image/png,image/jpeg,image/webp" className="mt-1 block w-full text-sm text-neuro-navy file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-neuro-navy file:px-4 file:font-bold file:text-white" />
+            <span className="mt-1 block text-xs font-normal text-gray-600">Your front desk, your team, your space. PNG, JPG or WebP, up to 5 MB each.</span>
+          </label>
           <Field name="brandColors" title="Brand colors" defaultValue={defaults.brandColors} hint="Hex codes if you have them, like #1E2D3B and #D66829, or just describe them." />
+          <Field name="googleReviewUrl" title="Google review link" defaultValue={defaults.googleReviewUrl} hint="The link patients use to leave you a Google review. It becomes a QR code on your review slide." />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field name="instagram" title="Instagram" defaultValue={defaults.instagram} hint="@handle or a link" />
+            <Field name="facebook" title="Facebook page" defaultValue={defaults.facebook} hint="A link to your page" />
+          </div>
+          <Field name="otherSocial" title="Other social links" defaultValue={defaults.otherSocial} hint="YouTube, TikTok and so on" />
+          <label className={label}>
+            Office hours
+            <textarea name="hours" rows={3} defaultValue={defaults.hours} className={`${input} py-2`} placeholder="Mon to Wed 8:30am to 6pm, Thu 7am to 3pm, Fri to Sun closed" />
+          </label>
+          <label className={label}>
+            Team (names, roles, a line about each)
+            <textarea name="teamNotes" rows={3} defaultValue={defaults.teamNotes} className={`${input} py-2`} />
+          </label>
           <label className={label}>
             Services you want patients to know about
             <textarea name="services" rows={3} defaultValue={defaults.services} className={`${input} py-2`} />
