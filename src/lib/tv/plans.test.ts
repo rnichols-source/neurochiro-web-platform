@@ -43,8 +43,36 @@ test('labels say Basic, never Branded', () => {
   assert.ok(!q.lines.some((l) => /branded/i.test(l.label)))
 })
 
-test('annual billing is closed at launch', () => {
-  assert.equal(ANNUAL_BILLING_OPEN, false)
+test('annual billing is 10 months for the price of 12, and setup fees stay the same', () => {
+  assert.equal(ANNUAL_BILLING_OPEN, true)
+  const cases = [
+    ['branded', 'member', true, 330, 99],
+    ['custom', 'member', true, 790, 249],
+    ['branded', 'member', false, 490, 99],
+    ['custom', 'member', false, 990, 249],
+    ['branded', 'nonmember', false, 790, 199],
+    ['custom', 'nonmember', false, 1490, 399],
+  ] as const
+  for (const [tier, audience, founding, annual, oneTime] of cases) {
+    const q = tvQuote({ tier, audience, screens: 1, founding, billing: 'annual' })
+    assert.equal(q.billing, 'annual')
+    assert.equal(q.recurringDollars, annual, `${tier} ${audience} founding=${founding} annual`)
+    assert.equal(q.oneTimeDollars, oneTime)
+    assert.equal(q.dueTodayDollars, annual + oneTime)
+    assert.ok(q.lines[0].key.endsWith('_annual'))
+  }
+  const extras = tvQuote({ tier: 'custom', audience: 'member', screens: 3, founding: true, billing: 'annual' })
+  assert.equal(extras.recurringDollars, 790 + 380)
+  assert.equal(extras.lines.find((l) => l.key === 'extra_annual')?.unitDollars, 190)
+  assert.equal(extras.oneTimeDollars, 249)
+})
+
+test('existing $490, $990 and $190 annual Stripe prices are reused', () => {
+  assert.equal(tvPriceId('plan_branded_member_annual', {}), 'price_1UiGa0Q4WJOENoxrkje7z6aY')
+  assert.equal(tvPriceId('plan_custom_member_annual', {}), 'price_1UiGa5Q4WJOENoxrDlwlrw0C')
+  assert.equal(tvPriceId('extra_annual', {}), 'price_1UiGaJQ4WJOENoxrBfFWni0F')
+  assert.equal(TV_LOOKUP_KEYS.plan_branded_nonmember_annual, 'nctv_basic_nonmember_annual_v2')
+  assert.equal(TV_LOOKUP_KEYS.plan_custom_nonmember_annual, 'nctv_custom_nonmember_annual_v2')
 })
 
 test('clampScreens keeps 1 to 10', () => {

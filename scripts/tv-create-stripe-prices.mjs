@@ -28,6 +28,7 @@ const P = {
   box: 'prod_Vjk3Rk9ba40Y0h', // NeuroChiro TV Player Box
 }
 const monthly = { interval: 'month' }
+const annual = { interval: 'year' }
 const PRICES = [
   { lookup: 'nctv_basic_member_founding_monthly', product: P.basicMember, cents: 3300, recurring: monthly, nick: 'NeuroChiro TV Basic, Founding Member, monthly', founding: true },
   { lookup: 'nctv_custom_member_founding_monthly', product: P.customMember, cents: 7900, recurring: monthly, nick: 'NeuroChiro TV Custom, Founding Member, monthly', founding: true },
@@ -37,6 +38,14 @@ const PRICES = [
   { lookup: 'nctv_basic_setup_nonmember', product: P.box, cents: 19900, nick: 'NeuroChiro TV Basic setup, Non-Member (one time)' },
   { lookup: 'nctv_custom_build_member', product: P.setupMember, cents: 24900, nick: 'NeuroChiro TV Custom build, Member (one time)' },
   { lookup: 'nctv_custom_build_nonmember', product: P.setupNon, cents: 39900, nick: 'NeuroChiro TV Custom build, Non-Member (one time)' },
+  { lookup: 'nctv_basic_member_founding_annual', product: P.basicMember, cents: 33000, recurring: annual, nick: 'NeuroChiro TV Basic, Founding Member, annual', founding: true },
+  { lookup: 'nctv_custom_member_founding_annual', product: P.customMember, cents: 79000, recurring: annual, nick: 'NeuroChiro TV Custom, Founding Member, annual', founding: true },
+  { lookup: 'nctv_basic_nonmember_annual_v2', product: P.basicNon, cents: 79000, recurring: annual, nick: 'NeuroChiro TV Basic, Non-Member, annual' },
+  { lookup: 'nctv_custom_nonmember_annual_v2', product: P.customNon, cents: 149000, recurring: annual, nick: 'NeuroChiro TV Custom, Non-Member, annual' },
+  // Already exist at these amounts; listed so a dry run reports them. Never create a second price.
+  { lookup: 'nctv_branded_member_annual', product: P.basicMember, cents: 49000, recurring: annual, nick: 'NeuroChiro TV Basic, Member, annual' },
+  { lookup: 'nctv_custom_member_annual', product: P.customMember, cents: 99000, recurring: annual, nick: 'NeuroChiro TV Custom, Member, annual' },
+  { lookup: 'nctv_extra_screen_annual', product: 'prod_Vjk3ManUlQz7Vt', cents: 19000, recurring: annual, nick: 'NeuroChiro TV Extra Screen, annual' },
 ]
 
 for (const p of PRICES) {

@@ -43,6 +43,6 @@ export function foundingCounterCopy(state: FoundingState): string {
   }
 }
 
-export const TV_FOUNDING_RULES = `Founding spots are for NeuroChiro members, Basic and Custom together. The first ${TV_FOUNDING_CAP} offices lock in the founding monthly price for as long as the plan stays active. The offer closes at ${TV_FOUNDING_CAP} offices or on ${TV_FOUNDING_CLOSES_LABEL}, whichever comes first, and then members pay the regular member price.`
+export const TV_FOUNDING_RULES = `Founding spots are for NeuroChiro members, Basic and Custom together. The first ${TV_FOUNDING_CAP} offices lock in the founding price, monthly or annual, for as long as the plan stays active. The offer closes at ${TV_FOUNDING_CAP} offices or on ${TV_FOUNDING_CLOSES_LABEL}, whichever comes first, and then members pay the regular member price.`
 
 export const TV_SWITCH_COPY = 'Not a member yet? Join NeuroChiro within 90 days of starting NeuroChiro TV and your plan moves to the founding member price for your plan.'

@@ -3,11 +3,12 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { BarChart3, MessageSquare, Package, Plug, QrCode, RefreshCw, Tv } from 'lucide-react'
 import Footer from '@/components/landing/Footer'
+import { checkoutIsOpen } from '@/lib/tv/checkout-window'
 import { dollars, TV_PRICES } from '@/lib/tv/plans'
 import { currentFoundingState } from '@/lib/tv/founding-count'
 import { foundingCounterCopy, TV_FOUNDING_CAP, TV_FOUNDING_CLOSES_LABEL, TV_LAUNCH_LABEL, TV_SWITCH_COPY } from '@/lib/tv/founding'
 import { tvViewer } from '@/lib/tv/member'
-import { DEMO_SET, TV_DEMO, visibleTestimonials } from '@/lib/tv/page-config'
+import { BASIC_DEMO, BASIC_SLIDES, CUSTOM_DEMO, CUSTOM_EXAMPLE_COPY, CUSTOM_SLIDES, SHOW_BURD_BRANDING, TV_HERO, visibleTestimonials } from '@/lib/tv/page-config'
 import { TvPricing } from './TvPricing'
 
 export const dynamic = 'force-dynamic'
@@ -21,36 +22,16 @@ export const metadata: Metadata = {
     title: 'NeuroChiro TV',
     description: 'A full waiting-room loop for your chiropractic office, launching January 1, 2027. Founding offices lock in the lowest price.',
     url: 'https://neurochiro.co/tv',
-    images: [{ url: 'https://neurochiro.co/tv/jan/nervous-system.webp', width: 1280, height: 720 }],
+    images: [{ url: TV_HERO.src, width: 1280, height: 720 }],
   },
 }
 
 const STEPS = [
-  { icon: Tv, title: 'Pick your plan', body: 'Basic or Custom, and how many TVs you have. Checkout takes two minutes.' },
-  { icon: Package, title: 'We ship the box', body: 'A small player box arrives set up for your office. No apps, no logins, nothing to configure.' },
+  { icon: Tv, title: 'Pick your plan', body: 'Basic or Custom, monthly or annual. Checkout opens January 1, 2027.' },
+  { icon: Package, title: 'We ship the box', body: 'A small player box ships to your US office, set up for you. No apps, no logins, nothing to configure.' },
   { icon: Plug, title: 'Plug in', body: "Plug it into your TV's HDMI port and connect to Wi-Fi. That is the whole setup." },
   { icon: RefreshCw, title: 'It runs itself', body: 'A full loop of about 5 to 9 minutes plays all day and keeps itself fresh. There is nothing to download or schedule.' },
 ]
-
-const FOUNDRY_SLIDES = [
-  { src: '/tv/foundry/welcome.webp', alt: 'Custom loop still: a branded welcome with the office name and a QR code for the office profile' },
-  { src: '/tv/foundry/follow.webp', alt: 'Custom loop still: follow the doctor on Instagram and Facebook with a QR code for each' },
-  { src: '/tv/foundry/review.webp', alt: 'Custom loop still: a Google review QR code with three simple steps' },
-  { src: '/tv/foundry/hours.webp', alt: 'Custom loop still: office hours, address and a booking QR code' },
-  { src: '/tv/foundry/principle-gps.webp', alt: 'Principle 27 still: the GPS is not broken, a closed road explains the nervous system' },
-  { src: '/tv/foundry/principle-straw.webp', alt: 'Principle 29 still: a pinch in the straw, a squeezed path for nerve messages' },
-]
-
-const JANUARY_SLIDES = [
-  { src: '/tv/jan/heavy.webp', alt: 'Episode still: January can feel heavy, with a checklist of winter stressors' },
-  { src: '/tv/jan/nervous-system.webp', alt: 'Episode still: meet the system that runs you, your brain sends a message and your spinal cord carries it' },
-  { src: '/tv/jan/adjustment.webp', alt: 'Episode still: what an adjustment actually is, find, adjust and re-check' },
-  { src: '/tv/jan/quiz.webp', alt: 'Episode still: a quick quiz, how many nerve cells are in your brain' },
-  { src: '/tv/jan/myth.webp', alt: 'Episode still: myth or fact, your nervous system runs your heartbeat without you thinking about it' },
-  { src: '/tv/jan/breathe.webp', alt: 'Episode still: breathe in for 4, out for 6, a breathing exercise patients can try in their chair' },
-]
-
-const SLIDES = DEMO_SET === 'foundry' ? FOUNDRY_SLIDES : JANUARY_SLIDES
 
 const LINEUP = [
   'A branded welcome with your office name and your QR code',
@@ -120,7 +101,7 @@ function buildFaq() {
     },
     {
       q: 'What is the founding offer?',
-      a: `The first ${TV_FOUNDING_CAP} offices, Basic and Custom together, who are NeuroChiro members lock in the founding monthly price: Basic ${dollars(f.monthly.founding.branded)}/mo and Custom ${dollars(f.monthly.founding.custom)}/mo, kept for as long as the plan stays active. The offer closes at ${TV_FOUNDING_CAP} offices or on ${TV_FOUNDING_CLOSES_LABEL}, whichever comes first. After that, members pay ${dollars(f.monthly.member.branded)}/mo for Basic and ${dollars(f.monthly.member.custom)}/mo for Custom.`,
+      a: `The first ${TV_FOUNDING_CAP} offices, Basic and Custom together, who are NeuroChiro members lock in the founding price: Basic ${dollars(f.monthly.founding.branded)}/mo or ${dollars(f.annual.founding.branded)}/yr, and Custom ${dollars(f.monthly.founding.custom)}/mo or ${dollars(f.annual.founding.custom)}/yr, kept for as long as the plan stays active. Annual is 10 months for the price of 12. The offer closes at ${TV_FOUNDING_CAP} offices or on ${TV_FOUNDING_CLOSES_LABEL}, whichever comes first. After that, members pay ${dollars(f.monthly.member.branded)}/mo or ${dollars(f.annual.member.branded)}/yr for Basic and ${dollars(f.monthly.member.custom)}/mo or ${dollars(f.annual.member.custom)}/yr for Custom.`,
     },
     {
       q: 'Do I have to be a NeuroChiro member?',
@@ -132,7 +113,7 @@ function buildFaq() {
     },
     {
       q: 'I have more than one TV.',
-      a: `Add them at checkout. Each extra TV in the same office is ${dollars(f.extraScreenMonthly)}/mo and ships with its own player box. The one-time fee is charged once per office.`,
+      a: `Add them at checkout. Each extra TV in the same office is ${dollars(f.extraScreenMonthly)}/mo or ${dollars(f.extraScreenAnnual)}/yr and ships with its own player box. The one-time fee is charged once per office.`,
     },
     {
       q: 'Is the content safe to show patients?',
@@ -140,7 +121,7 @@ function buildFaq() {
     },
     {
       q: 'Can I cancel?',
-      a: 'Yes, any time, yourself. Open the billing link in your welcome email, or the NeuroChiro TV page in your member portal, and choose Cancel. Plans renew each month until you cancel, and the screen keeps running through the month you paid for. The one-time setup or build fee is not refunded.',
+      a: 'Yes, any time, yourself. Open the billing link in your welcome email (/tv/manage), or the NeuroChiro TV page in your member portal, and choose Cancel. Monthly plans have no long-term commitment and run through the month you paid for. Annual plans do not renew if you cancel, and the TV stays on through the year you already paid for. The one-time setup or build fee is not refunded.',
     },
   ]
   return items
@@ -150,6 +131,7 @@ export default async function NeuroChiroTvPage() {
   const viewer = await tvViewer()
   const testimonials = visibleTestimonials()
   const founding = await currentFoundingState()
+  const checkoutOpen = checkoutIsOpen()
   const faq = buildFaq()
   return (
     <div className="min-h-dvh bg-neuro-cream">
@@ -178,7 +160,7 @@ export default async function NeuroChiroTvPage() {
             <div className="relative">
               <div className="rounded-[28px] bg-black p-3 shadow-2xl ring-1 ring-white/10 md:p-4">
                 <div className="overflow-hidden rounded-2xl">
-                  <Image src="/tv/jan/nervous-system.webp" alt="NeuroChiro TV episode: meet the system that runs you" width={1280} height={720} priority className="h-auto w-full" />
+                  <Image src={TV_HERO.src} alt={TV_HERO.alt} width={1280} height={720} priority className="h-auto w-full" />
                 </div>
               </div>
               <div className="mx-auto h-6 w-24 bg-gradient-to-b from-black to-neuro-navy" aria-hidden />
@@ -187,26 +169,86 @@ export default async function NeuroChiroTvPage() {
           </div>
         </section>
 
-        <section id="preview" aria-labelledby="preview-title" className="mx-auto max-w-4xl scroll-mt-24 px-5 py-16 md:py-20">
-          <p className="text-xs font-black uppercase tracking-widest text-neuro-orange-ink">Preview</p>
+        <section id="preview" aria-labelledby="preview-title" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-16 md:py-20">
+          <p className="text-xs font-black uppercase tracking-widest text-neuro-orange-ink">Examples</p>
           <h2 id="preview-title" className="mt-2 text-3xl font-black text-neuro-navy md:text-4xl">See what your patients see</h2>
-          <div className="mt-6 overflow-hidden rounded-3xl bg-black shadow-xl ring-1 ring-neuro-navy/10" data-tv-demo={TV_DEMO.src ? 'video' : 'placeholder'}>
-            {TV_DEMO.src ? (
-              <video controls playsInline preload="none" poster={TV_DEMO.poster} className="aspect-video w-full" aria-label={DEMO_SET === 'foundry' ? 'A short preview of a custom NeuroChiro TV loop' : 'A 10 second preview of a NeuroChiro TV episode'}>
-                <source src={TV_DEMO.src} type="video/mp4" />
-                Your browser cannot play this video.
-              </video>
-            ) : (
-              <div className="relative aspect-video w-full">
-                <Image src={TV_DEMO.poster} alt="" fill sizes="(min-width: 896px) 896px, 100vw" className="object-cover opacity-60" />
-                <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
-                  <p className="rounded-2xl bg-neuro-navy/90 px-5 py-4 text-base font-bold text-white">The preview is on its way.</p>
-                </div>
-              </div>
-            )}
+          <p className="mt-3 max-w-3xl text-gray-600">Two kinds of loop. Basic is a clean, generic waiting-room channel. Custom is that loop built around one office.</p>
+
+          <div id="basic-example" className="mt-10">
+            <p className="text-xs font-black uppercase tracking-widest text-neuro-orange-ink">Basic</p>
+            <h3 className="mt-2 text-2xl font-black text-neuro-navy">A clean waiting-room loop</h3>
+            <p className="mt-2 max-w-3xl text-gray-600">A generic office welcome with a practice QR code, the daily NeuroChiro episode with Neuro, a stretch, a quiz, and a principle in everyday pictures. No custom office branding.</p>
+            <div className="mt-6 overflow-hidden rounded-3xl bg-black shadow-xl ring-1 ring-neuro-navy/10" data-tv-demo="basic">
+              {BASIC_DEMO.src ? (
+                <video controls playsInline preload="none" poster={BASIC_DEMO.poster} className="aspect-video w-full" aria-label="A short preview of a Basic NeuroChiro TV loop">
+                  <source src={BASIC_DEMO.src} type="video/mp4" />
+                  Your browser cannot play this video.
+                </video>
+              ) : null}
+            </div>
+            <p className="mt-3 text-sm text-gray-600">{BASIC_DEMO.caption}</p>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {BASIC_SLIDES.map((slide) => (
+                <figure key={slide.src} className="overflow-hidden rounded-2xl bg-neuro-navy shadow-sm ring-1 ring-neuro-navy/10">
+                  <Image src={slide.src} alt={slide.alt} width={1280} height={720} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="h-auto w-full" />
+                </figure>
+              ))}
+            </div>
           </div>
-          <p className="mt-3 text-sm text-gray-600">{TV_DEMO.caption}</p>
+
+          <div id="custom-example" className="mt-16">
+            <p className="text-xs font-black uppercase tracking-widest text-neuro-orange-ink">Custom</p>
+            <h3 className="mt-2 text-2xl font-black text-neuro-navy">Built around one office</h3>
+            <p className="mt-2 max-w-3xl text-gray-600">{CUSTOM_EXAMPLE_COPY}</p>
+            {CUSTOM_DEMO.src ? (
+              <>
+                <div className="mt-6 overflow-hidden rounded-3xl bg-black shadow-xl ring-1 ring-neuro-navy/10" data-tv-demo="custom">
+                  <video controls playsInline preload="none" poster={CUSTOM_DEMO.poster} className="aspect-video w-full" aria-label="A short preview of a Custom NeuroChiro TV loop">
+                    <source src={CUSTOM_DEMO.src} type="video/mp4" />
+                    Your browser cannot play this video.
+                  </video>
+                </div>
+                <p className="mt-3 text-sm text-gray-600">{CUSTOM_DEMO.caption}</p>
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-gray-600">{CUSTOM_DEMO.caption}</p>
+            )}
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {CUSTOM_SLIDES.map((slide) => (
+                <figure key={slide.src} className="overflow-hidden rounded-2xl bg-neuro-navy shadow-sm ring-1 ring-neuro-navy/10">
+                  <Image src={slide.src} alt={slide.alt} width={1280} height={720} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="h-auto w-full" />
+                </figure>
+              ))}
+            </div>
+            {SHOW_BURD_BRANDING ? (
+              <p className="mt-4 text-xs text-gray-500">Shown with permission pending from the office. The Foundry name and logo can be turned off on this page before launch.</p>
+            ) : null}
+          </div>
+
+          <div className="mt-16 grid gap-8 md:grid-cols-2">
+            <div>
+              <h3 className="text-xl font-black text-neuro-navy">What plays on every screen</h3>
+              <ul className="mt-4 grid gap-2 text-sm text-gray-700">
+                {LINEUP.map((item) => (
+                  <li key={item} className="flex gap-2"><span className="mt-1.5 h-2 w-2 flex-none rounded-full bg-neuro-orange" aria-hidden />{item}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl bg-white p-6 ring-1 ring-neuro-navy/10">
+              <p className="font-black text-neuro-navy">Custom adds your own touch</p>
+              <ul className="mt-2 grid gap-1 text-sm text-gray-600">
+                {CUSTOM_EXTRAS.map((item) => (
+                  <li key={item} className="flex gap-2"><span className="mt-1.5 h-2 w-2 flex-none rounded-full bg-neuro-orange" aria-hidden />{item}</li>
+                ))}
+              </ul>
+              <p className="mt-4 font-black text-neuro-navy">Written for a waiting room</p>
+              <p className="mt-2 text-sm text-gray-600">
+                Plain language, real sources for every number, and nothing that promises results. Patients learn how their nervous system works and start better conversations with you.
+              </p>
+            </div>
+          </div>
         </section>
+
 
         <section aria-labelledby="how" className="bg-white py-16 md:py-20">
           <div className="mx-auto max-w-6xl px-5">
@@ -224,45 +266,6 @@ export default async function NeuroChiroTvPage() {
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
-
-        <section id="slides" aria-labelledby="on-screen" className="py-16 md:py-20">
-          <div className="mx-auto max-w-6xl px-5">
-            <p className="text-xs font-black uppercase tracking-widest text-neuro-orange-ink">What&apos;s on screen</p>
-            <h2 id="on-screen" className="mt-2 text-3xl font-black text-neuro-navy md:text-4xl">One loop. Everything a waiting room needs.</h2>
-            <p className="mt-3 max-w-2xl text-gray-600">
-              Bold, easy to read from across the room, and written for patients. {DEMO_SET === 'foundry' ? 'Here are a few moments from a Custom loop and the 33 principles.' : 'Here are a few moments from our January episodes.'}
-            </p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {SLIDES.map((slide) => (
-                <figure key={slide.src} className="overflow-hidden rounded-2xl bg-neuro-navy shadow-sm ring-1 ring-neuro-navy/10">
-                  <Image src={slide.src} alt={slide.alt} width={1280} height={720} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="h-auto w-full" />
-                </figure>
-              ))}
-            </div>
-            <div className="mt-10 grid gap-8 md:grid-cols-2">
-              <div>
-                <h3 className="text-xl font-black text-neuro-navy">What plays on every screen</h3>
-                <ul className="mt-4 grid gap-2 text-sm text-gray-700">
-                  {LINEUP.map((item) => (
-                    <li key={item} className="flex gap-2"><span className="mt-1.5 h-2 w-2 flex-none rounded-full bg-neuro-orange" aria-hidden />{item}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-2xl bg-white p-6 ring-1 ring-neuro-navy/10">
-                <p className="font-black text-neuro-navy">Custom adds your own touch</p>
-                <ul className="mt-2 grid gap-1 text-sm text-gray-600">
-                  {CUSTOM_EXTRAS.map((item) => (
-                    <li key={item} className="flex gap-2"><span className="mt-1.5 h-2 w-2 flex-none rounded-full bg-neuro-orange" aria-hidden />{item}</li>
-                  ))}
-                </ul>
-                <p className="mt-4 font-black text-neuro-navy">Written for a waiting room</p>
-                <p className="mt-2 text-sm text-gray-600">
-                  Plain language, real sources for every number, and nothing that promises results. Patients learn how their nervous system works and start better conversations with you.
-                </p>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -306,16 +309,16 @@ export default async function NeuroChiroTvPage() {
               : 'Open to every chiropractor. NeuroChiro members pay less.'}
           </p>
           <div className="mt-8">
-            <TvPricing initialAudience={viewer.audience} signedIn={viewer.signedIn} founding={founding} />
+            <TvPricing initialAudience={viewer.audience} signedIn={viewer.signedIn} founding={founding} checkoutOpen={checkoutOpen} />
           </div>
           <div className="mt-10 grid gap-4 text-sm text-gray-700 md:grid-cols-3">
             <div className="rounded-2xl bg-white p-5 ring-1 ring-neuro-navy/10">
               <p className="font-black text-neuro-navy">One-time fee</p>
-              <p className="mt-1">Charged at checkout with your first month. Basic setup is {dollars(TV_PRICES.oneTime.branded.member)} for members, {dollars(TV_PRICES.oneTime.branded.nonmember)} for non-members. Custom build is {dollars(TV_PRICES.oneTime.custom.member)} for members, {dollars(TV_PRICES.oneTime.custom.nonmember)} for non-members.</p>
+              <p className="mt-1">Charged at checkout with your first month or year. Basic setup is {dollars(TV_PRICES.oneTime.branded.member)} for members, {dollars(TV_PRICES.oneTime.branded.nonmember)} for non-members. Custom build is {dollars(TV_PRICES.oneTime.custom.member)} for members, {dollars(TV_PRICES.oneTime.custom.nonmember)} for non-members.</p>
             </div>
             <div className="rounded-2xl bg-white p-5 ring-1 ring-neuro-navy/10">
               <p className="font-black text-neuro-navy">Extra TVs</p>
-              <p className="mt-1">{dollars(TV_PRICES.extraScreenMonthly)}/mo for each extra TV in the same office. It ships with its own player box.</p>
+              <p className="mt-1">{dollars(TV_PRICES.extraScreenMonthly)}/mo or {dollars(TV_PRICES.extraScreenAnnual)}/yr for each extra TV in the same office. It ships with its own player box.</p>
             </div>
             <div className="rounded-2xl bg-white p-5 ring-1 ring-neuro-navy/10">
               <p className="font-black text-neuro-navy">Join NeuroChiro later</p>

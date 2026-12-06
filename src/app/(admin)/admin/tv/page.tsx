@@ -49,6 +49,7 @@ export default async function AdminTvPage() {
           </p>
         </div>
         <div className="flex gap-2 self-start">
+          <Link href="/admin/tv/waitlist" className="min-h-9 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/10">Waitlist CSV</Link>
           <Link href="/admin/tv/receipts" className="min-h-9 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/10">QR receipts</Link>
           <Link href="/tv" className="min-h-9 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/10">Open public page</Link>
         </div>

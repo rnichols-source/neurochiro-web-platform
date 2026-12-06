@@ -95,7 +95,7 @@ export async function submitTvIntake(token: string, form: FormData): Promise<Int
     shippingAddress: { line1, line2: text(form, 'line2', 200) || null, city, state, postal_code: postal, country: 'US' },
     notes: notesWithExtra(notesWithScreens(text(form, 'notes', 2000), clampScreens(form.get('screens')), row.screens), extra),
   })
-  if (!ok) return { ok: false, error: 'We could not save that. Try again, or email support@neurochirodirectory.com.' }
+  if (!ok) return { ok: false, error: 'We could not save that. Try again, or email drray@neurochirodirectory.com.' }
   await saveIntakeExtra(row.id, extra)
   const fresh = await tvById(row.id)
   if (fresh) await sendIntakeEmails(fresh)

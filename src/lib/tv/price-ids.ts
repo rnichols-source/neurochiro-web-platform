@@ -28,9 +28,14 @@ export async function checkoutLineItems(quote: TvQuote): Promise<Array<{ price: 
   return out
 }
 
-/** Price ids behind the founding monthly plans (Basic and Custom). */
+/** Price ids behind the founding plans (Basic and Custom, monthly and annual). */
 export async function foundingPlanPriceIds(): Promise<string[]> {
-  const keys = ['plan_branded_founding_monthly', 'plan_custom_founding_monthly'] as const
+  const keys = [
+    'plan_branded_founding_monthly',
+    'plan_custom_founding_monthly',
+    'plan_branded_founding_annual',
+    'plan_custom_founding_annual',
+  ] as const
   const ids: string[] = []
   for (const key of keys) {
     const id = tvPriceId(key) ?? (await byLookupKey(TV_LOOKUP_KEYS[key]))
