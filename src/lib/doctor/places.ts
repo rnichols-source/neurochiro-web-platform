@@ -273,10 +273,11 @@ export function profileChecklist(input: ProfileCheckInput): ProfileChecklist {
   }
 }
 
-export function monthProofLine(requests: number, booked: number): string {
+export function monthProofLine(requests: number, booked: number, startedCare = 0): string {
   const ask = requests === 1 ? '1 request' : `${requests} requests`
   const held = booked === 1 ? '1 booked' : `${booked} booked`
-  return `This month: ${ask}, ${held}`
+  const started = startedCare > 0 ? `, ${startedCare} started care` : ''
+  return `This month: ${ask}, ${held}${started}`
 }
 
 export type NextStep = {

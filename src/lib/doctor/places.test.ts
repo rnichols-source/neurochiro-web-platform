@@ -140,6 +140,12 @@ test('this month reads requests and booked', () => {
   assert.equal(monthProofLine(1, 1), 'This month: 1 request, 1 booked')
 })
 
+test('this month adds started care only when there is some', () => {
+  assert.equal(monthProofLine(6, 1, 0), 'This month: 6 requests, 1 booked')
+  assert.equal(monthProofLine(6, 1, 1), 'This month: 6 requests, 1 booked, 1 started care')
+  assert.equal(monthProofLine(1, 0, 2), 'This month: 1 request, 0 booked, 2 started care')
+})
+
 test('the next step is the profile until it is finished or skipped', () => {
   const checklist = profileChecklist({
     photoUrl: null,
