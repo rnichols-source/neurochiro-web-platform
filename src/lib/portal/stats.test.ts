@@ -7,6 +7,7 @@ import {
   marketRank,
   patientRequestSources,
   rangeStart,
+  zonedMonthRange,
   sourceLabel,
   summarizeLeads,
 } from './stats.ts';
@@ -144,4 +145,18 @@ test('an errored reply_logs query is null, not zero', () => {
     }, null),
     1,
   );
+});
+
+test('the doctor month runs from local midnight on the 1st to the next 1st', () => {
+  const now = new Date('2026-12-07T22:00:00Z');
+  const ny = zonedMonthRange(now, 'America/New_York');
+  assert.equal(ny.start.toISOString(), '2026-12-01T05:00:00.000Z');
+  assert.equal(ny.end.toISOString(), '2027-01-01T05:00:00.000Z');
+  const denver = zonedMonthRange(now, 'America/Denver');
+  assert.equal(denver.start.toISOString(), '2026-12-01T07:00:00.000Z');
+  const lateNovemberInDenver = new Date('2026-12-01T04:27:00Z');
+  assert.ok(lateNovemberInDenver < denver.start);
+  const march = zonedMonthRange(new Date('2026-03-15T12:00:00Z'), 'America/New_York');
+  assert.equal(march.start.toISOString(), '2026-03-01T05:00:00.000Z');
+  assert.equal(march.end.toISOString(), '2026-04-01T04:00:00.000Z');
 });

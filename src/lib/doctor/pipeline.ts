@@ -193,3 +193,19 @@ export function monthlyStageCounts(
   }
   return [...buckets.values()].filter((row) => row.scheduled > 0 || row.startedCare > 0)
 }
+
+/**
+ * This month's totals for the Today line. Each request counts once per stage,
+ * even if the same stage was saved twice.
+ */
+export function monthStageTotals(
+  events: { pipeline_id?: string | null; stage?: string | null }[],
+): { requests: number; booked: number; startedCare: number } {
+  const seen = { requested: new Set<string>(), scheduled: new Set<string>(), started_care: new Set<string>() }
+  events.forEach((event, index) => {
+    const stage = event.stage
+    if (stage !== 'requested' && stage !== 'scheduled' && stage !== 'started_care') return
+    seen[stage].add(event.pipeline_id || `row-${index}`)
+  })
+  return { requests: seen.requested.size, booked: seen.scheduled.size, startedCare: seen.started_care.size }
+}

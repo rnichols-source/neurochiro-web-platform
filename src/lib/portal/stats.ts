@@ -108,6 +108,13 @@ export function zonedMonthStart(now: Date, timeZone: string): Date {
   return new Date(utc);
 }
 
+/** The doctor's current local month as UTC instants: [start, end). */
+export function zonedMonthRange(now: Date, timeZone: string): { start: Date; end: Date } {
+  const start = zonedMonthStart(now, timeZone);
+  const end = zonedMonthStart(new Date(start.getTime() + 32 * 24 * 60 * 60 * 1000), timeZone);
+  return { start, end };
+}
+
 export function rangeStart(
   range: '30d' | 'month' | 'all',
   now = new Date(),
