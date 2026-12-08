@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { parseSeminarDates, timezoneForCity, isUpcoming } from "./dates";
-import { countryCode, currencyForCountry } from "./format";
+import { countryCode, currencyForCountry, withoutDashes } from "./format";
 import { dedupeSlugs, isUuid, seminarSlug } from "./slug";
 import type { SeminarFilters, SeminarRecord } from "./types";
 
@@ -35,10 +35,10 @@ function normalize(row: Record<string, unknown>, now = Date.now()): Omit<Seminar
   return {
     id: String(row.id),
     slug,
-    title: String(row.title || "Seminar"),
-    description: (row.description as string) || null,
-    tagline: (row.tagline as string) || null,
-    dates: (row.dates as string) || null,
+    title: withoutDashes(String(row.title || "Seminar")),
+    description: withoutDashes((row.description as string) || null),
+    tagline: withoutDashes((row.tagline as string) || null),
+    dates: withoutDashes((row.dates as string) || null),
     startDate,
     endDate,
     timeZone: (row.timezone as string) || timezoneForCity(city, country),
@@ -183,4 +183,14 @@ export async function getHostSummary(hostId: string | null) {
     .eq("user_id", hostId)
     .maybeSingle();
   return data;
+}
+
+/** A host's own seminar in any status (draft, in review, published). Null if it is not theirs. */
+export async function getSeminarForHost(id: string, hostUserId: string, now = Date.now()): Promise<SeminarRecord | null> {
+  if (!isUuid(id) || !hostUserId) return null;
+  const rows = dedupeSlugs((await loadRows()).map((row) => normalize(row, now))).map((row) => ({ ...row, hostDoctor: null }));
+  const match = rows.find((row) => row.id === id);
+  if (!match || match.hostId !== hostUserId) return null;
+  const [withHost] = await attachHosts([match]);
+  return withHost;
 }

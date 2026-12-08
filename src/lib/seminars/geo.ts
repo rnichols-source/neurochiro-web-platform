@@ -15,6 +15,7 @@ const CITY_COORDS: Record<string, GeoPoint> = {
   "davenport|ia|us": { lat: 41.5236, lng: -90.5776 },
   "oakland|ca|us": { lat: 37.8044, lng: -122.2712 },
   "fort lauderdale|fl|us": { lat: 26.1224, lng: -80.1373 },
+  "jacksonville|fl|us": { lat: 30.3322, lng: -81.6557 },
   "atlanta|ga|us": { lat: 33.749, lng: -84.388 },
   "wilmington|de|us": { lat: 39.7391, lng: -75.5398 },
   "delaware|de|us": { lat: 39.7391, lng: -75.5398 },

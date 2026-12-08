@@ -54,8 +54,8 @@ export function formatDateRange(start: string | null, end: string | null, timeZo
   const full = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone });
   if (start === end || !end) return full.format(startDate);
   const sameMonth = start.slice(0, 7) === end.slice(0, 7);
-  if (sameMonth) return `${day.format(startDate)}–${full.format(endDate).replace(/^[A-Za-z]+ /, "")}`;
-  return `${full.format(startDate)} – ${full.format(endDate)}`;
+  if (sameMonth) return `${day.format(startDate)} to ${full.format(endDate).replace(/^[A-Za-z]+ /, "")}`;
+  return `${full.format(startDate)} to ${full.format(endDate)}`;
 }
 
 export function monthKey(start: string | null, fallback?: string | null): string {
@@ -188,11 +188,13 @@ export function formatSeminarAddress(input: {
   return parts.join(", ");
 }
 
-export function seminarMetaTitle(title: string, place: string, when: string): string {
+export function seminarMetaTitle(rawTitle: string, place: string, rawWhen: string): string {
+  const title = withoutDashes(rawTitle);
+  const when = withoutDashes(rawWhen);
   const city = place.split(",")[0]?.trim().toLowerCase() || "";
   const includePlace = Boolean(place) && Boolean(city) && !title.toLowerCase().includes(city);
   const suffix = [includePlace ? place : "", when].filter(Boolean).join(" · ");
-  return suffix ? `${title} — ${suffix} | NeuroChiro Seminars` : `${title} | NeuroChiro Seminars`;
+  return suffix ? `${title} | ${suffix} | NeuroChiro Seminars` : `${title} | NeuroChiro Seminars`;
 }
 
 export function seatsLeftLabel(capacity?: number | null, sold?: number | null): string | null {
@@ -201,4 +203,15 @@ export function seatsLeftLabel(capacity?: number | null, sold?: number | null): 
   if (left <= 0) return "Sold out";
   if (left / capacity < 0.2) return `${left} seats left`;
   return null;
+}
+
+/** Copy rule: no em or en dashes on NeuroChiro pages. Host text is shown with commas instead. */
+export function withoutDashes(value: string): string;
+export function withoutDashes(value: string | null): string | null;
+export function withoutDashes(value: string | null): string | null {
+  if (value == null) return value;
+  return value
+    .replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, "$1-$2")
+    .replace(/\s*[\u2013\u2014]\s*/g, ", ")
+    .replace(/,\s*,/g, ",");
 }

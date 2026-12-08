@@ -268,6 +268,9 @@ function SeminarsPageInner({
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    <Link href={`/doctor/seminars/${sem.id}/promotion`} className="inline-flex min-h-11 items-center px-3 text-sm font-bold text-portal-ink underline">
+                      Promotion and results
+                    </Link>
                     <button
                       type="button"
                       onClick={async () => {
