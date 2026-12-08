@@ -10,7 +10,9 @@ function row(value: unknown): Record<string, unknown> | null {
 }
 
 function text(value: unknown): string {
-  return value == null ? "" : String(value).trim();
+  if (value == null) return "";
+  // Copy rule: no em or en dashes on NeuroChiro pages.
+  return String(value).trim().replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, "$1-$2").replace(/\s*[\u2013\u2014]\s*/g, ", ");
 }
 
 export function toAgendaItem(value: unknown): AgendaItem {
@@ -51,7 +53,7 @@ function pushSponsor(found: SponsorCredit[], title: string) {
   if (!match) return;
   const name = match[1].trim();
   if (!name || found.some((sponsor) => sponsor.name.toLowerCase() === name.toLowerCase())) return;
-  found.push({ name, context: title });
+  found.push({ name, context: text(title) });
 }
 
 export function extractSponsors(schedule: unknown, extra?: unknown): SponsorCredit[] {

@@ -3,6 +3,8 @@ import type { SeminarRecord } from "@/lib/seminars/types";
 import { formatDateRange, formatSeminarLocation, priceLabel, seatsLeftLabel } from "@/lib/seminars/format";
 import { resolveSeminarHost } from "@/lib/seminars/host";
 import { SeminarImage } from "./SeminarImage";
+import { seminarTierFromListing, tierBadge } from "@/lib/seminars/promotion";
+import { TierBadge } from "./TierBadge";
 
 export function SeminarCard({ seminar, past = false }: { seminar: SeminarRecord; past?: boolean }) {
   const when = formatDateRange(seminar.startDate, seminar.endDate, seminar.timeZone, seminar.dates);
@@ -13,6 +15,8 @@ export function SeminarCard({ seminar, past = false }: { seminar: SeminarRecord;
   const month = seminar.startDate
     ? new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(new Date(`${seminar.startDate}T12:00:00Z`))
     : "";
+
+  const badge = past ? null : tierBadge(seminarTierFromListing(seminar.raw?.listing_tier), { upcoming: seminar.upcoming });
 
   return (
     <article data-seminar-card data-featured={seminar.featured ? "1" : "0"} className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm">
@@ -25,6 +29,7 @@ export function SeminarCard({ seminar, past = false }: { seminar: SeminarRecord;
               <p className="text-lg font-black leading-none text-neuro-navy">{day}</p>
             </div>
           )}
+          {badge ? <div className="absolute right-3 top-3"><TierBadge label={badge.label} tier={badge.tier} /></div> : null}
         </div>
         <div className="space-y-2 p-4">
           <h3 className="line-clamp-2 text-base font-black text-neuro-navy">{seminar.title}</h3>

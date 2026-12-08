@@ -22,12 +22,10 @@ export const SEMINAR_HOST_TIERS = {
     memberLookupKey: "seminar_listed_member_v2",
     blurb: "Get on the board.",
     includes: [
-      "Reviewed event page on neurochiro.co/seminars, set up for you",
-      "Speaker pages",
-      "Map pin",
+      "Event page on neurochiro.co/seminars, reviewed and set up for you, with speaker pages and a map pin",
       "Tracked registration link",
       "A spot in the weekly \"Seminars coming up\" Instagram story roundup",
-      "Post-event report: page views and registration clicks",
+      "Post-event report: page views and registrations",
     ],
   },
   boost: {
@@ -47,11 +45,9 @@ export const SEMINAR_HOST_TIERS = {
     blurb: "Everything in Listed, plus real promotion.",
     includes: [
       "Everything in Listed",
-      "30 days in a featured slot",
-      "1 Instagram feed post",
-      "2 Instagram stories with a link",
-      "A mention in the member email roundup",
-      "A mention in the student channels",
+      "30 days in a featured spot",
+      "1 Instagram post and 2 Instagram stories with a link",
+      "A mention in the member email",
     ],
   },
   full_launch: {
@@ -61,7 +57,7 @@ export const SEMINAR_HOST_TIERS = {
     memberPriceUsd: null,
     listings: 1,
     boosts: 0,
-    featuredDays: 60,
+    featuredDays: 30,
     months: null,
     mode: "payment",
     monthlyCap: 2,
@@ -73,13 +69,8 @@ export const SEMINAR_HOST_TIERS = {
     includes: [
       "Everything in Boost",
       "1 Reel",
-      "A 20 to 30 minute Instagram Live or interview",
-      "A Spotlight feature",
+      "An Instagram Live or interview",
       "A dedicated member email",
-      "60 days in a featured slot instead of 30",
-      "3 countdown stories",
-      "A booth mention if a NeuroChiro booth falls in your window",
-      "A fuller post-event report",
     ],
   },
   host_partner: {
@@ -98,7 +89,7 @@ export const SEMINAR_HOST_TIERS = {
     memberLookupKey: null,
     blurb: "For hosts who run seminars all year.",
     includes: [
-      "6 Listed seminars in 12 months",
+      "6 listings in 12 months",
       "3 Boosts to use on any of them",
       "Billed yearly",
     ],
@@ -108,7 +99,7 @@ export const SEMINAR_HOST_TIERS = {
 export const SEMINAR_HOST_ADDONS = {
   featured: {
     id: "featured",
-    name: "Featured slot (30 days)",
+    name: "Featured slot, per 30 days",
     priceUsd: 99,
     featuredDays: 30,
     stripePriceEnv: "STRIPE_SEMINAR_ADDON_FEATURED_PRICE_ID",
@@ -116,7 +107,7 @@ export const SEMINAR_HOST_ADDONS = {
   },
   stories: {
     id: "stories",
-    name: "2 more Instagram stories",
+    name: "2 extra Instagram stories",
     priceUsd: 150,
     featuredDays: 0,
     stripePriceEnv: "STRIPE_SEMINAR_ADDON_STORIES_PRICE_ID",

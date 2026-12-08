@@ -83,6 +83,10 @@ export default async function SeminarsPage({ searchParams }: { searchParams: Pro
     q: current.q || undefined,
     past,
   });
+  const filtersActive = Boolean(current.topic || current.country || current.format || current.ce === "1" || current.price || current.q || current.when === "next-3-months");
+  // Upcoming first, then a "Past events" section. Before this, an empty upcoming
+  // list showed "No seminars match those filters" even with no filters set.
+  const pastEvents = past || filtersActive ? [] : (await listSeminars({ past: true })).slice(0, 9);
   const featured = past ? [] : seminars.filter((seminar) => seminar.featured);
   const showRail = featured.length > 0 && featured.length < seminars.length;
   const listSeminarsRows = showRail ? seminars.filter((seminar) => !seminar.featured) : seminars;
@@ -117,7 +121,7 @@ export default async function SeminarsPage({ searchParams }: { searchParams: Pro
     </div>
   );
   const mapView = current.view === "map";
-  const list = listSeminarsRows.length === 0 ? (
+  const emptyState = filtersActive ? (
     <div className="rounded-3xl bg-white p-8 text-center">
       <h2 className="text-xl font-black text-neuro-navy">No seminars match those filters</h2>
       <div className="mt-4 flex justify-center gap-3">
@@ -125,7 +129,21 @@ export default async function SeminarsPage({ searchParams }: { searchParams: Pro
         <a href="#notify" className="inline-flex min-h-11 items-center rounded-xl border border-black/10 px-4 text-sm font-bold">Get notified</a>
       </div>
     </div>
+  ) : past ? (
+    <div className="rounded-3xl bg-white p-8 text-center">
+      <h2 className="text-xl font-black text-neuro-navy">No past seminars yet</h2>
+    </div>
   ) : (
+    <div data-empty-upcoming className="rounded-3xl bg-white p-8 text-center">
+      <h2 className="text-xl font-black text-neuro-navy">New dates are on the way</h2>
+      <p className="mt-2 text-sm text-gray-600">No upcoming seminars are listed right now.{pastEvents.length ? " Here is what ran recently." : ""} Get the next ones by email, or list yours.</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-3">
+        <a href="#notify" className="inline-flex min-h-11 items-center rounded-xl bg-neuro-navy px-4 text-sm font-bold text-white">Get notified</a>
+        <Link href="/seminars/host" className="inline-flex min-h-11 items-center rounded-xl border border-black/10 px-4 text-sm font-bold">Host a seminar</Link>
+      </div>
+    </div>
+  );
+  const list = listSeminarsRows.length === 0 ? emptyState : (
     <div data-seminar-list className="space-y-8">
       {[...groups.entries()].map(([key, rows]) => (
         <section key={key} data-month={key}>
@@ -222,11 +240,21 @@ export default async function SeminarsPage({ searchParams }: { searchParams: Pro
               ))}
             </div>
           )}
-          {!past && (
+          {pastEvents.length > 0 && !mapView ? (
+            <section data-past-events className="mt-12">
+              <div className="mb-4 flex items-end justify-between gap-3">
+                <h2 className="text-2xl font-black text-neuro-navy">Past events</h2>
+                <Link href="/seminars?past=1" className="inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange-ink">See all past events</Link>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {pastEvents.map((seminar) => <SeminarCard key={seminar.id} seminar={seminar} past />)}
+              </div>
+            </section>
+          ) : !past ? (
             <p className="mt-8">
               <Link href="/seminars?past=1" className="inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange-ink">Past seminars</Link>
             </p>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -236,7 +264,7 @@ export default async function SeminarsPage({ searchParams }: { searchParams: Pro
 
       <section className="mx-auto mb-10 max-w-6xl rounded-3xl bg-neuro-navy px-6 py-8 text-white">
         <h2 className="text-2xl font-black text-white">Host a seminar</h2>
-        <p className="mt-2 text-sm text-white/70">Every seminar is reviewed. Pro members save on Listed and Boost.</p>
+        <p className="mt-2 text-sm text-white/70">Every listing gets a tracked registration link and a post-event report with views and registrations. Pro members save on Listed and Boost.</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {(["listed", "boost", "full_launch", "host_partner"] as const).map((tierId) => {
             const tier = SEMINAR_CONFIG.tiers[tierId];

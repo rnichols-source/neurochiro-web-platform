@@ -197,7 +197,7 @@ export async function createSeminarAction(formData: FormData) {
       const sent = await resend.emails.send({
         from: seminarsFrom(),
         to: [profile.email],
-        subject: `Seminar submitted: "${title}" — under review`,
+        subject: `Seminar submitted: "${title}", under review`,
         html: `
           <div style="font-family:system-ui,sans-serif;max-width:600px;margin:0 auto;">
             <div style="background:#1a2744;padding:28px;text-align:center;">

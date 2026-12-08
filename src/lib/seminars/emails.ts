@@ -89,7 +89,7 @@ export function postEventEmail(input: { title: string; slug: string }): { subjec
 
 export function submittedForReview(input: { title: string; place: string; when: string }): { subject: string; html: string } {
   return {
-    subject: `Seminar submitted: "${input.title}" — under review`,
+    subject: `Seminar submitted: "${input.title}", under review`,
     html: wrapEmail(`
       <h1>Submitted for review</h1>
       <p>Your seminar is with the NeuroChiro team. It is not live yet.</p>

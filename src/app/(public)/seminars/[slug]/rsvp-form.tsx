@@ -26,7 +26,7 @@ export function RsvpForm({ slug, email }: { slug: string; email?: string | null 
         <input name="email" type="email" required defaultValue={email || ""} className="mt-1 w-full min-h-11 rounded-xl border border-gray-200 px-3 text-base" autoComplete="email" />
       </label>
       <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center rounded-xl bg-neuro-navy px-5 text-sm font-bold text-white">
-        {pending ? "Saving..." : "I'm going — remind me"}
+        {pending ? "Saving..." : "I'm going, remind me"}
       </button>
       {message ? <p className="text-sm text-gray-600">{message}</p> : null}
     </form>

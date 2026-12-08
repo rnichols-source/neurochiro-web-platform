@@ -256,7 +256,7 @@ export default function SpeakerPage({ slug, speakerParam }: { slug: string; spea
               See {speaker.name.split(' ')[0]} Live
             </h2>
             <p className="text-gray-400 mb-6">
-              {speaker.name.split(' ')[0]} is speaking at {seminar.title} — {seminar.dates} at {(seminar as any).venue_name || seminar.location}.
+              {speaker.name.split(' ')[0]} is speaking at {seminar.title}, {seminar.dates}, at {(seminar as any).venue_name || seminar.location}.
             </p>
             <a
               href={seminar.registration_link}
@@ -264,7 +264,7 @@ export default function SpeakerPage({ slug, speakerParam }: { slug: string; spea
               rel="noopener noreferrer"
               className="px-8 py-4 bg-neuro-orange text-white font-bold rounded-xl text-lg inline-flex items-center gap-2 hover:bg-neuro-orange/90 transition-colors shadow-lg shadow-neuro-orange/20"
             >
-              Register Now — ${seminar.price} <ExternalLink className="w-5 h-5" />
+              Register Now, ${seminar.price} <ExternalLink className="w-5 h-5" />
             </a>
           </div>
         )}

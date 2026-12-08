@@ -159,7 +159,7 @@ describe("locations", () => {
       venueName: "Westin Fort Lauderdale Beach Resort",
       venueAddress: "Fort Lauderdale",
     }), "Westin Fort Lauderdale Beach Resort, Fort Lauderdale, FL");
-    assert.equal(seminarMetaTitle("MLS ONE | CATALYST — Davenport, IA", "Davenport, IA", "Nov 21–22, 2026"), "MLS ONE | CATALYST — Davenport, IA — Nov 21–22, 2026 | NeuroChiro Seminars");
+    assert.equal(seminarMetaTitle("MLS ONE | CATALYST — Davenport, IA", "Davenport, IA", "Nov 21–22, 2026"), "MLS ONE | CATALYST, Davenport, IA | Nov 21-22, 2026 | NeuroChiro Seminars");
   });
 });
 
