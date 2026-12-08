@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Abstract nervous system artwork">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E2D3B"/>
+      <stop offset="1" stop-color="#2B4157"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.72" cy="0.3" r="0.6">
+      <stop offset="0" stop-color="#D66829" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#D66829" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <rect width="1200" height="900" fill="url(#glow)"/>
+  <g fill="none" stroke="#F5F3EF" stroke-opacity="0.22" stroke-width="2">
+    <path d="M120 700 C 300 560, 420 640, 560 500 S 820 360, 1040 220"/>
+    <path d="M80 520 C 260 460, 380 330, 560 380 S 860 560, 1100 460"/>
+    <path d="M200 820 C 360 700, 520 760, 700 640 S 960 560, 1120 640"/>
+    <path d="M300 160 C 400 280, 520 240, 600 340 S 720 520, 900 540"/>
+    <path d="M560 500 L 560 380 M560 500 L 700 640 M560 380 L 600 340 M900 540 L 1100 460 M560 500 L 420 640"/>
+  </g>
+  <g fill="#F5F3EF" fill-opacity="0.9">
+    <circle cx="560" cy="500" r="14"/>
+    <circle cx="560" cy="380" r="9"/>
+    <circle cx="700" cy="640" r="10"/>
+    <circle cx="600" cy="340" r="8"/>
+    <circle cx="900" cy="540" r="11"/>
+    <circle cx="420" cy="640" r="8"/>
+    <circle cx="1040" cy="220" r="9"/>
+    <circle cx="1100" cy="460" r="8"/>
+  </g>
+  <g fill="#D66829">
+    <circle cx="560" cy="500" r="28" fill-opacity="0.35"/>
+    <circle cx="900" cy="540" r="24" fill-opacity="0.3"/>
+    <circle cx="1040" cy="220" r="20" fill-opacity="0.3"/>
+  </g>
+</svg>
