@@ -261,3 +261,16 @@ html[data-cookie-bar="1"] .nc-seminar-cta {
     scroll-behavior: auto !important;
   }
 }
+
+/* Membership agreement pages print as a clean document: no site header, footer, or cookie bar. */
+@media print {
+  body:has(.nc-agreement-print) header,
+  body:has(.nc-agreement-print) nav,
+  body:has(.nc-agreement-print) footer,
+  body:has(.nc-agreement-print) .nc-cookie-bar {
+    display: none !important;
+  }
+  .nc-agreement-print {
+    padding-top: 0 !important;
+  }
+}

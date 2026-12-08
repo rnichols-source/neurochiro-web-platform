@@ -4,6 +4,8 @@ import { unstable_cache } from 'next/cache'
 import { checkAdminAuth } from '@/lib/admin-auth'
 import { normalizeCountry, normalizeState } from '@/lib/admin/geo-normalize'
 import { looseFrom, type LooseFilter, type PostgrestError } from '@/lib/admin/loose-query'
+import { requestForDoctor } from '@/lib/membership-agreement/store'
+import { tvForDoctor } from '@/lib/tv/store'
 import { memberBillingSnapshot, stripeCustomerSummary } from '@/lib/admin/member-billing'
 import {
   cityOrFilter,
@@ -838,6 +840,8 @@ async function loadDoctorDetail(admin: ReturnType<typeof createAdminClient>, mem
     membershipStatus: billing.membership.status,
     needsCall,
     lastSignIn,
+    agreement: await agreementForDoctor(memberId),
+    tv: await tvStatusForDoctor(memberId, textOrEmpty(row.email) || null),
     stripe: {
       customerId,
       unavailable: Boolean(customerId) && !stripeSummary,
@@ -864,6 +868,29 @@ async function loadDoctorDetail(admin: ReturnType<typeof createAdminClient>, mem
       introductionTotal: introductions.length,
       routing: routingView,
     },
+  }
+}
+
+async function tvStatusForDoctor(doctorId: string, email: string | null): Promise<MemberDetail['tv']> {
+  try {
+    const rows = await tvForDoctor(doctorId, email)
+    return rows.map((r) => ({ tier: r.tier, billing: r.billing, screens: r.screens, status: r.status, shipped: r.shipped, yodeckPaired: r.yodeckPaired, intakeDone: Boolean(r.intakeCompletedAt) }))
+  } catch {
+    return null
+  }
+}
+
+async function agreementForDoctor(doctorId: string): Promise<MemberDetail['agreement']> {
+  try {
+    const request = await requestForDoctor(doctorId)
+    return {
+      label: request?.signedAt ? 'Signed' : 'Not signed',
+      signedAt: request?.signedAt || null,
+      sentAt: request?.sentAt || null,
+      agreementId: request?.agreementId || null,
+    }
+  } catch {
+    return null
   }
 }
 

@@ -124,8 +124,8 @@ test('a passport introduction keeps anything that was not chosen', () => {
     exerciseTitles: null,
     note: null,
   })
-  assert.match(view.lines.join(' '), /community member/)
-  assert.doesNotMatch(view.lines.join(' '), /Maya|Leo|Priya|patient/i)
+  assert.match(view.lines.join(' '), /patient/)
+  assert.doesNotMatch(view.lines.join(' '), /Maya|Leo|Priya/i)
 })
 
 test('exercise drafts are the doctor’s words and the sample is labeled', () => {
@@ -183,11 +183,11 @@ test('work interest stays to the three paths', () => {
   assert.equal(openingMatches('ca', 'Associate doctor'), false)
   const notice = workConnectNotice('Oak Nerve', 'Austin', 'front_desk')
   assert.match(notice.body, /Front desk/)
-  assert.doesNotMatch(notice.body, /patient/i)
+  assert.doesNotMatch(notice.body, /community member/i)
   assert.match(reminderLine('Home set'), /quiet minute/)
 })
 
-test('visit office alerts say community member and omit unchecked contact details', () => {
+test('visit office alerts say patient and omit unchecked contact details', () => {
   const alert = buildVisitOfficeAlert({
     sharedFirstName: null,
     forFirstName: null,
@@ -199,8 +199,8 @@ test('visit office alerts say community member and omit unchecked contact detail
     practiceName: 'Oak Nerve',
   })
   const blob = `${alert.subject}\n${alert.text}\n${alert.sms}\n${alert.html}`
-  assert.match(blob, /community member/)
-  assert.doesNotMatch(blob, /patient/i)
+  assert.match(blob, /patient/)
+  assert.doesNotMatch(blob, /community member/i)
   assert.doesNotMatch(alert.text, /512/)
   assert.match(alert.text, /https:\/\/neurochiro\.co\/doctor\/visit-requests/)
   assert.match(alert.sms, /https:\/\/neurochiro\.co\/doctor\/visit-requests/)
@@ -220,14 +220,14 @@ test('visit office alerts say community member and omit unchecked contact detail
   assert.match(open.sms, /\/doctor\/people\?open=55555555-5555-4555-8555-555555555501/)
   assert.match(open.html, /tel:5125550100/)
   assert.match(open.html, /sms:5125550100/)
-  assert.doesNotMatch(open.sms, /patient/i)
+  assert.doesNotMatch(open.sms, /community member/i)
 })
 
 test('a visit text is not stored as a public contact request', () => {
   const plans = planLeadTexts({
     requestId: 'visit-1',
     smsConsentSaved: true,
-    officeBody: 'NeuroChiro: New community member visit request. Maya. Details: https://neurochiro.co/doctor/visit-requests Reply STOP to opt out.',
+    officeBody: 'NeuroChiro: New patient visit request. Maya. Details: https://neurochiro.co/doctor/visit-requests Reply STOP to opt out.',
     doctor: {
       id: 'doc-1',
       state: 'TX',
@@ -252,7 +252,7 @@ test('a visit text is not stored as a public contact request', () => {
   assert.equal(plans.length, 1)
   assert.equal(plans[0].audience, 'doctor')
   assert.equal(plans[0].contactRequestId, null)
-  assert.match(plans[0].body, /community member/)
-  assert.doesNotMatch(plans[0].body, /patient/i)
+  assert.match(plans[0].body, /patient/)
+  assert.doesNotMatch(plans[0].body, /community member/i)
   assert.match(plans[0].dedupeKey, /^visit:/)
 })

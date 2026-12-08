@@ -1,20 +1,23 @@
+import { cleanCopy } from './claims.ts'
 import type { FaqEntry, VoiceDraft } from './types.ts'
 
 export const VOICE_INSTRUCTIONS = [
   'You write NeuroChiro directory copy from facts already collected from a doctor’s public pages.',
   'Use only facts present in the source. If a fact is missing, return an empty string or an empty list. Do not guess.',
-  'Say "community members", never "patients".',
+  'Say "patients" for the people the doctor cares for. Never say "community members".',
   'Never mention AlignLife.',
+  'Never claim to cure, heal, treat or reverse a disease, never promise results, and never suggest anyone stop or reduce medication.',
+  'Do not use em dashes or en dashes. Use a comma or a hyphen.',
   'Never use the phrase "Perfect Storm".',
   'Write in a warm, plain voice. No hype, no slogans, no claims that are not in the source.',
   'bio is third person, under 180 words. shortIntro is one or two sentences under 400 characters. philosophy is under 800 characters.',
-  'Return at most 5 FAQ entries, and only when the source actually answers them.',
+  'Return at most 8 FAQ entries, and only when the source actually answers them.',
 ].join('\n')
 
 export function buildVoicePrompt(dossier: string): string {
   return [
-    'Write the directory bio, short intro, philosophy, and up to 5 FAQs.',
-    'Rules: say community members, not patients. Never mention AlignLife. Never use the phrase Perfect Storm.',
+    'Write the directory bio, short intro, philosophy, and up to 8 FAQs.',
+    'Rules: say patients, not community members. Never mention AlignLife. Never use the phrase Perfect Storm. No cure claims. No em or en dashes.',
     'Only use facts found on the pages below. Leave unknown fields blank.',
     '',
     dossier.slice(0, 12000),
@@ -22,12 +25,7 @@ export function buildVoicePrompt(dossier: string): string {
 }
 
 export function sanitizeVoice(value: string): string {
-  const swapped = swapPatients(value)
-  const kept = swapped
-    .split(/(?<=[.!?])\s+/)
-    .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence && !/alignlife|perfect storm/i.test(sentence))
-  return kept.join(' ').replace(/\s+/g, ' ').trim()
+  return cleanCopy(value).text
 }
 
 export function sanitizeDraft(draft: VoiceDraft): VoiceDraft {
@@ -37,7 +35,7 @@ export function sanitizeDraft(draft: VoiceDraft): VoiceDraft {
       answer: sanitizeVoice(item.answer).slice(0, 600),
     }))
     .filter((item) => item.question.length >= 8 && item.answer.length >= 8)
-    .slice(0, 5)
+    .slice(0, 8)
   return {
     bio: sanitizeVoice(draft.bio).slice(0, 4000),
     shortIntro: sanitizeVoice(draft.shortIntro).slice(0, 500),
@@ -88,14 +86,6 @@ export function minimumVoice(input: {
     philosophy: '',
     faqs: input.faqs,
   })
-}
-
-function swapPatients(value: string): string {
-  return value
-    .replace(/\bpatients'\b/gi, 'community members\'')
-    .replace(/\bpatients\b/gi, (word) => (word[0] === 'P' ? 'Community members' : 'community members'))
-    .replace(/\bpatient's\b/gi, (word) => (word[0] === 'P' ? "Community member's" : "community member's"))
-    .replace(/\bpatient\b/gi, (word) => (word[0] === 'P' ? 'Community member' : 'community member'))
 }
 
 export function voiceFaqs(extracted: FaqEntry[], written: FaqEntry[]): FaqEntry[] {

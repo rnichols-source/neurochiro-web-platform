@@ -22,6 +22,7 @@ const DOCTOR_ENV_KEYS = new Set<string>([
 const KNOWN_AMOUNTS: { currency: string; unitAmount: number; interval: 'month' | 'year' }[] = [
   { currency: 'usd', unitAmount: 9900, interval: 'month' },
   { currency: 'usd', unitAmount: 99000, interval: 'year' },
+  { currency: 'usd', unitAmount: 199000, interval: 'year' },
   { currency: 'cad', unitAmount: 13900, interval: 'month' },
   { currency: 'cad', unitAmount: 139000, interval: 'year' },
   { currency: 'aud', unitAmount: 12900, interval: 'month' },

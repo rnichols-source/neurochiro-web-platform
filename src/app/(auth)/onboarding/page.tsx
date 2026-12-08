@@ -19,7 +19,7 @@ const roleConfig: Record<string, { message: string; action: string; actionHref: 
     dashboard: "/student/dashboard",
   },
   patient: {
-    message: "Your NeuroChiro is ready. Community membership is free.",
+    message: "Your NeuroChiro is ready. Joining is free.",
     action: "Open Your NeuroChiro",
     actionHref: "/portal",
     dashboard: "/portal",

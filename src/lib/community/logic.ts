@@ -4,13 +4,13 @@ import { containsHealthWords, isPlausibleEmail, isPlausiblePhone } from '../lead
 import { firstName, greeting } from '../portal/greeting.ts'
 
 /**
- * Community members are stored as profiles.role = 'patient'.
+ * Patients are stored as profiles.role = 'patient'.
  * That value stays in the database so existing accounts, RLS, and doctor
- * login correction keep working. User-facing copy says community member.
+ * login correction keep working. User-facing copy says patient.
  */
 
 export const STORED_COMMUNITY_ROLE = 'patient'
-export const COMMUNITY_ROLE_LABEL = 'Community member'
+export const COMMUNITY_ROLE_LABEL = 'Patient'
 export const MAX_FAMILY = 12
 export const MAX_NOTE = 400
 export const HOME_PATH = '/portal'
@@ -133,14 +133,14 @@ export function signupChoiceLabel(role: 'doctor' | 'student' | 'patient'): strin
 }
 
 export function discordSignupLabel(role: string): string {
-  if (role === STORED_COMMUNITY_ROLE) return 'COMMUNITY MEMBER'
+  if (role === STORED_COMMUNITY_ROLE) return 'PATIENT'
   if (role === 'student') return 'STUDENT'
   if (role === 'doctor') return 'DOCTOR'
   return role.toUpperCase()
 }
 
 export function networkJoinLine(role: string): string {
-  const label = role === STORED_COMMUNITY_ROLE ? 'community member' : role
+  const label = role === STORED_COMMUNITY_ROLE ? 'patient' : role
   return `New ${label} joined the network`
 }
 
@@ -348,7 +348,7 @@ function emptyShare(error: string): VisitShare {
 }
 
 export function doctorVisitNotice(share: Pick<VisitShare, 'sharedFirstName' | 'forFirstName' | 'sharedEmail' | 'callbackPhone' | 'sharedFamilyNames' | 'preferredWindow'>): { title: string; body: string } {
-  const who = share.sharedFirstName || 'A community member'
+  const who = share.sharedFirstName || 'A patient'
   const opening = share.forFirstName
     ? `${who} requested a visit for ${share.forFirstName}.`
     : `${who} requested a visit through Your NeuroChiro.`
@@ -385,7 +385,7 @@ export function communityWelcome(name: string | null | undefined): {
     subject: 'Your NeuroChiro is ready',
     title: 'Welcome',
     html: `<h1>Welcome to Your NeuroChiro, ${escapeHtml(who)}.</h1>
-      <p>Community membership is free. This is your home for finding a nervous system chiropractor, asking for a visit, and keeping your household in one place.</p>
+      <p>Joining is free. This is your home for finding a nervous system chiropractor, asking for a visit, and keeping your household in one place.</p>
       <p>You decide what is shared. Nothing goes to a doctor until you choose it.</p>`,
     ctaText: 'Open Your NeuroChiro',
     ctaUrl: 'https://neurochiro.co/portal',

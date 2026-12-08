@@ -9,8 +9,13 @@ import { fulfillJobCheckout } from "@/lib/jobs/fulfill";
 import { fulfillSynapseCheckout, lapseSynapseSubscription } from "@/lib/synapse/fulfill";
 import { noteSynapsePaymentFailed, synapseUpdateShouldLapse } from "@/lib/synapse/payment-failed";
 import { supabaseSeminarStore } from "@/lib/seminars/fulfill-db";
+import { seminarsFrom } from "@/lib/seminars/emails";
+import { logResendResult } from "@/lib/email-sender";
 import { accessForStripeStatus } from "@/lib/portal/membership";
 import { fulfillDoctorApplicationSetup, fulfillDoctorApplicationSetupIntent } from "@/lib/applications/fulfill";
+import { stampCommitmentFromCheckout } from "@/lib/membership-agreement/stripe-link";
+import { invoiceIsTv, isTvMetadata, recordTvCheckout, syncTvSubscription } from "@/lib/tv/fulfill";
+import { setSubscriptionStatus as setTvStatus } from "@/lib/tv/store";
 import { invalidateDoctorStripe } from "@/lib/billing/stripe-cache";
 import { syncDoctorMembershipByCustomer } from "@/lib/applications/membership-sync";
 import { customerIdFromInvoice, settleMemberReferral } from "@/lib/member-referrals/settle";
@@ -35,7 +40,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const NON_MEMBERSHIP_TYPES = new Set(["synapse_seat", "seminar_package", "seminar_addon", "seminar_featured"]);
+const NON_MEMBERSHIP_TYPES = new Set(["synapse_seat", "seminar_package", "seminar_addon", "seminar_featured", "neurochiro_tv"]);
 
 function isNonMembershipType(metadata: { type?: string | null } | null | undefined): boolean {
   return NON_MEMBERSHIP_TYPES.has(metadata?.type || "");
@@ -257,6 +262,14 @@ export async function POST(req: Request) {
       }
       case "checkout.session.completed": {
         const session = event.data.object as any;
+        // NeuroChiro TV is its own product, never a membership: no commitment stamp, no tier change, no go-live.
+        if (isTvMetadata(session.metadata)) {
+          const recorded = await recordTvCheckout(session);
+          if ("error" in recorded && recorded.error !== "not_complete") console.error("[WEBHOOK] NeuroChiro TV checkout not recorded", recorded.error);
+          break;
+        }
+        // New monthly membership: write the 6-month commitment onto the subscription (from its start date). Never throws.
+        await stampCommitmentFromCheckout(session);
         if (session.metadata?.type === "doctor_application_setup") {
           await fulfillDoctorApplicationSetup(session);
           break;
@@ -540,8 +553,8 @@ export async function POST(req: Request) {
             if (hostEmail) {
               try {
                 const resend = new Resend(process.env.RESEND_API_KEY || '');
-                await resend.emails.send({
-                  from: process.env.RESEND_FROM_SEMINARS || 'NeuroChiro Seminars <seminars@neurochiro.co>',
+                const sent = await resend.emails.send({
+                  from: seminarsFrom(),
                   to: [hostEmail],
                   subject: `Seminar submitted: "${seminarTitle}" — under review`,
                   html: `
@@ -562,6 +575,7 @@ export async function POST(req: Request) {
                     </div>
                   `,
                 });
+                logResendResult('[WEBHOOK] Seminar listing confirmation.', sent);
               } catch (emailErr) {
                 console.error('[WEBHOOK] Seminar listing email failed:', emailErr);
               }
@@ -1076,6 +1090,10 @@ export async function POST(req: Request) {
 
       case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as any;
+        if (isTvMetadata(session.metadata)) {
+          await recordTvCheckout(session);
+          break;
+        }
         if (isSeminarCheckout(session.metadata?.type || "") && session.payment_status === "paid") {
           await fulfillSeminarSession(supabaseSeminarStore(), checkoutFromStripeSession(session));
           break;
@@ -1099,6 +1117,11 @@ export async function POST(req: Request) {
 
       case "invoice.payment_succeeded": {
         const invoice = event.data.object as any;
+        if (await invoiceIsTv(invoice)) {
+          const tvSub = subscriptionIdFromInvoice(invoice);
+          if (tvSub) await setTvStatus(tvSub, "active");
+          break;
+        }
         const customer = invoice.customer as string;
 
         const { data: profile } = await supabase
@@ -1145,6 +1168,10 @@ export async function POST(req: Request) {
       case "invoice.payment_failed": {
         const invoice = event.data.object;
         const subscriptionId = subscriptionIdFromInvoice(invoice) || readId("subscription" in invoice ? invoice.subscription : null);
+        if (await invoiceIsTv(invoice)) {
+          if (subscriptionId) await setTvStatus(subscriptionId, "past_due");
+          break;
+        }
         const flaggedSynapse = await noteSynapsePaymentFailed(supabase, subscriptionId);
         if (flaggedSynapse) {
           break;
@@ -1173,6 +1200,10 @@ export async function POST(req: Request) {
 
       case "customer.subscription.updated": {
         const subscription = event.data.object;
+        if (isTvMetadata(subscription.metadata)) {
+          await syncTvSubscription(subscription);
+          break;
+        }
         if (synapseUpdateShouldLapse(subscription.status)) {
           await lapseSynapseSubscription(supabase, subscription.id);
         }
@@ -1188,6 +1219,10 @@ export async function POST(req: Request) {
 
       case "customer.subscription.deleted": {
         const subscription = event.data.object;
+        if (isTvMetadata(subscription.metadata)) {
+          await syncTvSubscription(subscription, true);
+          break;
+        }
         const lapsedSynapse = await lapseSynapseSubscription(supabase, subscription.id);
         if (lapsedSynapse || subscription.metadata?.type === "synapse_seat") {
           break;

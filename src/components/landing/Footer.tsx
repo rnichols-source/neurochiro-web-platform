@@ -10,17 +10,23 @@ const PATIENT_LINKS = [
   { name: "Take the quiz", href: "/quiz?source=footer" },
   { name: "Learn", href: "/learn" },
   { name: "FAQ", href: "/learn/faq" },
+  { name: "Doctor Spotlight", href: "/spotlight" },
   { name: "Patient list", href: "/list?source=site_footer" },
 ];
 
 const CHIRO_LINKS = [
   { name: "Membership", href: "/pro?source=site_footer" },
+  { name: "NeuroChiro TV", href: "/tv" },
   { name: "Seminars", href: "/seminars" },
-  { name: "Marketplace", href: "/marketplace" },
-  { name: "Careers", href: "/jobs" },
-  { name: "Store", href: "/store" },
+  { name: "Associate jobs", href: "/jobs" },
   { name: "Students", href: "/students" },
+  { name: "Store", href: "/store" },
   { name: "Log in", href: "/login" },
+];
+
+const PARTNER_LINKS = [
+  { name: "Become a Partner", href: "/marketplace/pricing" },
+  { name: "Member Discounts", href: "/marketplace" },
 ];
 
 const COMPANY_LINKS = [
@@ -83,7 +89,12 @@ export default function Footer() {
           </div>
         </div>
         <Column title="For patients" links={PATIENT_LINKS} />
-        <Column title="For chiropractors" links={CHIRO_LINKS} />
+        <div>
+          <Column title="For chiropractors" links={CHIRO_LINKS} />
+          <div className="mt-6">
+            <Column title="For partners" links={PARTNER_LINKS} />
+          </div>
+        </div>
         <div>
           <h2 className="text-base font-bold text-gray-200">Company</h2>
           <ul className="mt-2">

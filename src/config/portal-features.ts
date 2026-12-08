@@ -23,8 +23,8 @@ export type PortalFeature = {
 export const PORTAL_FEATURES: PortalFeature[] = [
   { key: 'dashboard', label: 'Today', href: '/doctor', group: 'main', subtitle: 'Your next step', state: 'live', icon: 'LayoutDashboard', match: ['/doctor/dashboard'] },
   { key: 'leads', label: 'Leads', href: '/doctor/leads', group: 'main', subtitle: 'People who asked to book from the directory', state: 'live', requires: 'pro', icon: 'Target' },
-  { key: 'messages', label: 'Messages', href: '/doctor/messages', group: 'main', subtitle: 'One inbox for community members, doctors, and students', state: 'live', icon: 'MessageSquare' },
-  { key: 'profile', label: 'My profile', href: '/doctor/profile', group: 'main', subtitle: 'What community members see', state: 'live', icon: 'User' },
+  { key: 'messages', label: 'Messages', href: '/doctor/messages', group: 'main', subtitle: 'One inbox for patients, doctors, and students', state: 'live', icon: 'MessageSquare' },
+  { key: 'profile', label: 'My profile', href: '/doctor/profile', group: 'main', subtitle: 'What patients see', state: 'live', icon: 'User' },
   { key: 'analytics', label: 'Results', href: '/doctor/analytics', group: 'grow', subtitle: 'Views, requests, where they came from', state: 'live', requires: 'pro', icon: 'BarChart3' },
   { key: 'seminars', label: 'Seminars', href: '/doctor/seminars', group: 'grow', subtitle: 'Host or find a seminar', state: 'live', icon: 'Calendar' },
   { key: 'hiring', label: 'Hiring', href: '/doctor/jobs', group: 'grow', subtitle: 'Jobs, students, and ChiroMatch', state: 'live', icon: 'Briefcase' },
@@ -33,7 +33,7 @@ export const PORTAL_FEATURES: PortalFeature[] = [
   { key: 'chiromatch', label: 'ChiroMatch', href: '/doctor/match', group: 'grow', subtitle: 'You and a student both say yes', state: 'hidden', requires: 'pro', comingSoonBlurb: 'Matching is always on. Open it from Hiring.', icon: 'Shuffle' },
   // RAYMOND: confirm the show is running; else coming_soon
   { key: 'lives', label: 'The Weekly Adjustment', href: '/doctor/lives', group: 'grow', subtitle: 'Live show every Thursday 8 PM ET', state: 'beta', icon: 'Video' },
-  { key: 'referrals', label: 'Referrals', href: '/doctor/network', group: 'grow', subtitle: 'Refer a community member to another doctor', state: 'live', requires: 'pro', icon: 'Users', match: ['/doctor/referrals'] },
+  { key: 'referrals', label: 'Referrals', href: '/doctor/network', group: 'grow', subtitle: 'Refer a patient to another doctor', state: 'live', requires: 'pro', icon: 'Users', match: ['/doctor/referrals'] },
   { key: 'community', label: 'The Network feed', href: '/doctor/community', group: 'grow', subtitle: 'Announcements and spotlights', state: 'coming_soon', comingSoonBlurb: 'Announcements and member spotlights. We will tell you when the feed is ready.', icon: 'Users' },
   { key: 'synapse_deals', label: 'Synapse', href: '/doctor/coming-soon', group: 'grow', subtitle: 'Member deals from founding partners', state: 'coming_soon', comingSoonBlurb: 'Member deals from founding partners. Tell us what you want deals on.', icon: 'ShoppingBag' },
   { key: 'shadow_requests', label: 'Shadow requests', href: '/doctor/coming-soon', group: 'grow', subtitle: 'Students ask to shadow you', state: 'coming_soon', comingSoonBlurb: 'Students ask to shadow you, right from Network.', icon: 'GraduationCap' },

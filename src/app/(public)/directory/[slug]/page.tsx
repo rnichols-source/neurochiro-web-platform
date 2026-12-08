@@ -10,7 +10,10 @@ import { getApprovedStories } from "@/app/actions/patient-stories";
 import { isDemoSlug } from "@/lib/directory/exclude-demo";
 import { loadEarnedBadgeIds } from "@/lib/badges/compute";
 
-export const revalidate = 60; // ISR: cache for 60 seconds
+// Profiles render on request. Do NOT add generateStaticParams here: the doctor
+// fetches below use the cookie-bound Supabase client, so a prerendered profile
+// fails at runtime with DYNAMIC_SERVER_USAGE (cookies). See directory-profile-render.test.ts.
+export const revalidate = 60;
 
 interface Props {
   params: Promise<{ slug: string }>;

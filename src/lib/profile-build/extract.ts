@@ -1,5 +1,7 @@
 import type { ExtractedProfile, FaqEntry, PageDocument } from './types.ts'
-import { isBookingHost, resolveHref } from './urls.ts'
+import { chooseClinicName } from './clinic-name.ts'
+import { looksLikeStock } from './photo-quality.ts'
+import { fullSizeImageUrl, isBookingHost, resolveHref } from './urls.ts'
 import { sanitizeVoice } from './voice.ts'
 
 const TECHNIQUES: [string, RegExp][] = [
@@ -80,11 +82,18 @@ export function buildDossier(pages: PageDocument[]): string {
 
 function readClinicName(pages: PageDocument[], nodes: JsonNode[]): string {
   const home = pages.find((page) => page.kind === 'home') || pages[0]
-  const site = home ? meta(home.html, 'og:site_name') : ''
-  const named = site || stringValue(nodes.find((node) => typeof node.name === 'string')?.name)
-  const title = home ? tagText(home.html, 'title').split(/\s[|–—-]\s/)[0] : ''
-  const choice = cleanName(named) || cleanName(title)
-  return choice.slice(0, 160)
+  const chosen = chooseClinicName({
+    jsonLd: nodes
+      .filter((node) => typeof node.name === 'string')
+      .map((node) => ({
+        types: (Array.isArray(node['@type']) ? node['@type'] : [node['@type']]).filter((type): type is string => typeof type === 'string'),
+        name: String(node.name),
+      })),
+    siteName: home ? meta(home.html, 'og:site_name') : '',
+    ogTitle: home ? meta(home.html, 'og:title') : '',
+    title: home ? tagText(home.html, 'title') : '',
+  })
+  return cleanName(chosen).slice(0, 160)
 }
 
 function cleanName(value: string): string {
@@ -97,7 +106,7 @@ function readHeadshot(pages: PageDocument[]): string {
   for (const page of pages) {
     const image = meta(page.html, 'og:image') || meta(page.html, 'twitter:image')
     const resolved = image ? resolveHref(page.url, image) : null
-    if (resolved && !looksLikeLogo(resolved)) return resolved
+    if (resolved && !looksLikeLogo(resolved) && !looksLikeStock(resolved)) return fullSizeImageUrl(resolved)
   }
   let best = ''
   let bestScore = 0
@@ -108,7 +117,7 @@ function readHeadshot(pages: PageDocument[]): string {
       if (!resolved) continue
       const score = portraitScore(image, page.kind)
       if (score > bestScore) {
-        best = resolved
+        best = fullSizeImageUrl(resolved)
         bestScore = score
       }
     }
@@ -356,8 +365,9 @@ function readGallery(pages: PageDocument[]): string[] {
   for (const page of pages) {
     if (page.kind !== 'about' && page.kind !== 'home') continue
     for (const image of images(page.html)) {
-      const resolved = resolveHref(page.url, image.src)
-      if (!resolved || looksLikeLogo(`${resolved} ${image.alt} ${image.className}`)) continue
+      const found = resolveHref(page.url, image.src)
+      if (!found || looksLikeLogo(`${found} ${image.alt} ${image.className}`) || looksLikeStock(found, image.alt)) continue
+      const resolved = fullSizeImageUrl(found)
       if (urls.includes(resolved)) continue
       urls.push(resolved)
       if (urls.length === 6) return urls
@@ -395,12 +405,42 @@ function readAddress(nodes: JsonNode[]): Postal | null {
 }
 
 function readAddressText(text: string): Postal {
-  const match = text.match(/(\d{1,6}\s+[A-Za-z0-9.'’\- ]{3,60}),\s*([A-Za-z .'-]{2,40}),\s*([A-Z]{2})\s+(\d{5})(?:-\d{4})?/)
-  if (!match) return { street: '', city: '', state: '', zip: '', country: '' }
+  // The street and the city sit on one line with a comma, or on two lines (many builders break the address after the street).
+  const match = text.match(/(\d{1,6}\s+[A-Za-z0-9.'’\- ]{3,60})(?:,[ \t]*|[ \t]*\n[ \t\n]*)([A-Za-z .'-]{2,40}),\s*([A-Z]{2})\s+(\d{5})(?:-\d{4})?/)
+  if (!match) return readSpacedAddress(text)
   return {
     street: match[1].replace(/\s+/g, ' ').trim().slice(0, 300),
     city: match[2].trim().slice(0, 80),
     state: match[3],
+    zip: match[4],
+    country: 'US',
+  }
+}
+
+const US_STATES = new Set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '))
+const STREET_SUFFIX = 'St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Ln|Lane|Way|Pkwy|Parkway|Hwy|Highway|Ct|Court|Pl|Place|Cir|Circle|Trl|Trail|Ter|Terrace|Sq|Square'
+
+/**
+ * The address with no comma after the street, such as "5714 El Cajon Blvd. San Diego, CA 92115" or
+ * "5714 El Cajon BLVD. San Diego Ca 92115". The street has to end in a street word, and the state has to be a real one.
+ */
+export function readSpacedAddress(text: string): Postal {
+  const empty = { street: '', city: '', state: '', zip: '', country: '' }
+  const pattern = new RegExp(
+    `((?<![\\d-])\\d{1,6}\\s+(?:(?!\\d+\\s)[A-Za-z0-9.'’-]+\\s+){0,5}?(?:${STREET_SUFFIX})\\b\\.?(?:,?\\s*(?:Ste|Suite|Unit|Apt|#)\\.?\\s*[A-Za-z0-9-]+)?)[,\\s]+([A-Z][A-Za-z.'-]+(?:[ \\t]+[A-Z][A-Za-z.'-]+){0,2}),?[ \\t]+([A-Za-z]{2})\\.?[ \\t]+(\\d{5})(?:-\\d{4})?`,
+    'i',
+  )
+  const match = text.match(pattern)
+  if (!match) return empty
+  const state = match[3].toUpperCase()
+  if (!US_STATES.has(state)) return empty
+  const city = match[2].trim()
+  // The city has to start with a capital as written, so "Blvd. san diego" style run-ons are not guessed at.
+  if (!/^[A-Z]/.test(city)) return empty
+  return {
+    street: match[1].replace(/\s+/g, ' ').trim().slice(0, 300),
+    city: city.slice(0, 80),
+    state,
     zip: match[4],
     country: 'US',
   }
@@ -433,7 +473,29 @@ function readHours(nodes: JsonNode[]): string {
 function readHoursText(text: string): string {
   const lines = text.split('\n').map((line) => line.trim()).filter(Boolean)
   const picked = lines.filter((line) => /monday|tuesday|wednesday|thursday|friday|saturday|sunday|\bmon\b|\btue\b|\bwed\b|\bthu\b|\bfri\b|\bsat\b|\bsun\b/i.test(line) && /\d/.test(line))
-  return unique(picked).join('; ').slice(0, 1000)
+  return tidyHoursLines(picked).join('; ').slice(0, 1000)
+}
+
+const WEEKDAY_START = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b/i
+
+/**
+ * Hours tables on site builders print a row of hyphens for a closed block, and repeat the
+ * week for mobile. Hyphen runs are dropped and each weekday is kept once, the first time it appears.
+ */
+export function tidyHoursLines(lines: string[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of lines) {
+    const line = raw.replace(/\s*[-\u2013\u2014]{2,}\s*/g, ' ').replace(/\s+/g, ' ').trim()
+    if (!line) continue
+    const day = line.match(WEEKDAY_START)?.[1]?.toLowerCase().slice(0, 3)
+    if (day) {
+      if (seen.has(day)) continue
+      seen.add(day)
+    }
+    if (!out.includes(line)) out.push(line)
+  }
+  return out
 }
 
 function formatCompactHours(value: string): string {
@@ -545,6 +607,8 @@ function tagText(html: string, tag: string): string {
 
 function decode(value: string): string {
   return value
+    .replace(/&#(\d{1,6});/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]{1,5});/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')

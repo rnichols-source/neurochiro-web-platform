@@ -204,7 +204,7 @@ export async function createFreeAccount(data: {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            content: `🔔 **NEW SIGNUP**\n\n**${data.name}** signed up as a **${data.role}**\nEmail: ${email}\nPhone: ${mobile || data.phone || 'Not provided'}${flow ? '\n\nDoctor application started. Review at https://neurochiro.co/admin/applications' : '\n\nThey need to book their onboarding call before activation.'}`,
+            content: `🔔 **NEW SIGNUP**\n\n**${data.name}** signed up as a **${data.role}**\nEmail: ${email}\nPhone: ${mobile || data.phone || 'Not provided'}${flow ? '\n\nDoctor application started. Review at https://neurochiro.co/admin/applications' : '\n\nThey can watch their onboarding videos in the portal once they log in.'}`,
           }),
         }).catch(() => {});
       }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import { activeUsdDoctorPlan } from '@/lib/pricing'
 
 export function StatsCardView({
   dateLabel,
@@ -72,7 +73,7 @@ export function StatsCardView({
       ctx.fillText(cell[1], x + 28, y + 140)
     })
     ctx.font = '700 32px Montserrat, sans-serif'
-    ctx.fillText(`$99 a month${visitPrice ? ` · ${visitPrice} median first visit` : ''}`, 80, 1480)
+    ctx.fillText(`${activeUsdDoctorPlan().monthlyDollars} a month${visitPrice ? ` · ${visitPrice} median first visit` : ''}`, 80, 1480)
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
     if (!blob) return
     const file = new File([blob], 'neurochiro-numbers.png', { type: 'image/png' })
@@ -102,7 +103,7 @@ export function StatsCardView({
           <Cell value={visits == null ? '—' : String(visits)} label="visit requests" />
           <Cell value={confirmedRate || '—'} label="confirmed contact" />
         </div>
-        <p className="fd-ui mt-4 text-[16px] font-bold">$99 a month{visitPrice ? ` · ${visitPrice} median first visit` : ''}</p>
+        <p className="fd-ui mt-4 text-[16px] font-bold">{activeUsdDoctorPlan().monthlyDollars} a month{visitPrice ? ` · ${visitPrice} median first visit` : ''}</p>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <button type="button" onClick={() => save()} className="fd-ui min-h-14 rounded-2xl bg-white text-[16px] font-extrabold text-[#D66829]">Share</button>

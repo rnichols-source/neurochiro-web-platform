@@ -73,8 +73,12 @@ export default function RegionSwitcher({
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             role="listbox"
             aria-label="Select region"
-            className={`absolute right-0 z-[200] mt-2 max-h-[70vh] w-56 overflow-y-auto rounded-2xl border border-white/10 bg-neuro-navy p-2 shadow-2xl ${
-              compact ? "" : "max-lg:bottom-full max-lg:top-auto max-lg:mb-2 max-lg:mt-0"
+            className={`absolute z-[200] mt-2 max-h-[70vh] w-56 overflow-y-auto rounded-2xl border border-white/10 bg-neuro-navy p-2 shadow-2xl ${
+              labeled
+                ? "bottom-full left-0 top-auto mb-2 mt-0"
+                : compact
+                  ? "right-0"
+                  : "right-0 max-lg:bottom-full max-lg:top-auto max-lg:mb-2 max-lg:mt-0"
             }`}
           >
             <div className="px-3 py-2 mb-1">

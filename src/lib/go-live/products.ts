@@ -23,6 +23,9 @@
  * Dubai annual prod_VTyqtTf1bvsuSp — AED 363600 one-time
  * Multi-office prod_VZ8W30UpFGteXc "NeuroChiro Membership - 4 Offices"
  *   USD 30600 / month and USD 306000 / year ($99 first office + $69 each additional).
+ * Additional office add-on prod_Vj8ImlyuAnAHdB (new members from Dec 1, 2026, metadata type=office_addon):
+ *   price_1Uhg20Q4WJOENoxrVWk2IFva USD 9900 / month, price_1Uhg22Q4WJOENoxrSpe8MZDZ USD 99000 / year.
+ *   Used with quantity = extra offices next to the $199 / $1,990 first-office price.
  *   A two-clinic price on this product, or any product whose name says two clinics
  *   or 2 offices, is the same membership.
  * Back pay prod_Vd5qubvW8rFqdk — metadata type=doctor_membership_backpay, USD 3900 one-time

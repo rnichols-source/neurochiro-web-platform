@@ -4,6 +4,7 @@ import {
   historyForRequest,
   legacyLeadStage,
   monthlyStageCounts,
+  monthStageTotals,
   nextStage,
   stageFromLegacy,
   stageLabel,
@@ -111,4 +112,19 @@ test('monthly ROI counts scheduled and started care events', () => {
   assert.equal(rows.find((row) => row.doctorId === 'a')?.scheduled, 1)
   assert.equal(rows.find((row) => row.doctorId === 'a')?.startedCare, 1)
   assert.equal(rows.find((row) => row.doctorId === 'b')?.monthStart, '2026-12-01')
+})
+
+test('month totals count each request once per stage', () => {
+  const totals = monthStageTotals([
+    { pipeline_id: 'a', stage: 'requested' },
+    { pipeline_id: 'a', stage: 'requested' },
+    { pipeline_id: 'b', stage: 'requested' },
+    { pipeline_id: 'a', stage: 'contacted' },
+    { pipeline_id: 'a', stage: 'scheduled' },
+    { pipeline_id: 'a', stage: 'scheduled' },
+    { pipeline_id: 'a', stage: 'started_care' },
+    { pipeline_id: 'b', stage: 'no_answer' },
+  ])
+  assert.deepEqual(totals, { requests: 2, booked: 1, startedCare: 1 })
+  assert.deepEqual(monthStageTotals([]), { requests: 0, booked: 0, startedCare: 0 })
 })

@@ -5,7 +5,7 @@ export const TRACKED_EVENTS = [...CLICK_EVENTS, 'profile_view'] as const;
 export type ClickEvent = (typeof CLICK_EVENTS)[number];
 export type TrackedEvent = (typeof TRACKED_EVENTS)[number];
 
-export const COMMUNITY_REQUEST_EVENT = 'community member request submitted';
+export const COMMUNITY_REQUEST_EVENT = 'patient request submitted';
 export const VISITOR_COOKIE = 'nc_vid';
 
 const BOT_USER_AGENT =

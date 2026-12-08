@@ -6,10 +6,8 @@ import type { CustomKpiInput, GoalPeriod, KpiDefinition, KpiValue, KpiWorkspace 
 import {
   addClosedDate,
   createCustomKpi,
-  inviteOfficeMember,
   moveKpi,
   removeClosedDate,
-  removeOfficeMember,
   renameKpi,
   saveKpiValue,
   saveOfficeWeekdays,
@@ -29,7 +27,7 @@ export default function KpiApp({ initial, clientTimeZone }: { initial: KpiWorksp
   const [openWeekdays, setOpenWeekdays] = useState(initial.openWeekdays)
   const [closedDates, setClosedDates] = useState(initial.closedDates)
   const [autoLeadDates, setAutoLeadDates] = useState(initial.autoLeadDates)
-  const [members, setMembers] = useState(initial.members)
+  const [members] = useState(initial.members)
   const [tab, setTab] = useState<Tab>('today')
   const [banner, setBanner] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null)
 
@@ -154,23 +152,6 @@ export default function KpiApp({ initial, clientTimeZone }: { initial: KpiWorksp
             if (!result.ok) return result
             setClosedDates((current) => current.filter((item) => item !== date))
             setBanner({ kind: 'saved', text: 'Day reopened' })
-            return result
-          }}
-          onInvite={async (email, role, canViewPl) => {
-            const result = await inviteOfficeMember(email, role, canViewPl)
-            if (!result.ok) return result
-            setMembers((current) => {
-              const rest = current.filter((item) => item.email !== result.member.email)
-              return [...rest, result.member]
-            })
-            setBanner({ kind: 'saved', text: 'Invite saved' })
-            return result
-          }}
-          onRemoveMember={async (id) => {
-            const result = await removeOfficeMember(id)
-            if (!result.ok) return result
-            setMembers((current) => current.filter((item) => item.id !== id))
-            setBanner({ kind: 'saved', text: 'Removed' })
             return result
           }}
           onToggle={async (id, enabled) => {

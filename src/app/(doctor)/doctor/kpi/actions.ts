@@ -12,6 +12,7 @@ import { currencyForCountry } from '@/lib/kpi/currency'
 import { IMPORT_FLAG, LIBRARY, type LibraryKpi } from '@/lib/kpi/library'
 import { mapLegacyEntry, mapLegacyExtras, mapLegacyGoals, shouldApplyLegacyGoal } from '@/lib/kpi/legacy'
 import type { CustomKpiInput, GoalPeriod, KpiDefinition, KpiValue, KpiWorkspace, MonthComparison, OfficeMember } from '@/lib/kpi/types'
+import { cleanPermissions } from '@/lib/team/permissions'
 import {
   cleanName,
   customDefinition,
@@ -125,23 +126,6 @@ function textOf(row: Record<string, unknown>, key: string): string | null {
   return typeof value === 'string' && value.trim() ? value : null
 }
 
-async function claimInvites(db: Loose, userId: string, email: string) {
-  if (!email) return
-  const listed = await db.from('kpi_office_members').select('id, email, status, member_user_id').eq('status', 'invited')
-  if (listed.error) return
-  const rows = Array.isArray(listed.data) ? listed.data : []
-  for (const row of rows) {
-    const item = record(row)
-    if (String(item.email || '').trim().toLowerCase() !== email) continue
-    if (item.member_user_id) continue
-    await db.from('kpi_office_members').update({
-      member_user_id: userId,
-      status: 'active',
-      updated_at: new Date().toISOString(),
-    }).eq('id', item.id).eq('status', 'invited')
-  }
-}
-
 async function officeDoctor(officeUserId: string, own: Record<string, unknown> | null): Promise<{
   state: string | null
   country: string | null
@@ -185,8 +169,8 @@ async function requireDoctor(): Promise<Session | { error: string }> {
   const profileRole = typeof profile.role === 'string' ? profile.role : ''
   const email = (textOf(profile, 'email') || user.email || '').trim().toLowerCase()
   const actorName = textOf(profile, 'full_name') || email || 'Teammate'
-  await claimInvites(db, user.id, email)
-  const memberships = await db.from('kpi_office_members').select('office_user_id, role, can_view_pl, status').eq('member_user_id', user.id).eq('status', 'active')
+  // Joining an office happens only through the one time invite link (src/app/team/join).
+  const memberships = await db.from('kpi_office_members').select('office_user_id, role, permissions, status').eq('member_user_id', user.id).eq('status', 'active')
   const memberRows = memberships.error || !Array.isArray(memberships.data) ? [] : memberships.data.map((row) => record(row))
   const ownDoctor = record(Array.isArray(doctorResult.data) ? doctorResult.data[0] : null)
   if (ALLOWED_ROLES.has(profileRole)) {
@@ -204,6 +188,8 @@ async function requireDoctor(): Promise<Session | { error: string }> {
   }
   const membership = memberRows[0]
   if (!membership) return { error: 'This scorecard is for a doctor or someone they invited.' }
+  const perms = cleanPermissions(membership.permissions)
+  if (!perms.scorecard) return { error: 'The scorecard is not turned on for your login. Ask the doctor.' }
   const officeUserId = String(membership.office_user_id || '')
   if (!ID_PATTERN.test(officeUserId)) return { error: 'This scorecard is for a doctor or someone they invited.' }
   const place = await officeDoctor(officeUserId, null)
@@ -215,7 +201,7 @@ async function requireDoctor(): Promise<Session | { error: string }> {
     actorName,
     email,
     role,
-    canViewPl: membership.can_view_pl === true,
+    canViewPl: perms.pl,
     ...place,
   }
 }
@@ -443,7 +429,7 @@ async function loadPlComparison(
 }
 
 async function loadMembers(db: Loose, userId: string): Promise<OfficeMember[]> {
-  const result = await db.from('kpi_office_members').select('id, email, role, can_view_pl, status').eq('office_user_id', userId)
+  const result = await db.from('kpi_office_members').select('id, email, role, permissions, status').eq('office_user_id', userId)
   if (result.error || !Array.isArray(result.data)) return []
   return result.data.map((row) => {
     const item = record(row)
@@ -453,7 +439,7 @@ async function loadMembers(db: Loose, userId: string): Promise<OfficeMember[]> {
       id: String(item.id),
       email: String(item.email || ''),
       role,
-      canViewPl: item.can_view_pl === true,
+      canViewPl: cleanPermissions(item.permissions).pl,
       status,
     }
   }).filter((item) => item.status !== 'removed' && item.email)
@@ -763,8 +749,9 @@ export async function lookupStaffOffice(userId: string): Promise<boolean> {
   try {
     const supabase = createServerSupabase()
     const db = loose(supabase)
-    const result = await db.from('kpi_office_members').select('id').eq('member_user_id', userId).eq('status', 'active').limit(1)
-    return !result.error && Array.isArray(result.data) && result.data.length > 0
+    const result = await db.from('kpi_office_members').select('id, permissions').eq('member_user_id', userId).eq('status', 'active').limit(1)
+    if (result.error || !Array.isArray(result.data) || result.data.length === 0) return false
+    return cleanPermissions(record(result.data[0]).permissions).scorecard
   } catch {
     return false
   }
@@ -819,89 +806,5 @@ export async function removeClosedDate(date: string): Promise<{ ok: true } | { o
     return { ok: true }
   } catch {
     return { ok: false, error: 'Could not reopen that day. Try again.' }
-  }
-}
-
-async function sendInviteEmail(email: string, clinicName: string | null) {
-  const key = process.env.RESEND_API_KEY
-  if (!key) return
-  try {
-    const { Resend } = await import('resend')
-    const resend = new Resend(key)
-    const from = process.env.RESEND_FROM_EMAIL || 'NeuroChiro <hello@neurochiro.co>'
-    const clinic = clinicName || 'the office'
-    await resend.emails.send({
-      from,
-      to: email,
-      subject: `You are invited to the scorecard for ${clinic}`,
-      text: `Sign in at https://neurochiro.co/login with this email address, then open the KPI tracker. You can enter the daily numbers for ${clinic}.`,
-    })
-  } catch {
-    // The invite is saved even when the email cannot be sent.
-  }
-}
-
-export async function inviteOfficeMember(
-  email: string,
-  role: 'associate' | 'front_desk',
-  canViewPl: boolean,
-): Promise<{ ok: true; member: OfficeMember } | { ok: false; error: string }> {
-  try {
-    const session = await requireDoctor()
-    if ('error' in session) return { ok: false, error: session.error }
-    const denied = ownerOnly(session)
-    if (denied) return { ok: false, error: denied.error }
-    const cleaned = email.trim().toLowerCase()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return { ok: false, error: 'Enter a valid email address.' }
-    if (cleaned === session.email) return { ok: false, error: 'That is your own email.' }
-    const memberRole = role === 'front_desk' ? 'front_desk' : 'associate'
-    const existing = await session.db.from('kpi_office_members').select('id').eq('office_user_id', session.userId).eq('email', cleaned).maybeSingle()
-    let id = ''
-    if (!existing.error && record(existing.data).id) {
-      id = String(record(existing.data).id)
-      const updated = await session.db.from('kpi_office_members').update({
-        role: memberRole,
-        can_view_pl: Boolean(canViewPl),
-        status: 'invited',
-        member_user_id: null,
-        updated_at: new Date().toISOString(),
-      }).eq('id', id).eq('office_user_id', session.userId)
-      if (updated.error) return { ok: false, error: 'Could not send that invite. Try again.' }
-    } else {
-      const inserted = await session.db.from('kpi_office_members').insert({
-        office_user_id: session.userId,
-        email: cleaned,
-        role: memberRole,
-        can_view_pl: Boolean(canViewPl),
-        status: 'invited',
-      }).select('id').single()
-      if (inserted.error || !record(inserted.data).id) return { ok: false, error: 'Could not send that invite. Try again.' }
-      id = String(record(inserted.data).id)
-    }
-    await sendInviteEmail(cleaned, session.clinicName)
-    return {
-      ok: true,
-      member: { id, email: cleaned, role: memberRole, canViewPl: Boolean(canViewPl), status: 'invited' },
-    }
-  } catch {
-    return { ok: false, error: 'Could not send that invite. Try again.' }
-  }
-}
-
-export async function removeOfficeMember(memberId: string): Promise<{ ok: true } | { ok: false; error: string }> {
-  try {
-    const session = await requireDoctor()
-    if ('error' in session) return { ok: false, error: session.error }
-    const denied = ownerOnly(session)
-    if (denied) return { ok: false, error: denied.error }
-    if (!ID_PATTERN.test(memberId)) return { ok: false, error: 'That person is not on the list.' }
-    const { error } = await session.db.from('kpi_office_members').update({
-      status: 'removed',
-      updated_at: new Date().toISOString(),
-    }).eq('id', memberId).eq('office_user_id', session.userId)
-    if (error) return { ok: false, error: 'Could not remove that person. Try again.' }
-    return { ok: true }
-  } catch {
-    return { ok: false, error: 'Could not remove that person. Try again.' }
   }
 }

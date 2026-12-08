@@ -22,7 +22,7 @@ export type OfficeAlertResult = { emailed: boolean; texted: boolean; textHeld: b
 
 /**
  * Email and, when the office already opted into lead texts, text the office.
- * Does not text the community member. Does not create a contact_requests row.
+ * Does not text the patient. Does not create a contact_requests row.
  */
 export async function deliverVisitOfficeAlert(input: {
   visitId: string
@@ -96,7 +96,7 @@ export async function deliverVisitOfficeAlert(input: {
       officeBody: built.sms,
       doctor: target,
       patient: {
-        name: input.share.sharedFirstName || 'A community member',
+        name: input.share.sharedFirstName || 'A patient',
         phone: input.share.callbackPhone,
         email: input.share.sharedEmail,
         smsPhone: null,
@@ -115,7 +115,7 @@ export async function deliverVisitOfficeAlert(input: {
       officeBody: built.sms,
       doctor: target,
       patient: {
-        name: input.share.sharedFirstName || 'A community member',
+        name: input.share.sharedFirstName || 'A patient',
         phone: input.share.callbackPhone,
         email: input.share.sharedEmail,
         smsPhone: null,

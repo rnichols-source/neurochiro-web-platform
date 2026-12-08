@@ -13,13 +13,13 @@ export function nudgeCopy(plan: NudgePlan, input: { name: string; requestCount: 
   if (plan.kind === 'checkin') {
     const count = input.requestCount
     const subject = count === 0
-      ? 'How are community member requests going?'
-      : `You have ${count} community member request${count === 1 ? '' : 's'}`
+      ? 'How are patient requests going?'
+      : `You have ${count} patient request${count === 1 ? '' : 's'}`
     const body = [
       `Dr. ${name}, checking in on day ${plan.day}.`,
       count === 0
-        ? 'No community member requests are on your account yet.'
-        : `${count} community member request${count === 1 ? ' is' : 's are'} on your account.`,
+        ? 'No patient requests are on your account yet.'
+        : `${count} patient request${count === 1 ? ' is' : 's are'} on your account.`,
       'Did any of them come in? Each request has a one-click link: they came in, or they did not come in.',
       `Open them here: ${REQUESTS_URL}`,
     ].join(' ')
@@ -29,7 +29,7 @@ export function nudgeCopy(plan: NudgePlan, input: { name: string; requestCount: 
   if (step === 'activate_login') {
     return {
       subject: 'Activate your NeuroChiro portal',
-      body: `Dr. ${name}, your listing is live. Activate your login so you can answer community member requests: ${portal}`,
+      body: `Dr. ${name}, your listing is live. Activate your login so you can answer patient requests: ${portal}`,
       sms: `Dr. ${name}, activate your NeuroChiro portal: ${portal} Reply STOP to opt out.`.slice(0, 320),
     }
   }
@@ -56,7 +56,7 @@ export function nudgeCopy(plan: NudgePlan, input: { name: string; requestCount: 
   }
   return {
     subject: 'Add the mobile number for request texts',
-    body: `Dr. ${name}, add a US or Canadian mobile so community member requests can reach you by text: https://neurochiro.co/doctor/settings`,
+    body: `Dr. ${name}, add a US or Canadian mobile so patient requests can reach you by text: https://neurochiro.co/doctor/settings`,
     sms: `Dr. ${name}, add your mobile for NeuroChiro request texts: https://neurochiro.co/doctor/settings Reply STOP to opt out.`.slice(0, 320),
   }
 }

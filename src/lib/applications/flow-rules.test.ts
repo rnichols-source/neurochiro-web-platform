@@ -182,8 +182,8 @@ describe('signup country, duplicates, and consent', () => {
 
   it('says patient requests on the optional text consent', () => {
     assert.match(APPLICATION_SMS_CONSENT, /patient request/)
-    assert.equal(APPLICATION_SMS_CONSENT.includes('community member'), false)
-    assert.match(chargeApprovalCopy('$99', 'month'), /You're charged \$99\/month only if approved\. Cancel anytime\./)
+    assert.doesNotMatch(APPLICATION_SMS_CONSENT, /community member/i)
+    assert.match(chargeApprovalCopy('$99', 'month'), /You're charged \$99\/month only if approved\. 6-month commitment, then month to month\./)
     assert.match(chargeApprovalCopy('CA$139', 'year'), /CA\$139\/year/)
   })
 })

@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase-admin'
-import { retryPlanForDoctor } from './plan.ts'
+import { RETRY_START_WINDOW_MS, retryOrder, retryPlanForDoctor } from './plan.ts'
 import type { GoLiveStep } from './steps.ts'
 
 function db() {
@@ -47,9 +47,11 @@ export async function retryFailedGoLive(): Promise<{ doctors: number; ran: numbe
     .order('updated_at', { ascending: false })
     .limit(400)
   const byDoctor = new Map<string, { step: string; status: string }[]>()
+  const lastTouched = new Map<string, string>()
   for (const row of steps.data || []) {
     const doctorId = String(row.doctor_id || '')
     if (!doctorId) continue
+    if (!lastTouched.has(doctorId)) lastTouched.set(doctorId, String(row.updated_at || ''))
     const list = byDoctor.get(doctorId) || []
     list.push({ step: String(row.step || ''), status: String(row.status || '') })
     byDoctor.set(doctorId, list)
@@ -57,9 +59,13 @@ export async function retryFailedGoLive(): Promise<{ doctors: number; ran: numbe
 
   const { runDoctorGoLive } = await import('./orchestrator')
   let ran = 0
-  for (const [doctorId, rows] of byDoctor) {
+  const started = Date.now()
+  // Oldest first, so one doctor who keeps failing cannot starve the others. A run can take most of a minute and the
+  // cron is cut off at 60 seconds, so a new doctor is only started in the first part of the window. The rest go next time.
+  for (const [doctorId, rows] of retryOrder(byDoctor, lastTouched)) {
     const only = retryPlanForDoctor(rows)
     if (!only) continue
+    if (ran > 0 && Date.now() - started > RETRY_START_WINDOW_MS) break
     await runDoctorGoLive({ doctorId, source: 'retry', only: only as GoLiveStep[] })
     ran += 1
   }

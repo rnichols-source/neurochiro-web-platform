@@ -146,7 +146,8 @@ export type SummarizeOptions = {
   coupons?: Record<string, CouponBits>
 }
 
-const EXCLUDED_NAME = /elderberry|va letter|va nexus/i
+// NeuroChiro TV is a separate add-on (tracked on /admin/tv), not membership MRR.
+const EXCLUDED_NAME = /elderberry|va letter|va nexus|neurochiro tv/i
 const BASELINE_SKIP = new Set(['past_due', 'trialing', 'incomplete', 'incomplete_expired', 'unpaid', 'paused'])
 
 export function roundMoney(value: number): number {

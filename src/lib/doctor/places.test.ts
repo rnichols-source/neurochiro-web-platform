@@ -9,6 +9,8 @@ import {
   doctorNavId,
   DOCTOR_TOOL_LINKS,
   mobileClicks,
+  NETWORK_TABS,
+  REFER_HREF,
   billingGuideCopy,
   profileChecklist,
   usesOwnChrome,
@@ -83,8 +85,8 @@ test('profile checklist counts six sections and names what is left', () => {
   assert.equal(done.percent, 100)
 })
 
-test('desktop sidebar leads with today, people, home plans, profile, and help', () => {
-  const primary = ['/doctor/dashboard', '/doctor/people', '/doctor/care-sets', '/doctor/profile', '/doctor/help']
+test('desktop sidebar leads with today, people, home plans, network, profile, and help', () => {
+  const primary = ['/doctor/dashboard', '/doctor/people', '/doctor/care-sets', '/doctor/network', '/doctor/network/students', '/doctor/network/job-seekers', '/doctor/profile', '/doctor/help']
   const more = [
     '/doctor/messages',
     '/doctor/referral-network',
@@ -117,11 +119,31 @@ test('desktop sidebar leads with today, people, home plans, profile, and help', 
   assert.equal(DOCTOR_TOOL_LINKS.find((link) => link.label === 'Community')?.href, '/doctor/coming-soon#community')
   assert.equal(DOCTOR_TOOL_LINKS.some((link) => link.href === '/doctor/lives'), false)
   assert.equal(mobileClicks('/doctor/messages'), 1)
+  assert.equal(desktopClicks(REFER_HREF), 1)
+  assert.equal(mobileClicks(REFER_HREF), 1)
+})
+
+test('network tabs are refer, students, and job seekers with a plain line each', () => {
+  assert.deepEqual(NETWORK_TABS.map((tab) => tab.label), ['Refer', 'Students', 'Job seekers'])
+  assert.equal(NETWORK_TABS[0].href, REFER_HREF)
+  for (const tab of NETWORK_TABS) {
+    assert.equal(doctorNavId(tab.href), 'network', tab.href)
+    assert.equal(usesOwnChrome(tab.href), true, tab.href)
+    assert.ok(tab.detail.length > 20, tab.href)
+    assert.equal(/[\u2013\u2014]/.test(tab.detail), false, tab.href)
+  }
+  assert.equal(NETWORK_TABS.some((tab) => (tab.label as string) === 'Grow'), false)
 })
 
 test('this month reads requests and booked', () => {
   assert.equal(monthProofLine(7, 3), 'This month: 7 requests, 3 booked')
   assert.equal(monthProofLine(1, 1), 'This month: 1 request, 1 booked')
+})
+
+test('this month adds started care only when there is some', () => {
+  assert.equal(monthProofLine(6, 1, 0), 'This month: 6 requests, 1 booked')
+  assert.equal(monthProofLine(6, 1, 1), 'This month: 6 requests, 1 booked, 1 started care')
+  assert.equal(monthProofLine(1, 0, 2), 'This month: 1 request, 0 booked, 2 started care')
 })
 
 test('the next step is the profile until it is finished or skipped', () => {
@@ -163,19 +185,18 @@ test('the next step is the profile until it is finished or skipped', () => {
   assert.equal(clear[0].id, 'clear')
 })
 
-test('billing guide copy says community member and leaves the forms and CPT visit names', () => {
-  assert.equal(visibleCommunityCopy('Patients drop their city.'), 'Community members drop their city.')
+test('billing guide copy says patient and leaves the forms and CPT visit names', () => {
+  assert.equal(visibleCommunityCopy('Patients drop their city.'), 'Patients drop their city.')
   assert.equal(visibleCommunityCopy('E/M New Patient Level 2'), 'E/M New Patient Level 2')
   assert.equal(billingGuideCopy('letter', 'The patient presented on Monday.', 'content'), 'The patient presented on Monday.')
-  assert.equal(billingGuideCopy('code', 'Do NOT use for new patients.', 'content'), 'Do NOT use for new community members.')
+  assert.equal(billingGuideCopy('code', 'Do NOT use for new patients.', 'content'), 'Do NOT use for new patients.')
   assert.equal(billingGuideCopy('code', 'CPT 99202 -- Office Visit, New Patient, Level 2', 'content').includes('New Patient'), true)
-  assert.equal(billingGuideCopy('script', 'New Patient Verification Call Script', 'title'), 'New community member Verification Call Script')
+  assert.equal(billingGuideCopy('script', 'New Patient Verification Call Script', 'title'), 'New Patient Verification Call Script')
 })
 
-test('referral errors say community member', () => {
-  assert.equal(communityMemberCopy('Patient consent is required.'), 'Consent is required.')
-  assert.equal(communityMemberCopy("Enter the patient's first name."), "Enter the community member's first name.")
-  assert.equal(communityMemberCopy('You already sent this patient to that doctor.'), 'You already sent this community member to that doctor.')
-  assert.match(communityMemberCopy('You cannot refer a patient to yourself.'), /community member/)
-  assert.equal(communityMemberCopy('You cannot refer a patient to yourself.').includes('patient'), false)
+test('referral errors say patient', () => {
+  assert.equal(communityMemberCopy('Patient consent is required.'), 'Patient consent is required.')
+  assert.equal(communityMemberCopy("Enter the patient's first name."), "Enter the patient's first name.")
+  assert.equal(communityMemberCopy('You already sent this patient to that doctor.'), 'You already sent this patient to that doctor.')
+  assert.match(communityMemberCopy('You cannot refer a patient to yourself.'), /patient/)
 })

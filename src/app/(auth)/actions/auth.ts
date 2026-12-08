@@ -1,6 +1,7 @@
 'use server'
 
 import { createServerSupabase } from '@/lib/supabase-server'
+import { ONBOARDING_VIDEOS_URL } from '@/lib/onboarding-videos/config'
 import { redirect } from 'next/navigation'
 import { Automations } from '@/lib/automations'
 import { cookies } from 'next/headers'
@@ -11,6 +12,7 @@ import { isApplicationFlowEnabled } from '@/lib/applications/flag'
 import { ACCOUNT_CONTINUE_PATH } from '@/lib/applications/resume-path'
 import { ensureDraftApplication } from '@/lib/applications/store'
 import { safeReturnPath } from '@/lib/auth/safe-return-path'
+import { activeUsdDoctorPlan } from '@/lib/pricing'
 
 /**
  * Strips leading titles (Dr., Dr, Doctor) and trailing credentials (DC, D.C.)
@@ -74,7 +76,7 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
   const storedRole = ((profile as { role?: string | null } | null)?.role ?? '') as string
   let role = storedRole || 'doctor'
 
-  // A community member stays a community member. The stored role is `patient`.
+  // The stored role is `patient`, and the copy says patient.
   // An email that looks like a clinic is not a reason to become a doctor.
   // A blank role, or a patient row that already owns a doctors record, is the
   // existing correction for a claimed doctor profile.
@@ -132,6 +134,16 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
     'patient': '/portal',
   }
 
+  // A team login (front desk, associate, office manager) lands on the first
+  // area the doctor turned on for them. A doctor with their own listing never lands here.
+  if (role === 'office_staff' || role === 'patient') {
+    const { teamAccessForUser } = await import('@/lib/team/access')
+    const { teamHomePath } = await import('@/lib/team/permissions')
+    const team = await teamAccessForUser(data.user.id)
+    if (team && !team.isOwner) return redirect(teamHomePath(team.permissions))
+    if (role === 'office_staff') return redirect('/doctor/team/no-access')
+  }
+
   // Route to the correct dashboard based on role
   let destination = '/doctor/dashboard'; // Default
   if (dashboardMap[role]) {
@@ -141,10 +153,10 @@ export async function login(formData: FormData, redirectUrl?: string | null) {
   } else if (role.startsWith('student')) {
     destination = '/student/dashboard';
   } else {
-    const { createAdminClient } = await import('@/lib/supabase-admin')
-    const admin = createAdminClient() as any
-    const staff = await admin.from('kpi_office_members').select('id').eq('member_user_id', data.user.id).eq('status', 'active').limit(1)
-    destination = !staff.error && staff.data?.length ? '/doctor/people' : '/'
+    const { teamAccessForUser } = await import('@/lib/team/access')
+    const { teamHomePath } = await import('@/lib/team/permissions')
+    const team = await teamAccessForUser(data.user.id)
+    destination = team && !team.isOwner ? teamHomePath(team.permissions) : '/'
   }
 
   return redirect(destination)
@@ -168,10 +180,13 @@ export async function signInWithProvider(provider: 'google', redirectUrl?: strin
   }
   const supabase = createServerSupabase()
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://neurochiro.co'
+  const callback = next
+    ? `${siteUrl}/api/auth/callback?next=${encodeURIComponent(next)}`
+    : `${siteUrl}/api/auth/callback`
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: `${siteUrl}/api/auth/callback`,
+      redirectTo: callback,
     },
   })
   if (error) return redirect(`/login?error=${encodeURIComponent(error.message)}`)
@@ -273,7 +288,7 @@ export async function createAccountAction(formData: FormData, role: string, _tie
     try {
       const discordUrl = process.env.DISCORD_WEBHOOK_URL;
       if (discordUrl) {
-        const roleLabel = role === 'doctor' ? 'DOCTOR' : role === 'student' ? 'STUDENT' : 'COMMUNITY MEMBER';
+        const roleLabel = role === 'doctor' ? 'DOCTOR' : role === 'student' ? 'STUDENT' : 'PATIENT';
         const approachLabels: Record<string, string> = {
           nervous_system: '🧠 Nervous System Focused',
           structural: '🦴 Structural / Manual',
@@ -283,12 +298,12 @@ export async function createAccountAction(formData: FormData, role: string, _tie
           other: '❓ Other',
         };
         const approachLine = chiropracticApproach ? `\n**Approach:** ${approachLabels[chiropracticApproach] || chiropracticApproach}` : '';
-        const who = cleanDoctorName(name).firstName || (role === 'patient' ? 'New community member' : 'New doctor');
+        const who = cleanDoctorName(name).firstName || (role === 'patient' ? 'New patient' : 'New doctor');
         const headline = role === 'patient'
-          ? `🆕 **NEW COMMUNITY MEMBER**`
+          ? `🆕 **NEW PATIENT**`
           : `🆕 **NEW ${roleLabel} SIGNUP${flow ? ' — APPLICATION' : ' — PENDING APPROVAL'}**`;
         const footer = role === 'patient'
-          ? 'Free community membership. No approval step.'
+          ? 'Free to join. No approval step.'
           : flow
             ? 'Review at: https://neurochiro.co/admin/applications'
             : '⏳ Approve at: https://neurochiro.co/admin/moderation';
@@ -387,10 +402,10 @@ export async function claimDoctorProfileAction(userId: string, claimId: string) 
   try {
     await admin.from('notifications').insert({
       user_id: userId,
-      title: 'Profile Claimed — Welcome to NeuroChiro!',
-      body: 'Welcome to NeuroChiro! Book your onboarding call with Dr. Ray to activate your account and get the most out of your membership ($99/mo).',
+      title: 'Profile Claimed. Welcome to NeuroChiro!',
+      body: `Welcome to NeuroChiro! Watch your onboarding videos (about 9 minutes): ${ONBOARDING_VIDEOS_URL} When you finish, you get both interview links by email and text.`,
       type: 'system',
-      link: '/doctor/profile',
+      link: '/doctor/welcome-videos',
       priority: 'important',
     });
   } catch {}

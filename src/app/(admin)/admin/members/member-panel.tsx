@@ -72,6 +72,37 @@ export function MemberPanel({ detail, detailError }: { detail: MemberDetail | nu
           )
         ) : <p>No Stripe customer</p>}
       </section>
+      {detail.role === 'doctor' && detail.agreement ? (
+        <section className="space-y-1">
+          <h3 className="font-heading text-base font-bold">Membership agreement</h3>
+          <p>
+            {detail.agreement.label}
+            {detail.agreement.signedAt ? ` · ${when(detail.agreement.signedAt)}` : detail.agreement.sentAt ? ` · link sent ${when(detail.agreement.sentAt)}` : ' · link not sent yet'}
+          </p>
+          {detail.agreement.agreementId ? (
+            <a className="inline-flex min-h-11 items-center text-neuro-orange" href={`/admin/agreements/${detail.agreement.agreementId}/pdf`}>
+              Download signed copy
+            </a>
+          ) : null}
+          <Link className="inline-flex min-h-11 items-center text-neuro-orange" href="/admin/agreements">
+            Open membership agreements
+          </Link>
+        </section>
+      ) : null}
+      {detail.role === 'doctor' && detail.tv && detail.tv.length > 0 ? (
+        <section className="space-y-1">
+          <h3 className="font-heading text-base font-bold">NeuroChiro TV</h3>
+          {detail.tv.map((tv, index) => (
+            <p key={index}>
+              {tv.tier === 'custom' ? 'Custom' : 'Branded'}, {tv.billing}, {tv.screens} TV{tv.screens === 1 ? '' : 's'} · {tv.status.replace('_', ' ')}
+              {` · intake ${tv.intakeDone ? 'done' : 'not yet'} · ${tv.shipped ? 'shipped' : 'not shipped'} · ${tv.yodeckPaired ? 'paired' : 'not paired'}`}
+            </p>
+          ))}
+          <Link className="inline-flex min-h-11 items-center text-neuro-orange" href="/admin/tv">
+            Open NeuroChiro TV
+          </Link>
+        </section>
+      ) : null}
       <p>Last sign-in: {when(detail.lastSignIn)}</p>
       {detail.role === 'doctor' && detail.doctor ? <DoctorSections detail={detail} /> : null}
     </div>

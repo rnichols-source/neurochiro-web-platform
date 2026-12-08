@@ -52,6 +52,21 @@ export async function goLiveStepAlreadyOk(doctorId: string, step: GoLiveStep): P
   return Array.isArray(data) && data.length > 0
 }
 
+/** Fields any profile build filled for this doctor, from the saved build reports. Empty when none is on file. */
+export async function loadProfileFilledFields(doctorId: string): Promise<string[]> {
+  const fields = new Set<string>()
+  const add = (detail: unknown) => {
+    const report = detail && typeof detail === 'object' ? (detail as Record<string, unknown>).report : null
+    const filledList = report && typeof report === 'object' ? (report as Record<string, unknown>).filled : null
+    if (Array.isArray(filledList)) for (const field of filledList) if (typeof field === 'string') fields.add(field)
+  }
+  const steps = await db().from('doctor_go_live_steps').select('detail').eq('doctor_id', doctorId).eq('step', 'profile')
+  if (!steps.error) for (const row of (steps.data || []) as Record<string, unknown>[]) add(row.detail)
+  const jobs = await db().from('profile_build_jobs').select('extracted').eq('doctor_id', doctorId)
+  if (!jobs.error) for (const row of (jobs.data || []) as Record<string, unknown>[]) add(row.extracted)
+  return [...fields]
+}
+
 export async function countGoLiveStep(doctorId: string, step: GoLiveStep, status: GoLiveStatus): Promise<number> {
   const { count, error } = await db()
     .from('doctor_go_live_steps')

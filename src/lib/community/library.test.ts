@@ -80,7 +80,7 @@ test('the exercise library is the 28 complete plans, verbatim, without the 14 st
   assert.match(si.phases[0].exercises[0].description, /^Lie flat on your back with your lower legs supported on a chair or bench\./)
 })
 
-test('clinic branding is removed from what a community member reads', () => {
+test('clinic branding is removed from what a patient reads', () => {
   const raw = readFileSync(join(here, 'library/plans.json'), 'utf8')
   assert.match(raw, /Bring your shoes to Dr\. Ray for a wear-pattern check/)
   assert.match(raw, /talk to Dr\. Ray before starting cold exposure/)
@@ -91,11 +91,11 @@ test('clinic branding is removed from what a community member reads', () => {
   assert.match(shown, /talk to your NeuroChiro doctor before starting cold exposure/)
   assert.equal(forbiddenPhrase(guideBlob(remedyGuide())), null)
   assert.equal(forbiddenPhrase(chromeBlob()), null)
-  assert.doesNotMatch(chromeBlob(), /\bpatient\b/i)
+  assert.doesNotMatch(chromeBlob(), /community member/i)
   assert.equal(PUBLIC_ORIGIN, 'https://neurochiro.co')
 })
 
-test('a community member only sees exercise plans assigned to them', () => {
+test('a patient only sees exercise plans assigned to them', () => {
   const plans = libraryPlans()
   const rows = [
     { profileId: 'member-a', slug: 'si-joint' },
@@ -191,7 +191,7 @@ test('the medication calculator is not part of the guide or the new screens', ()
   const files = roots.flatMap((path) => (statSync(path).isDirectory() ? filesUnder(path) : [path]))
   const blob = files.map((file) => readFileSync(file, 'utf8')).join('\n')
   assert.doesNotMatch(blob, /doseWeight|Kid Dosage Calculator|0\.453592|doseCalc|Inter\(/)
-  assert.doesNotMatch(blob, /\bpatient\b/i)
+  assert.doesNotMatch(blob, /community member/i)
   assert.doesNotMatch(blob, /AlignLife|864-605-7544|PelhamFalls|Ask Dr\. Ray/)
 })
 

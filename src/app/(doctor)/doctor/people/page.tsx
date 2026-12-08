@@ -9,6 +9,7 @@ import { remedyChoices } from '@/lib/community/library-model'
 import { defaultTimesPerWeek } from '@/lib/doctor/follow-through'
 import { getDoctorTimezone } from '@/lib/doctor-timezone'
 import { practiceAccessForUser, staffMaySendHomePlan } from '@/lib/doctor/practice-access'
+import { OWNER_PERMISSIONS } from '@/lib/team/permissions'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +20,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const ctx = await getPortalContext()
   if (!ctx) redirect('/login')
   const practice = ctx.doctor?.id
-    ? { doctorId: ctx.doctor.id, state: ctx.doctor.state, country: ctx.doctor.country, staff: false }
+    ? { doctorId: ctx.doctor.id, state: ctx.doctor.state, country: ctx.doctor.country, staff: false, permissions: OWNER_PERMISSIONS }
     : await practiceAccessForUser(ctx.userId)
   if (!practice?.doctorId) {
     return (
@@ -44,8 +45,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const nowIso = new Date().toISOString()
   return (
     <div>
-      <DoctorBand place="people" title="People" subtitle={practice.staff ? 'Open a name, call or text them, then move the stage.' : 'Open a name, call them, then move the stage. Send a home plan in one tap.'} />
-      <PeopleDesk people={data.people} ready={data.ready} timeZone={timeZone} plans={plans} customSets={choices.customSets} remedies={remedies} followRows={follow.rows} nowIso={nowIso} canSendPlans={staffMaySendHomePlan(practice.staff)} openId={openId} plansOpen={plansOpen} />
+      <DoctorBand place="people" title="People" subtitle={practice.staff && !practice.permissions.home_plans ? 'Open a name, call or text them, then move the stage.' : 'Open a name, call them, then move the stage. Send a home plan in one tap.'} />
+      <PeopleDesk people={data.people} ready={data.ready} timeZone={timeZone} plans={plans} customSets={choices.customSets} remedies={remedies} followRows={follow.rows} nowIso={nowIso} canSendPlans={staffMaySendHomePlan(practice)} openId={openId} plansOpen={plansOpen} />
     </div>
   )
 }

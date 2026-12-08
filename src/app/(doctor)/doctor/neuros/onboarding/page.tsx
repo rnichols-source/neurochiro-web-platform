@@ -251,7 +251,7 @@ export default function NeurOSOnboarding() {
               </button>
             ))}
           </div>
-          <p className="text-xs text-gray-400 mt-4">Fee schedules for selected payers will be pre-loaded from our database. You can customize individual CPT code rates during your onboarding call with Dr. Ray.</p>
+          <p className="text-xs text-gray-400 mt-4">Fee schedules for selected payers will be pre-loaded from our database. You can customize individual CPT code rates in your portal.</p>
         </div>
       )}
 
@@ -299,7 +299,7 @@ export default function NeurOSOnboarding() {
             <label className="text-xs font-bold text-[#1E2D3B] tracking-wider">Practice Logo URL</label>
             <input value={config.practice_logo_url} onChange={e => updateField("practice_logo_url", e.target.value)}
               className="w-full mt-1 px-4 py-3 border-2 border-gray-200 rounded-xl text-sm focus:border-[#1E2D3B] outline-none" placeholder="https://your-site.com/logo.png" />
-            <p className="text-xs text-gray-400 mt-1">Enter a direct URL to your logo image, or upload one during your onboarding call.</p>
+            <p className="text-xs text-gray-400 mt-1">Enter a direct URL to your logo image, or upload one in your portal.</p>
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div>

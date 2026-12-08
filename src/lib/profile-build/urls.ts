@@ -199,3 +199,13 @@ function decode(value: string): string {
 function visibleText(html: string): string {
   return decode(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
 }
+
+/**
+ * Site builders serve a tiny blurred placeholder in the page and load the real photo later.
+ * Wix puts the resize recipe after the file id, so this swaps it for a sharp, web sized copy
+ * (the untouched original can be several megabytes, which is too large to save).
+ */
+export function fullSizeImageUrl(url: string): string {
+  const match = url.match(/^(https:\/\/static\.wixstatic\.com\/media\/([^/?#]+))\/v1\/(?:fill|fit|crop)\/[^?#]*(?:[?#].*)?$/i)
+  return match ? `${match[1]}/v1/fit/w_1600,h_1600,q_85/${match[2]}` : url
+}

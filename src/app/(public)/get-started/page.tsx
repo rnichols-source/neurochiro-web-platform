@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { createServerSupabase } from '@/lib/supabase-server'
@@ -7,12 +7,15 @@ import { ensureSignupDoctor } from '@/lib/applications/signup-doctor'
 import { loadApplicationGate } from '@/lib/applications/gate'
 import { referrerLabelForSlug } from '@/lib/member-referrals/db'
 import { MEMBER_REF_COOKIE, persistedRef, withReferralQuery } from '@/lib/member-referrals/logic'
+import { activeUsdDoctorPlan } from '@/lib/pricing'
+import { aboutSavings } from '@/lib/membership-agreement/commitment'
+import { initialApplicationCountry, visitorCountryForCopy } from '@/lib/applications/visitor-country'
 import GetStartedClient from './GetStartedClient'
 
 export default async function GetStartedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ref?: string }>
+  searchParams: Promise<{ ref?: string; country?: string }>
 }) {
   const params = await searchParams
   const jar = await cookies()
@@ -50,5 +53,20 @@ export default async function GetStartedPage({
   } catch {
     referredBy = null
   }
-  return <GetStartedClient applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} />
+  const plan = activeUsdDoctorPlan()
+  const requestHeaders = await headers()
+  const production = process.env.NODE_ENV === 'production'
+  const initialCountry = initialApplicationCountry({ headers: requestHeaders, queryCountry: params.country, production })
+  const visitorCountry = visitorCountryForCopy({ headers: requestHeaders, queryCountry: params.country, production })
+  return (
+    <GetStartedClient
+      applicationFlow={applicationFlow}
+      referralSlug={referralSlug}
+      referredBy={referredBy}
+      initialCountry={initialCountry}
+      visitorCountry={visitorCountry}
+      monthlyLabel={plan.perMonth}
+      annualLabel={`${plan.perYear}, save ${aboutSavings(plan.monthly, plan.annual)}`}
+    />
+  )
 }

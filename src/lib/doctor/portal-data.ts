@@ -7,6 +7,7 @@ import { weekStartKey } from '@/lib/community/phases'
 import { getDoctorTimezone } from '@/lib/doctor-timezone'
 import { greeting } from '@/lib/portal/greeting'
 import { getDoctorPortalStats } from '@/lib/portal/stats-load'
+import { zonedMonthRange } from '@/lib/portal/stats'
 import { listMyReferrals, listShortcuts } from '@/lib/referrals/data'
 import { statusLabel } from '@/lib/referrals/pure'
 import type { PortalContext } from '@/lib/portal/context'
@@ -20,7 +21,7 @@ import {
   type NextStep,
   type ProfileChecklist,
 } from '@/lib/doctor/places'
-import { historyForRequest, stageFromLegacy, visibleRequestContact, type StageEvent } from '@/lib/doctor/pipeline'
+import { historyForRequest, monthStageTotals, stageFromLegacy, visibleRequestContact, type StageEvent } from '@/lib/doctor/pipeline'
 import { isMissingTable } from '@/lib/leads/schema'
 import { countStudentsNear, listStudentDirectory } from '@/lib/doctor/student-directory'
 
@@ -149,7 +150,7 @@ export async function loadToday(ctx: PortalContext, skipProfile = false): Promis
   const thenItems: ThenItem[] = []
   const newestVisit = visitRows.find((item: { status?: string }) => item.status === 'requested') || visitRows[0]
   if (newestVisit) {
-    const who = newestVisit.shared_first_name || 'A community member'
+    const who = newestVisit.shared_first_name || 'A patient'
     thenItems.push({
       id: newestVisit.id,
       kind: 'Visit request',
@@ -190,37 +191,27 @@ export async function loadToday(ctx: PortalContext, skipProfile = false): Promis
     stepTotal: steps.filter((step) => step.id !== 'clear').length,
     thenItems,
     requestCount: stats?.patientRequests ? stats.patientRequests.total : null,
-    monthLine: doctorId ? await loadMonthProof(admin, doctorId, now) : null,
+    monthLine: doctorId ? await loadMonthProof(admin, doctorId, now, timeZone) : null,
     waitingPerson: newestVisit && (newestVisit.status === 'requested' || !newestVisit.status)
       ? { id: String(newestVisit.id), name: newestVisit.shared_first_name || 'Someone', phone: newestVisit.callback_phone || null }
       : null,
   }
 }
 
-async function loadMonthProof(admin: any, doctorId: string, now: Date): Promise<string | null> {
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString()
-  const view = await admin
-    .from('doctor_pipeline_monthly')
-    .select('request_count, scheduled_count')
-    .eq('doctor_id', doctorId)
-    .gte('month_start', start)
-    .lt('month_start', end)
-  if (!view.error && Array.isArray(view.data)) {
-    const requests = view.data.reduce((sum: number, row: { request_count?: number }) => sum + (row.request_count || 0), 0)
-    const booked = view.data.reduce((sum: number, row: { scheduled_count?: number }) => sum + (row.scheduled_count || 0), 0)
-    return monthProofLine(requests, booked)
-  }
+async function loadMonthProof(admin: any, doctorId: string, now: Date, timeZone: string): Promise<string | null> {
+  // Each request is logged as 'requested' when it arrives (database triggers),
+  // so the month is counted from the dated history in the doctor's own time zone.
+  const { start, end } = zonedMonthRange(now, timeZone)
   const events = await admin
     .from('doctor_request_stage_events')
-    .select('stage')
+    .select('pipeline_id, stage')
     .eq('doctor_id', doctorId)
-    .gte('happened_at', start)
-    .lt('happened_at', end)
+    .in('stage', ['requested', 'scheduled', 'started_care'])
+    .gte('happened_at', start.toISOString())
+    .lt('happened_at', end.toISOString())
   if (events.error || !Array.isArray(events.data)) return null
-  const requests = events.data.filter((row: { stage?: string }) => row.stage === 'requested').length
-  const booked = events.data.filter((row: { stage?: string }) => row.stage === 'scheduled').length
-  return monthProofLine(requests, booked)
+  const totals = monthStageTotals(events.data)
+  return monthProofLine(totals.requests, totals.booked, totals.startedCare)
 }
 
 export type PersonCard = {

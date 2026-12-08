@@ -23,7 +23,7 @@ export type PortalStats = {
 };
 
 export const PATIENT_REQUESTS_HINT =
-  'Community member requests: people who asked to book with you through NeuroChiro. The same person is counted once.';
+  'Patient requests: people who asked to book with you through NeuroChiro. The same person is counted once.';
 
 export const UNAVAILABLE_HINT = 'Not available yet.';
 
@@ -106,6 +106,13 @@ export function zonedMonthStart(now: Date, timeZone: string): Date {
     utc = wallAsUtc - zonedOffsetMs(new Date(utc), zone);
   }
   return new Date(utc);
+}
+
+/** The doctor's current local month as UTC instants: [start, end). */
+export function zonedMonthRange(now: Date, timeZone: string): { start: Date; end: Date } {
+  const start = zonedMonthStart(now, timeZone);
+  const end = zonedMonthStart(new Date(start.getTime() + 32 * 24 * 60 * 60 * 1000), timeZone);
+  return { start, end };
 }
 
 export function rangeStart(

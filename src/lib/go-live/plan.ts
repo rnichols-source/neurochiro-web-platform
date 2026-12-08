@@ -1,10 +1,12 @@
 import { toApplicationE164 } from '../applications/phone.ts'
 import { resolveStateCode } from '../resolve-state.ts'
 import { toE164 } from '../sms/phone.ts'
+import { NEW_USD_MONTHLY_URL } from '../pricing.ts'
 import { GO_LIVE_STEPS, type GoLiveStep } from './steps.ts'
 import { isDoctorMembershipProduct, isStudentProduct, type ProductHint } from './products.ts'
 
-export const DOCTOR_PAY_URL = 'https://buy.stripe.com/4gM14p3EHeEs8qyfas7wA0q'
+/** $199/month Payment Link for a new US member. */
+export const DOCTOR_PAY_URL = NEW_USD_MONTHLY_URL
 export const PORTAL_LOGIN_URL = 'https://neurochiro.co/login?next=%2Fdoctor%2Fdashboard'
 export const PORTAL_HOME_URL = 'https://neurochiro.co/doctor/dashboard'
 export const REQUESTS_URL = 'https://neurochiro.co/doctor/leads'
@@ -30,7 +32,8 @@ const NON_MEMBERSHIP = new Set([
 
 /** Recurring list prices, Dec 1 USD prices, founding currencies, and multi-office totals. */
 const KNOWN_AMOUNTS: Record<string, number[]> = {
-  usd: [9900, 99000, 19900, 199000, 16800, 168000, 30600, 306000],
+  // Dec 1, 2026 multi-office totals: $199 + $99 per extra office (2 to 6 offices), $1,990 + $990 per extra office.
+  usd: [9900, 99000, 19900, 199000, 16800, 168000, 30600, 306000, 29800, 39700, 49600, 59500, 69400, 298000, 397000, 496000, 595000, 694000],
   cad: [13900, 139000],
   aud: [12900, 129000],
   gbp: [7900, 79000],
@@ -761,14 +764,22 @@ export function nextNudge(input: {
   return { kind: 'setup', day, step, key }
 }
 
-/** Spotlight and IG Live booking links go out only after the onboarding call, and never on days 1-4. */
+/**
+ * Spotlight and IG Live booking links go out only after onboarding is done, and never on days 1-4.
+ * "Done" means the onboarding call was completed, or all required onboarding videos were finished.
+ * A member who already got the interview links email or text has both links, so they get no booking nudge.
+ */
 export function nextBookingNudge(input: {
   daysSinceLive: number
   onboardingCallCompleted: boolean
   done: Record<SetupStep, boolean>
   sentKeys: string[]
+  interviewLinksEmailed?: boolean
+  onboardingVideosCompleted?: boolean
 }): NudgePlan | null {
-  if (!input.onboardingCallCompleted || input.daysSinceLive < 5) return null
+  if (input.interviewLinksEmailed) return null
+  const ready = input.onboardingCallCompleted || input.onboardingVideosCompleted === true
+  if (!ready || input.daysSinceLive < 5) return null
   const sent = new Set(input.sentKeys)
   const step = nextUnfinishedStep(input.done, AFTER_CALL_SETUP)
   if (!step) return null
@@ -904,6 +915,14 @@ export function unmatchedPaymentLine(name: string | null | undefined, email: str
   const address = (email || '').trim()
   const payer = who && address ? `${who}/${address}` : who || address || 'unknown'
   return `needs review: payment from ${payer} matched no listing`
+}
+
+/** A new doctor is only started this long after the retry cron began. The cron is cut off at 60 seconds. */
+export const RETRY_START_WINDOW_MS = 15_000
+
+/** Doctors whose last activity is oldest go first, so one that keeps failing cannot starve the others. */
+export function retryOrder<T>(byDoctor: Map<string, T>, lastTouched: Map<string, string>): [string, T][] {
+  return [...byDoctor.entries()].sort((a, b) => (lastTouched.get(a[0]) || '').localeCompare(lastTouched.get(b[0]) || ''))
 }
 
 export function retryPlanForDoctor(rows: { step: string; status: string }[]): GoLiveStep[] | null {
@@ -1071,7 +1090,7 @@ export type PromotionPlan =
   | { action: 'exclude'; reason: 'student' | 'vendor' | 'admin' }
   | { action: 'link_existing'; promoteRole: boolean }
 
-/** An existing community member becomes a doctor on the same auth user. Students stay students. */
+/** An existing patient becomes a doctor on the same auth user. Students stay students. */
 export function promotionPlan(input: {
   hasAccount: boolean
   hasDoctor: boolean

@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createServerSupabase } from "@/lib/supabase-server";
+import { activeUsdDoctorPlan } from "@/lib/pricing";
 import { z } from "zod";
+import { checkoutConsentParams } from "@/lib/membership-agreement/checkout-consent";
+import { AGREEMENT_VERSION } from "@/lib/membership-agreement/text";
 
 const checkoutSchema = z.object({
   billing: z.enum(["monthly", "annual"]).default("monthly"),
   tier: z.string().default("pro"),
 });
-
-const PLANS: Record<string, { monthly: number; annual: number; name: string }> = {
-  pro: { monthly: 9900, annual: 99000, name: "NeuroChiro Pro" },
-};
 
 export async function POST(req: Request) {
   try {
@@ -28,7 +27,11 @@ export async function POST(req: Request) {
     }
 
     const { billing, tier } = result.data;
-    const plan = PLANS[tier];
+    const doctorPlan = activeUsdDoctorPlan();
+    const plans: Record<string, { monthly: number; annual: number; name: string }> = {
+      pro: { monthly: doctorPlan.monthlyCents, annual: doctorPlan.annualCents, name: "NeuroChiro Pro" },
+    };
+    const plan = plans[tier];
     if (!plan) {
       return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
     }
@@ -39,6 +42,8 @@ export async function POST(req: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       payment_method_types: ["card"],
+      // Links the membership agreement at payment. The member signs it from their welcome email after paying.
+      ...checkoutConsentParams(isAnnual ? "annual" : "monthly"),
       subscription_data: {
         metadata: { userId, tier },
       },
@@ -58,6 +63,7 @@ export async function POST(req: Request) {
       metadata: {
         userId,
         tier,
+        agreement_terms_version: AGREEMENT_VERSION,
       },
     });
 

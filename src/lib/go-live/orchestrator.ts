@@ -1,19 +1,28 @@
 import 'server-only'
 
 import { approvalSmsFor } from '@/lib/applications/approval-sms'
+import { signingLinkForDoctor } from '@/lib/membership-agreement/link-service'
+import { markSent } from '@/lib/membership-agreement/store'
+import { canonicalizeSigningUrl, signingUrl } from '@/lib/membership-agreement/tokens'
 import { goLiveWelcomeEmail, welcomeHasOtherBookingLink, welcomeInputFromListing } from '@/lib/go-live/welcome-email'
+import { receiptFromInvoice, type ReceiptDetails } from '@/lib/go-live/receipt'
+import { welcomeProfileFor } from '@/lib/go-live/welcome-profile'
+import { handoffJson, handoffLines, launchHandoffFor } from '@/lib/go-live/launch-handoff'
 import { enqueueDoctorNotification } from '@/lib/doctor-joined-notify'
 import { queueInstagramBatch } from '@/lib/instagram/queue'
+import { reportLines } from '@/lib/profile-build/report'
 import { buildDoctorProfileNow } from '@/lib/profile-build/run'
 import { readSmsConfig } from '@/lib/sms/config'
 import { quoSend } from '@/lib/sms/quo'
+import { stripe } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { adminGoLiveSummary, minimumProfileGaps, PORTAL_LOGIN_URL, portalRecoveryLinkWanted, profileTierForDoctor, smsPromptRequired, welcomeSendDecision } from './plan.ts'
+import { adminGoLiveSummary, minimumProfileGaps, PORTAL_LOGIN_URL, PROFILE_WELCOME_ATTEMPTS, portalRecoveryLinkWanted, profileTierForDoctor, smsPromptRequired, welcomeSendDecision } from './plan.ts'
 import {
   acquireGoLiveLock,
   claimWelcomeStep,
   countGoLiveStep,
   goLiveStepAlreadyOk,
+  loadProfileFilledFields,
   openGoLiveRun,
   releaseGoLiveLock,
   saveGoLiveStep,
@@ -212,6 +221,8 @@ export async function runDoctorGoLive(input: {
   try {
     const live = sendsAreLive(doctor.is_test === true)
     const wanted = new Set(input.only || ['checkout', 'profile', 'portal', 'welcome', 'waitlist', 'instagram', 'summary'])
+    // A retry that rebuilds the profile can finish it, so the welcome is looked at in the same run. It still waits below if the profile is not ok.
+    if (input.source === 'retry' && wanted.has('profile')) wanted.add('welcome')
     await db().from('doctors').update({ go_live_flow_at: new Date().toISOString() }).eq('id', input.doctorId).is('go_live_flow_at', null)
     const runId = await openGoLiveRun(input.doctorId, input.source, !live)
     const results: GoLiveStepResult[] = []
@@ -224,6 +235,12 @@ export async function runDoctorGoLive(input: {
     async function done(step: GoLiveStep): Promise<boolean> {
       if (input.force) return false
       return goLiveStepAlreadyOk(input.doctorId, step)
+    }
+
+    // The function can be cut off (60 second limit) part way. A step that never saved a row would never be retried, so the summary
+    // starts as a failed row and is overwritten when it really runs. The retry cron then finds a run that stopped early.
+    if (wanted.has('summary') && !(await done('summary'))) {
+      await saveGoLiveStep(runId, input.doctorId, { step: 'summary', status: 'failed', reason: 'The run started and did not reach the summary. The retry will finish it.' })
     }
 
     if (wanted.has('checkout')) {
@@ -246,7 +263,10 @@ export async function runDoctorGoLive(input: {
       if (await done('profile')) {
         await keep({ step: 'profile', status: 'skipped', reason: 'Profile step already completed for this doctor.' })
       } else {
-        const built = await buildDoctorProfileNow(input.doctorId)
+        // Website search is a paid lookup. After 3 failed profile attempts it stops, so a bad listing cannot search every 15 minutes forever.
+        const earlierFailures = await countGoLiveStep(input.doctorId, 'profile', 'failed')
+        await saveGoLiveStep(runId, input.doctorId, { step: 'profile', status: 'failed', reason: 'The profile build started and did not finish. If this stays, the run was cut off and the retry will pick it up.' })
+        const built = await buildDoctorProfileNow(input.doctorId, { discover: earlierFailures < PROFILE_WELCOME_ATTEMPTS })
         await publishListing(doctor, input.source)
         const fresh = await loadDoctor(input.doctorId)
         const missing = minimumProfileGaps({
@@ -266,6 +286,7 @@ export async function runDoctorGoLive(input: {
           step: 'profile',
           status: built.ok ? 'ok' : 'failed',
           reason,
+          detail: { report: built.report, lines: reportLines(built.report) },
         })
       }
     }
@@ -332,6 +353,9 @@ export async function runDoctorGoLive(input: {
       const welcomeJustSent = results.some((step) => step.step === 'welcome' && step.status !== 'skipped')
       if (await done('summary') && !welcomeJustSent) {
         await keep({ step: 'summary', status: 'skipped', reason: 'Summary was already sent for this doctor.' })
+      } else if (await summaryShouldWait(input.doctorId, live)) {
+        // The hand-off to Member Onboarding says "start the 7 day welcome", so it goes out after the welcome email, not before.
+        await keep({ step: 'summary', status: 'failed', reason: 'Waiting for the welcome email. The hand-off to Member Onboarding goes out after it.' })
       } else {
         await keep(await sendSummary(doctor, results, live))
       }
@@ -343,11 +367,58 @@ export async function runDoctorGoLive(input: {
   }
 }
 
+/** True while the welcome is still held for the profile and has not been sent. A welcome that was tried and failed does not hold the summary. */
+async function summaryShouldWait(doctorId: string, live: boolean): Promise<boolean> {
+  if (!live) return false
+  const welcomeOk = await goLiveStepAlreadyOk(doctorId, 'welcome')
+  if (welcomeOk) return false
+  const profileOk = await goLiveStepAlreadyOk(doctorId, 'profile')
+  const profileFailures = await countGoLiveStep(doctorId, 'profile', 'failed')
+  return welcomeSendDecision({ profileOk, profileFailures, welcomeOk }) === 'wait_for_profile'
+}
+
+async function agreementLinkFor(doctorId: string): Promise<{ url: string; requestId: string } | null> {
+  if (!doctorId || process.env.MEMBERSHIP_AGREEMENT_WELCOME_LINK === 'false') return null
+  try {
+    const link = await signingLinkForDoctor(doctorId)
+    if ('error' in link) return null
+    const url = canonicalizeSigningUrl(link.url) || signingUrl(link.request.token)
+    if (!canonicalizeSigningUrl(url)) return null
+    return { url, requestId: link.request.id }
+  } catch {
+    return null
+  }
+}
+
+
+async function receiptForDoctor(doctor: Record<string, unknown>): Promise<ReceiptDetails | null> {
+  const subscriptionId = text(doctor.stripe_subscription_id)
+  const customerId = text(doctor.stripe_customer_id)
+  if (!subscriptionId && !customerId) return null
+  try {
+    const invoices = await stripe.invoices.list({
+      ...(subscriptionId ? { subscription: subscriptionId } : { customer: customerId }),
+      status: 'paid',
+      limit: 1,
+    })
+    return receiptFromInvoice(invoices.data[0] as unknown as Record<string, unknown>)
+  } catch (error) {
+    console.error('[go-live] could not load receipt', error instanceof Error ? error.name : 'error')
+    return null
+  }
+}
+
+/** The first-week note in the welcome is on only while Member Onboarding is covering that week. */
+function firstWeekNoteWanted(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.GO_LIVE_FIRST_WEEK_NOTE === 'true' || env.GO_LIVE_FIRST_WEEK_NOTE === '1'
+}
+
 async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Promise<GoLiveStepResult> {
   const email = text(doctor.email)
   const lastName = text(doctor.last_name) || text(doctor.first_name) || 'there'
   const url = profileUrl(text(doctor.slug))
-  const mail = goLiveWelcomeEmail(welcomeInputFromListing(doctor, url))
+  const welcomeInput = { ...welcomeInputFromListing(doctor, url), profile: welcomeProfileFor(doctor, await loadProfileFilledFields(text(doctor.id))), firstWeek: firstWeekNoteWanted() }
+  let mail = goLiveWelcomeEmail(welcomeInput)
   const mobile = firstAlert(doctor.lead_alert_phones)
   const prompt = smsPromptRequired({ phone: mobile, consent: Boolean(mobile) })
   if (prompt) {
@@ -360,19 +431,35 @@ async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Prom
     profileUrl: url,
   })
   if (welcomeHasOtherBookingLink(mail.html)) {
-    return { step: 'welcome', status: 'failed', reason: 'Welcome copy includes a booking link other than the onboarding call.' }
+    return { step: 'welcome', status: 'failed', reason: 'Welcome copy includes a booking link.' }
   }
   if (!live) {
     return {
       step: 'welcome',
       status: 'ok',
-      reason: `Would email ${email || 'the doctor'} the personal welcome and text the onboarding link. Nothing was sent.`,
+      reason: `Would email ${email || 'the doctor'} the personal welcome and text the onboarding videos link. Nothing was sent.`,
       detail: { subject: mail.subject, sms: sms?.body || null, profileUrl: url },
     }
   }
+  // Personal membership agreement link and receipt. Never blocks the welcome: if either cannot be made, the email still goes.
+  const agreement = await agreementLinkFor(text(doctor.id))
+  const receipt = await receiptForDoctor(doctor)
+  const receiptUrl = receipt?.url || ''
+  if (agreement || receipt) {
+    mail = goLiveWelcomeEmail({ ...welcomeInput, agreementUrl: agreement?.url, receipt })
+  }
+  const agreementIncluded = Boolean(agreement && mail.html.includes('/agreement/sign/'))
+  const receiptIncluded = Boolean(receiptUrl && mail.html.includes('YOUR RECEIPT'))
   let emailOk = false
   let smsReason = sms ? 'not sent' : 'No text consent or mobile on file.'
   if (email.includes('@')) emailOk = await sendPlainWelcome(mail)
+  if (emailOk && agreementIncluded && agreement) {
+    try {
+      await markSent(agreement.requestId, 'emailed')
+    } catch (error) {
+      console.error('[go-live] could not record agreement link as sent', error instanceof Error ? error.name : 'error')
+    }
+  }
   if (sms) {
     const runtime = readSmsConfig()
     if (!runtime.enabled) smsReason = 'SMS is switched off.'
@@ -385,7 +472,8 @@ async function sendWelcome(doctor: Record<string, unknown>, live: boolean): Prom
   return {
     step: 'welcome',
     status: ok ? 'ok' : 'failed',
-    reason: `${emailOk ? 'Welcome email sent.' : 'Welcome email failed.'} ${smsReason} Onboarding call link only.`,
+    reason: `${emailOk ? 'Welcome email sent.' : 'Welcome email failed.'} ${smsReason} ${agreementIncluded ? 'Agreement link included.' : 'Agreement link was not included.'} ${receiptIncluded ? 'Receipt included.' : 'Receipt was not included.'} Onboarding videos link only.`,
+    detail: { agreementIncluded, receiptIncluded },
   }
 }
 
@@ -424,13 +512,13 @@ async function sendWaitlist(doctorId: string, live: boolean): Promise<GoLiveStep
   try {
     const queued = await enqueueDoctorNotification(doctorId, !live, { immediate: true })
     if (!live) {
-      return { step: 'waitlist', status: 'ok', reason: `Would email and text ${queued.matchedCount} nearby community members. Nothing was sent.` }
+      return { step: 'waitlist', status: 'ok', reason: `Would email and text ${queued.matchedCount} nearby patients. Nothing was sent.` }
     }
     if (queued.exclusionReason === 'already_queued') {
       return { step: 'waitlist', status: 'ok', reason: 'Waitlist alerts were already queued for this doctor. Nobody is alerted twice.' }
     }
     if (!queued.queued && queued.matchedCount === 0) {
-      return { step: 'waitlist', status: 'ok', reason: queued.exclusionReason || 'No community members are waiting nearby.' }
+      return { step: 'waitlist', status: 'ok', reason: queued.exclusionReason || 'No patients are waiting nearby.' }
     }
     const secret = process.env.CRON_SECRET
     const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://neurochiro.co').replace(/\/$/, '')
@@ -444,7 +532,7 @@ async function sendWaitlist(doctorId: string, live: boolean): Promise<GoLiveStep
       status: 'ok',
       reason: queued.held
         ? `Matched ${queued.matchedCount}, held for review. ${queued.heldReason || ''}`.trim()
-        : `Queued email and text for ${queued.matchedCount} nearby community members.`,
+        : `Queued email and text for ${queued.matchedCount} nearby patients.`,
     }
   } catch (error) {
     return { step: 'waitlist', status: 'failed', reason: error instanceof Error ? error.message.slice(0, 300) : 'Waitlist alerts failed.' }
@@ -464,7 +552,23 @@ async function queueInstagram(doctorId: string, name: string, live: boolean): Pr
   }
 }
 
-async function sendSummary(doctor: Record<string, unknown>, steps: GoLiveStepResult[], live: boolean): Promise<GoLiveStepResult> {
+async function sendSummary(doctor: Record<string, unknown>, ranSteps: GoLiveStepResult[], live: boolean): Promise<GoLiveStepResult> {
+  // When the welcome went out in an earlier run, the hand-off still has to say so.
+  let steps = ranSteps
+  if (!ranSteps.some((step) => step.step === 'welcome')) {
+    const earlier = await db()
+      .from('doctor_go_live_steps')
+      .select('reason, detail')
+      .eq('doctor_id', text(doctor.id))
+      .eq('step', 'welcome')
+      .eq('status', 'ok')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (earlier.data) {
+      steps = [...ranSteps, { step: 'welcome', status: 'ok', reason: text(earlier.data.reason), detail: (earlier.data.detail || {}) as Record<string, unknown> }]
+    }
+  }
   const name = text(doctor.last_name) || text(doctor.first_name) || 'Doctor'
   const fresh = await loadDoctor(text(doctor.id)) || doctor
   const missing = minimumProfileGaps({
@@ -485,8 +589,14 @@ async function sendSummary(doctor: Record<string, unknown>, steps: GoLiveStepRes
     textSent,
   })
   const flagged = steps.some((step) => step.detail?.profileFailed === true)
+  const profileLines = steps.flatMap((step) => (
+    step.step === 'profile' && Array.isArray(step.detail?.lines)
+      ? (step.detail?.lines as unknown[]).filter((line): line is string => typeof line === 'string')
+      : []
+  ))
   const lines = [
-    ...steps.map((step) => `${step.step}: ${step.status} — ${step.reason}`),
+    ...steps.map((step) => `${step.step}: ${step.status}. ${step.reason}`),
+    ...profileLines,
     ...note.text.split('\n').filter((line) => line.startsWith('Profile went live') || line.startsWith('Missing:') || line.startsWith('No text sent')),
     ...(flagged ? ['Welcome was sent even though the profile step is still failing.'] : []),
   ]
@@ -499,7 +609,11 @@ async function sendSummary(doctor: Record<string, unknown>, steps: GoLiveStepRes
   try {
     const { Resend } = await import('resend')
     const resend = new Resend(key)
-    const html = `<h1>${subject}</h1><ul>${lines.map((line) => `<li>${line.replace(/</g, '')}</li>`).join('')}</ul>`
+    const handoff = launchHandoffFor(fresh, profileUrl(text(fresh.slug)), steps)
+    const clean = (line: string) => line.replace(/</g, '')
+    const html = `<h1>${subject}</h1><ul>${lines.map((line) => `<li>${clean(line)}</li>`).join('')}</ul>`
+      + `<h2>Hand off to Member Onboarding</h2><ul>${handoffLines(handoff).map((line) => `<li>${clean(line)}</li>`).join('')}</ul>`
+      + `<pre>${clean(handoffJson(handoff))}</pre>`
     const result = await resend.emails.send({
       from: 'NeuroChiro <support@neurochirodirectory.com>',
       to: [ADMIN_EMAIL],

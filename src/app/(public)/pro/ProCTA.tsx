@@ -1,29 +1,41 @@
 "use client";
 
+import { joinHref } from "@/lib/membership-agreement/links";
 import { useSearchParams } from "next/navigation";
 import { useProCountry } from "./ProCountryContext";
-import { CURRENCY_RATES, USD_MONTHLY, USD_ANNUAL } from "./currency-config";
+import { CURRENCY_RATES } from "./currency-config";
 
-const STRIPE_MONTHLY = process.env.NEXT_PUBLIC_STRIPE_PRO_MONTHLY || "";
-const STRIPE_ANNUAL = process.env.NEXT_PUBLIC_STRIPE_PRO_ANNUAL || "";
 const FIT_CALL_LINK = process.env.NEXT_PUBLIC_FIT_CALL_LINK || "";
 
 function buildLink(base: string, source: string) {
-  if (!base) return "#";
-  return `${base}${base.includes("?") ? "&" : "?"}client_reference_id=pro_${source}`;
+  return joinHref(base, source);
 }
 
-export default function ProCTA({ variant }: { variant: "hero" | "close" | "mid" }) {
+export default function ProCTA({
+  variant,
+  monthly,
+  annual,
+  monthlyHref,
+  annualHref,
+}: {
+  variant: "hero" | "close" | "mid";
+  monthly: number;
+  annual: number;
+  monthlyHref: string;
+  annualHref: string;
+}) {
   const searchParams = useSearchParams();
   const source = searchParams.get("source") || "direct";
   const { country } = useProCountry();
 
-  const monthlyLink = buildLink(STRIPE_MONTHLY, source);
-  const annualLink = buildLink(STRIPE_ANNUAL, source);
+  const monthlyLink = buildLink(monthlyHref, source);
+  const annualLink = buildLink(annualHref, source);
   const fitCallLink = FIT_CALL_LINK || "#";
 
   const isIntl = country !== "US" && country in CURRENCY_RATES;
   const usdSuffix = isIntl ? " USD" : "";
+  const savings = Math.round((monthly * 12 - annual) / 100) * 100;
+  const commitmentLine = `$${monthly}${usdSuffix}/mo, 6-month commitment. Or $${annual.toLocaleString("en-US")}${usdSuffix}/yr, save about $${savings.toLocaleString("en-US")}.`;
 
   if (variant === "hero") {
     return (
@@ -47,7 +59,7 @@ export default function ProCTA({ variant }: { variant: "hero" | "close" | "mid" 
               minWidth: 180,
             }}
           >
-            Join for ${USD_MONTHLY}{usdSuffix}/month
+            Join for ${monthly}{usdSuffix}/month
           </a>
           <a
             href={fitCallLink}
@@ -71,7 +83,10 @@ export default function ProCTA({ variant }: { variant: "hero" | "close" | "mid" 
           </a>
         </div>
         <p style={{ fontSize: 14, color: "#93A0AC", margin: "10px 0 0" }}>
-          Fifteen minutes. I&rsquo;ll pull up your city and show you exactly who&rsquo;s asking.
+          {commitmentLine} <a href="/membership-agreement" style={{ color: "#93A0AC", textDecoration: "underline" }}>Read the agreement.</a>
+        </p>
+        <p style={{ fontSize: 14, color: "#93A0AC", margin: "6px 0 0" }}>
+          Fit call: fifteen minutes. I&rsquo;ll pull up your city and show you exactly who&rsquo;s asking.
         </p>
       </div>
     );
@@ -79,6 +94,7 @@ export default function ProCTA({ variant }: { variant: "hero" | "close" | "mid" 
 
   if (variant === "mid") {
     return (
+      <>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         <a
           href={monthlyLink}
@@ -96,7 +112,7 @@ export default function ProCTA({ variant }: { variant: "hero" | "close" | "mid" 
             textAlign: "center",
           }}
         >
-          Join for ${USD_MONTHLY}{usdSuffix}/month
+          Join for ${monthly}{usdSuffix}/month
         </a>
         <a
           href={fitCallLink}
@@ -117,6 +133,8 @@ export default function ProCTA({ variant }: { variant: "hero" | "close" | "mid" 
           Book a Fit Call
         </a>
       </div>
+      <p style={{ fontSize: 14, color: "#93A0AC", margin: "10px 0 0" }}>{commitmentLine} <a href="/membership-agreement" style={{ color: "#93A0AC", textDecoration: "underline" }}>Read the agreement.</a></p>
+      </>
     );
   }
 
@@ -143,8 +161,9 @@ export default function ProCTA({ variant }: { variant: "hero" | "close" | "mid" 
               textAlign: "center",
             }}
           >
-            Join for ${USD_MONTHLY}{usdSuffix}/month
+            Join for ${monthly}{usdSuffix}/month
           </a>
+          <p style={{ fontSize: 13, color: "#93A0AC", margin: "6px 0 0", textAlign: "center" }}>6-month commitment, then month to month</p>
           <a
             href={annualLink}
             style={{
@@ -158,7 +177,7 @@ export default function ProCTA({ variant }: { variant: "hero" | "close" | "mid" 
               marginTop: 8,
             }}
           >
-            or ${USD_ANNUAL.toLocaleString()}{usdSuffix}/year (two months free)
+            or ${annual.toLocaleString("en-US")}{usdSuffix}/year, save about ${savings.toLocaleString("en-US")}
           </a>
         </div>
 

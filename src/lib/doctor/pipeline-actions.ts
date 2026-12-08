@@ -171,7 +171,7 @@ type RecommendPlan =
 export async function recommendHomePlan(input: { source: string; sourceId: string; plan: RecommendPlan }): Promise<Result> {
   const access = await requirePracticeAccess()
   if (!access) return fail('A doctor profile is required.')
-  if (!staffMaySendHomePlan(access.staff)) return fail('Sending a home plan stays on the doctor login.')
+  if (!staffMaySendHomePlan(access)) return fail('Sending a home plan is not turned on for your login. Ask the doctor.')
   const doctor = { userId: access.userId, doctorId: access.doctorId }
   const target = await requestTarget(doctor.doctorId, input.source, input.sourceId)
   if (!target) return fail('That patient is not in your list.')

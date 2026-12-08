@@ -26,7 +26,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
       <DoctorBand
         place="practice"
         title="Messages"
-        subtitle="Community members, doctors, and students, all in one inbox."
+        subtitle="Patients, doctors, and students, all in one inbox."
         bleed={false}
         icon={<MessagesIcon size={26} />}
       />

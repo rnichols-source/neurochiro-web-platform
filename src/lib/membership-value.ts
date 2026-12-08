@@ -8,7 +8,9 @@
  * No hardcoded follower counts. Say "our audience" not "185K."
  */
 
-// === DOCTOR PRO ($99/mo) ===
+import { activeUsdDoctorPlan } from './pricing.ts'
+
+// === DOCTOR PRO (US new-member price; see src/lib/pricing.ts) ===
 
 /** The 4 core deliverables — the pitch. Use for booth, first impression, one-liners. */
 export const DOCTOR_PRO_CORE = [
@@ -20,7 +22,7 @@ export const DOCTOR_PRO_CORE = [
 
 /** Full list — use on pricing page, onboarding gate, detailed views */
 export const DOCTOR_PRO_FEATURES_FULL = [
-  "Personal onboarding call with Dr. Ray",
+  "Eight short onboarding videos, about 9 minutes",
   "Your practice promoted to our audience every week",
   "Spotlight interview on YouTube + short-form clips for your social",
   "Featured on The Weekly Adjustment (live every Thursday)",
@@ -33,7 +35,7 @@ export const DOCTOR_PRO_FEATURES_FULL = [
 
 /** Compact list — use on signup pages, cards, limited space */
 export const DOCTOR_PRO_FEATURES_COMPACT = [
-  "Personal onboarding call with Dr. Ray",
+  "Eight short onboarding videos, about 9 minutes",
   "Your practice promoted to our audience every week",
   "Spotlight interview on YouTube + video clips",
   "Featured on The Weekly Adjustment (live show)",
@@ -59,7 +61,7 @@ export const DOCTOR_GUARANTEE = "In your first 60 days, I will personally onboar
 // === STUDENT ($33/mo) ===
 
 export const STUDENT_FEATURES_FULL = [
-  "Personal onboarding call with Dr. Ray",
+  "Eight short onboarding videos, about 9 minutes",
   "Monthly group call with Dr. Ray",
   "ChiroScore — universal candidate rating (0-100)",
   "ChiroMatch — get matched with top practices",
@@ -71,7 +73,7 @@ export const STUDENT_FEATURES_FULL = [
 ];
 
 export const STUDENT_FEATURES_COMPACT = [
-  "Personal onboarding call with Dr. Ray",
+  "Eight short onboarding videos, about 9 minutes",
   "Monthly group call with Dr. Ray",
   "ChiroMatch job matching",
   "Academy courses + interview prep",
@@ -83,14 +85,18 @@ export const STUDENT_FEATURES_COMPACT = [
 // === PRICING ===
 
 export const PRICING = {
-  doctor: {
-    monthly: 99,
-    annual: 990,
-    annualSavings: 198,
-    label: "Pro",
+  /** US rate for a doctor who has not subscribed yet. Existing members are not repriced here. */
+  get doctor() {
+    const rate = activeUsdDoctorPlan()
+    return {
+      monthly: rate.monthly,
+      annual: rate.annual,
+      annualSavings: rate.annualSavings,
+      label: "Pro" as const,
+    }
   },
   student: {
     monthly: 33,
-    label: "Student",
+    label: "Student" as const,
   },
-} as const;
+};

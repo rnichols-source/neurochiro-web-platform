@@ -6,6 +6,7 @@ import { deleteAccount } from "@/app/actions/account";
 import { listBlockedPeople, saveNotificationPrefs, unblockUser } from "@/app/actions/messaging-actions";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/portal/PageHeader";
+import Link from "next/link";
 import LeadTextAlerts from "./LeadTextAlerts";
 import OfficeAlerts from "./OfficeAlerts";
 import { useSettingsSeed } from "./seed";
@@ -102,6 +103,13 @@ export default function SettingsPage() {
     <div className="max-w-xl mx-auto py-8 px-6 space-y-10">
       <PageHeader title="Settings" description="Notifications, password, and account." />
 
+      {/* Team logins */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-6">
+        <h2 className="text-sm font-bold text-gray-400 tracking-wide mb-2">Team logins</h2>
+        <p className="text-sm text-neuro-navy">Give your front desk, associates, or office manager their own login, and choose what each person can open.</p>
+        <Link href="/doctor/team" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-neuro-orange px-4 text-sm font-bold text-white">Manage team logins</Link>
+      </div>
+
       {/* Email */}
       <div className="bg-white rounded-2xl border border-gray-100 p-6">
         <h2 className="text-sm font-bold text-gray-400 tracking-wide mb-4">Email</h2>
@@ -114,7 +122,7 @@ export default function SettingsPage() {
         <h2 className="text-sm font-bold text-gray-400 tracking-wide mb-4">Notifications</h2>
         <div className="space-y-4">
           {[
-            { key: 'appointment_requests', label: 'Appointment Requests', desc: 'When a community member requests an appointment' },
+            { key: 'appointment_requests', label: 'Appointment Requests', desc: 'When a patient requests an appointment' },
             { key: 'referrals', label: 'Referrals', desc: 'When a doctor sends you a referral' },
             { key: 'messages', label: 'Messages', desc: 'When you receive a new message' },
             { key: 'system_updates', label: 'Platform Updates', desc: 'News and feature updates from NeuroChiro' },

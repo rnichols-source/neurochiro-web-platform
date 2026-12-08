@@ -65,7 +65,7 @@ test.describe("homepage", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Open menu" }).click({ force: true });
     const find = page.getByRole("dialog").getByRole("link", { name: "Find a doctor", exact: true });
-    await expect(find).toHaveCount(2);
+    await expect(find).toHaveCount(1);
     for (const link of await find.all()) {
       await expect(link).toHaveAttribute("href", "/directory");
     }

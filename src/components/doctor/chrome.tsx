@@ -62,7 +62,7 @@ export function SubTabs({
             key={tab.href}
             href={tab.href}
             aria-current={on ? 'page' : undefined}
-            className={`dp-ui flex min-h-11 flex-1 items-center justify-center rounded-xl px-2 text-[14px] font-extrabold ${on ? 'bg-white text-[#5C3473]' : 'text-white'}`}
+            className={`dp-ui flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl px-2 text-[14px] font-extrabold ${on ? 'bg-white text-[#5C3473]' : 'text-white'}`}
           >
             {tab.label}
           </Link>

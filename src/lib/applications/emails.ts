@@ -1,8 +1,7 @@
 import { escapeHtml } from '../students/html.ts'
 import { PORTAL_LOGIN_URL, REFERRAL_URL, REQUESTS_URL } from '../go-live/plan.ts'
 import { safeApplicationUrl } from './apply-nav.ts'
-
-export const ONBOARDING_CALL_URL = 'https://calendly.com/drray-neurochirodirectory/neurochiro-onboarding-call'
+import { ONBOARDING_VIDEOS_URL } from '../onboarding-videos/config.ts'
 
 export const APPROVED_SUBJECT = "You're approved - welcome to NeuroChiro"
 
@@ -73,7 +72,7 @@ export function approvedWelcomeEmail(input: ApprovedWelcome): Mail {
       <p><a href="${escapeHtml(profile)}">${escapeHtml(profile)}</a></p>
       <p>${started}${receiptHtml}</p>
       <p>New requests arrive by text and by email as soon as someone asks for your office. Reply to that text or email. Each request includes a one-click link: they came in, or they did not come in. The same list is in your portal: <a href="${escapeHtml(REQUESTS_URL)}">requests</a>.</p>
-      <p>The next step is your onboarding call. <a href="${escapeHtml(ONBOARDING_CALL_URL)}">Pick a time with Dr. Ray</a>.</p>
+      <p>The next step is eight short onboarding videos, about 9 minutes in all, that walk you through everything. When you finish, you automatically get both interview booking links by email and text. <a href="${escapeHtml(ONBOARDING_VIDEOS_URL)}">Watch your onboarding videos</a>.</p>
       <p>When a colleague joins from your link, you get a free month. <a href="${escapeHtml(REFERRAL_URL)}">Your referral program</a>.</p>
       <p>Dr. Ray</p>
     `,
@@ -108,7 +107,8 @@ export function unpaidEmail(to: string, firstName: string, payUrl: string, kind:
         : 'The card payment did not go through, so the listing is not public. Use this secure Stripe link to start the membership.'}</p>
       ${button(payUrl, bank ? 'Confirm your card' : 'Pay with Stripe')}
       <p>Your listing stays off the directory until that payment succeeds. Reply to this email if you need help.</p>
-      ${button(ONBOARDING_CALL_URL, 'Book your onboarding call')}
+      <p>After your membership starts, watch your onboarding videos (about 9 minutes). When you finish, you automatically get both interview booking links by email and text.</p>
+      ${button(ONBOARDING_VIDEOS_URL, 'Watch your onboarding videos')}
     `,
   }
 }

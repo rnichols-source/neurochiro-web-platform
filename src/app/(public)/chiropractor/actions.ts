@@ -6,6 +6,7 @@ import { cityToSlug, EMPTY_METROS } from '@/lib/city-data';
 import { getThresholds, THRESHOLD_DEFAULTS } from '@/lib/thresholds';
 import { excludeDemo } from '@/lib/directory/exclude-demo';
 import { excludeTestDoctors } from '@/lib/directory/visibility';
+import { cityCenterFromRows } from '@/lib/city-pages';
 const NEAREST_FALLBACK_COUNT = 5;
 
 export interface CityDoctor {
@@ -68,6 +69,25 @@ export async function getDoctorsNearCity(
     }))
     .filter((d: any) => d.distance_miles <= radiusMiles)
     .sort((a: any, b: any) => a.distance_miles - b.distance_miles);
+}
+
+/**
+ * City center for a slug that is not in the static lookup, taken from the
+ * doctors listed in that city. Saves a geocoder call for every new city.
+ */
+export async function getCityCenterFromDoctors(
+  slug: string,
+  state: string,
+): Promise<{ lat: number; lng: number } | null> {
+  const supabase = createAdminClient();
+  const { data } = await excludeTestDoctors(excludeDemo((supabase as any)
+    .from('doctors')
+    .select('city, state, latitude, longitude')
+    .eq('verification_status', 'verified')
+    .or('country.is.null,country.eq.US')
+    .eq('state', state)
+    .gt('latitude', 0)));
+  return cityCenterFromRows(slug, (data || []) as any[]);
 }
 
 /**

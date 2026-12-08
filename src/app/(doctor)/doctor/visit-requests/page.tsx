@@ -17,7 +17,7 @@ export default async function DoctorVisitRequestsPage() {
   if (!ctx.doctor?.id) {
     return (
       <div>
-        <PageHeader title="Visit requests" description="Requests from community members show up here." />
+        <PageHeader title="Visit requests" description="Requests from patients show up here." />
         <EmptyState icon={Bell} title="No office on this login" sentence="A doctor profile is required before visit requests can land here." />
       </div>
     )
@@ -33,7 +33,7 @@ export default async function DoctorVisitRequestsPage() {
       />
       {!ready ? <p className="text-sm text-portal-ink-2">Visit requests will show here when they come in.</p> : null}
       {ready && requests.length === 0 ? (
-        <EmptyState icon={Bell} title="No visit requests" sentence="When a community member asks to see you, it shows up here and in notifications." />
+        <EmptyState icon={Bell} title="No visit requests" sentence="When a patient asks to see you, it shows up here and in notifications." />
       ) : null}
       <ul className="space-y-3">
         {requests.map((request) => (
@@ -41,7 +41,7 @@ export default async function DoctorVisitRequestsPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-bold text-portal-ink">
-                  {request.sharedFirstName || 'A community member'}
+                  {request.sharedFirstName || 'A patient'}
                   {request.forFirstName ? ` · for ${request.forFirstName}` : ''}
                 </p>
                 <p className="mt-1 text-xs text-portal-ink-2">

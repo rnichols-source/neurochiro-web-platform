@@ -5,9 +5,11 @@ import { getBillingData, invalidateCurrentDoctorStripe } from './actions';
 import { ActivateProButtons, ManageBillingButton } from './BillingButtons';
 import { getPortalContext } from '@/lib/portal/context';
 import { PRO_PRICE_LABEL, type Membership } from '@/lib/portal/membership';
+import { activeUsdDoctorPlan } from '@/lib/pricing';
 import { billingView } from '@/lib/portal/billing-view';
 import { redirect } from 'next/navigation';
 import { portalTimer } from '@/lib/portal/timing';
+import { commitmentNotice } from '@/lib/membership-agreement/commitment';
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {
   const [ctx, params] = await Promise.all([getPortalContext(), searchParams]);
@@ -35,8 +37,9 @@ async function BillingLoaded({ membership }: { membership: Membership }) {
         ? `Your plan: Pro ${membership.priceLabel || PRO_PRICE_LABEL}. ${membership.status === 'canceled' ? 'Ends' : 'Renews'} ${renews || 'on your Stripe date'}.`
         : view === 'error'
           ? "We couldn't load your billing details right now."
-          : 'Your plan: Free. Activate Pro when you want community members to reach you.';
+          : 'Your plan: Free. Activate Pro when you want patients to reach you.';
   const showStripe = view === 'stripe' || view === 'included_with_stripe';
+  const newMember = activeUsdDoctorPlan();
 
   return (
     <div className="space-y-6">
@@ -72,13 +75,16 @@ async function BillingLoaded({ membership }: { membership: Membership }) {
           {membership.priceLabel ? <p className="text-2xl font-bold text-portal-ink">{membership.priceLabel}</p> : <p className="text-2xl font-bold text-portal-ink">Pro included</p>}
           {billing.subscription?.paymentMethod ? <p className="text-sm text-portal-ink-2">Card ending {billing.subscription.paymentMethod}</p> : null}
           {renews ? <p className="text-sm text-portal-ink-2">{membership.status === 'canceled' ? 'Ends' : 'Renews'} {renews}</p> : null}
+          {'commitmentEndsAt' in billing && billing.commitmentEndsAt ? (
+            <p className="rounded-lg bg-portal-surface px-3 py-2 text-sm text-portal-ink">{commitmentNotice(billing.commitmentEndsAt)}</p>
+          ) : null}
           <ManageBillingButton />
         </section>
       ) : null}
       {view === 'free' ? (
         <section className="bg-white border border-portal-border rounded-xl p-6">
           <h2 className="text-lg font-bold text-portal-ink">Activate Pro</h2>
-          <p className="mt-1 text-sm text-portal-ink-2">{PRO_PRICE_LABEL} or $990/year. Cancel anytime.</p>
+          <p className="mt-1 text-sm text-portal-ink-2">{newMember.perMonth} with a 6-month commitment, or {newMember.perYearSlash}. Checkout links the membership agreement, and you sign it after you pay.</p>
           <div className="mt-4"><ActivateProButtons /></div>
         </section>
       ) : null}

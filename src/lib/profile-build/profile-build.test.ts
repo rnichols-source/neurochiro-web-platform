@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { extractProfile } from './extract.ts'
+import { extractProfile, readSpacedAddress } from './extract.ts'
 import { applyResearch, decideListingPhone, draftFromExtraction, fillOnlyBlank, researchColumns } from './fill.ts'
 import type { PageDocument } from './types.ts'
 import { discoverTargets, isPublicHttpUrl } from './urls.ts'
@@ -113,7 +113,7 @@ describe('profile extraction', () => {
 describe('fill only blank fields', () => {
   const extracted = extractProfile(pages())
   const draft = draftFromExtraction(extracted, {
-    bio: 'Dr. Ada Lovelace helps community members understand how the nervous system adapts.',
+    bio: 'Dr. Ada Lovelace helps patients understand how the nervous system adapts.',
     shortIntro: 'Nervous system focused care in Greenville.',
     philosophy: 'The visit starts with what the nervous system is already doing.',
     faqs: [],
@@ -137,7 +137,7 @@ describe('fill only blank fields', () => {
     assert.equal(patch.clinic_name, 'Harbor Nervous System')
     assert.equal(patch.photo_url, 'https://cdn.example/headshot.jpg')
     assert.match(String(patch.hours), /Monday/)
-    assert.match(String(patch.bio), /community members/)
+    assert.match(String(patch.bio), /patients/)
     assert.equal(patch.timezone, 'America/New_York')
     assert.equal(patch.profile_built_at, NOW)
     assert.equal(patch.state, 'SC')
@@ -218,6 +218,16 @@ describe('fill only blank fields', () => {
     assert.equal(Object.hasOwn(patch, 'phone'), false)
   })
 
+  it('writes hours and first visit price without en or em dashes', () => {
+    const columns = researchColumns({
+      ...draftFromExtraction(extractProfile(pages()), emptyVoice(), '', ''),
+      hours: 'Monday\u2013Friday 8:30 AM\u201310:00 AM',
+      firstVisitPrice: '$120 \u2014 new patient special',
+    })
+    assert.equal(columns.hours, 'Monday-Friday 8:30 AM-10:00 AM')
+    assert.equal(columns.first_visit_price, '$120, new patient special')
+  })
+
   it('does not mark the profile built when research is still incomplete', () => {
     const patch = applyResearch({ profile_built_at: null, hours: '' }, draft, NOW, { complete: false })
     assert.equal(Object.hasOwn(patch, 'profile_built_at'), false)
@@ -226,20 +236,51 @@ describe('fill only blank fields', () => {
 })
 
 describe('NeuroChiro voice', () => {
-  it('says community members and drops AlignLife and Perfect Storm', () => {
-    const clean = sanitizeVoice('Patients love this. AlignLife trained the doctor. The Perfect Storm explains the pain. Community members are welcome.')
-    assert.equal(/patient/i.test(clean), false)
+  it('says patients and drops AlignLife and Perfect Storm', () => {
+    const clean = sanitizeVoice('Community members love this. AlignLife trained the doctor. The Perfect Storm explains the pain. Patients are welcome.')
+    assert.equal(/community member/i.test(clean), false)
     assert.equal(/alignlife/i.test(clean), false)
     assert.equal(/perfect storm/i.test(clean), false)
-    assert.match(clean, /Community members are welcome/)
+    assert.match(clean, /Patients love this/)
+    assert.match(clean, /Patients are welcome/)
     assert.equal(sanitizeVoice('The Perfect Storm.'), '')
   })
 
   it('puts the voice rules in the writing instructions', () => {
     const prompt = `${VOICE_INSTRUCTIONS}\n${buildVoicePrompt('PAGE home https://harbor.example')}`
-    assert.match(prompt, /community members/)
+    assert.match(prompt, /patients/)
+    assert.match(prompt, /cure/)
     assert.match(prompt, /AlignLife/)
     assert.match(prompt, /Perfect Storm/)
     assert.match(prompt, /Only use facts/)
+  })
+})
+
+describe('address with no comma after the street', () => {
+  it('reads the Family Connection style address from the footer and contact page', () => {
+    const footer = 'Phone (619) 818-7290 Location 5714 El Cajon Blvd. San Diego, CA 92115 Email hello@example.com'
+    assert.deepEqual(readSpacedAddress(footer), { street: '5714 El Cajon Blvd.', city: 'San Diego', state: 'CA', zip: '92115', country: 'US' })
+    const contact = 'Office admin: hello@example.com 5714 El Cajon BLVD.  San Diego Ca 92115 Newsletter'
+    assert.equal(readSpacedAddress(contact).state, 'CA')
+    assert.equal(readSpacedAddress(contact).city, 'San Diego')
+  })
+
+  it('keeps a suite and a multi word street', () => {
+    const found = readSpacedAddress('Visit us at 6100 Colleyville Blvd Ste 130 Colleyville TX 76034 today')
+    assert.equal(found.street, '6100 Colleyville Blvd Ste 130')
+    assert.equal(found.city, 'Colleyville')
+    assert.equal(found.zip, '76034')
+  })
+
+  it('does not guess from prices, phone numbers or a made up state', () => {
+    assert.equal(readSpacedAddress('Call 555 123 4567 or pay 100 Dollars Street Fair Zz 12345').street, '')
+    assert.equal(readSpacedAddress('We have 12 locations on Main Street in Springfield').street, '')
+  })
+
+  it('is used when the usual comma forms are missing', () => {
+    const pages: PageDocument[] = [{ url: 'https://x.example/contact', kind: 'contact', html: '<p>Location 5714 El Cajon Blvd. San Diego, CA 92115</p>' }]
+    const extracted = extractProfile(pages)
+    assert.equal(extracted.address, '5714 El Cajon Blvd.')
+    assert.equal(extracted.zipCode, '92115')
   })
 })
