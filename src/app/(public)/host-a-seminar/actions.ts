@@ -1,6 +1,8 @@
 'use server'
 import { stripe, PLANS } from '@/lib/stripe'
 import { createServerSupabase } from '@/lib/supabase-server'
+import { logResendResult } from '@/lib/email-sender'
+import { seminarsFrom } from '@/lib/seminars/emails'
 
 export async function createMemberSeminar(seminarData: {
   title: string; description: string; location: string; dates: string; registrationLink: string; price: string; capacity: string; hostEmail: string;
@@ -43,8 +45,8 @@ export async function createMemberSeminar(seminarData: {
     try {
       const { Resend } = await import('resend');
       const resend = new Resend(process.env.RESEND_API_KEY || '');
-      await resend.emails.send({
-        from: process.env.RESEND_FROM_SEMINARS || 'NeuroChiro Seminars <seminars@neurochiro.co>',
+      const sent = await resend.emails.send({
+        from: seminarsFrom(),
         to: [seminarData.hostEmail],
         subject: `Seminar submitted: "${seminarData.title}" — under review`,
         html: `
@@ -66,6 +68,7 @@ export async function createMemberSeminar(seminarData: {
           </div>
         `,
       });
+      logResendResult('[seminars] submission confirmation to host.', sent);
     } catch (emailErr) {
       console.error('Member seminar email failed:', emailErr);
     }

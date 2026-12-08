@@ -6,6 +6,8 @@ import { revalidatePath } from 'next/cache'
 import { stripe } from '@/lib/stripe'
 import { STUDENT_CONFIG } from '@/config/students'
 import { toPublicNames } from '@/lib/security/public-names'
+import { logResendResult } from '@/lib/email-sender'
+import { seminarsFrom } from '@/lib/seminars/emails'
 import { loadDoctorSeminars, loadEnhancedSeminarAnalytics, loadRecommendedSeminars } from './load'
 
 
@@ -192,8 +194,8 @@ export async function createSeminarAction(formData: FormData) {
     if (profile?.email) {
       const { Resend } = await import('resend');
       const resend = new Resend(process.env.RESEND_API_KEY || '');
-      await resend.emails.send({
-        from: process.env.RESEND_FROM_SEMINARS || 'NeuroChiro Seminars <seminars@neurochiro.co>',
+      const sent = await resend.emails.send({
+        from: seminarsFrom(),
         to: [profile.email],
         subject: `Seminar submitted: "${title}" — under review`,
         html: `
@@ -217,6 +219,7 @@ export async function createSeminarAction(formData: FormData) {
           </div>
         `,
       });
+      logResendResult('[seminars] submission confirmation to doctor.', sent);
     }
   } catch (emailErr) {
     console.error('Seminar confirmation email failed:', emailErr);

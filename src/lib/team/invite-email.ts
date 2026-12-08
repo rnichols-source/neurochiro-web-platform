@@ -1,6 +1,6 @@
 import 'server-only'
 import { wrapEmail } from '@/lib/email-template'
-import { TRANSACTIONAL_FROM } from '@/lib/email-sender'
+import { describeEmailError, TRANSACTIONAL_FROM } from '@/lib/email-sender'
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char))
@@ -13,21 +13,7 @@ export function teamJoinUrl(token: string): string {
 
 export type TeamInviteSendResult = { sent: true; error: null } | { sent: false; error: string }
 
-/** Turns a Resend error or a thrown error into a short message for the logs and the team log. */
-export function describeEmailError(error: unknown): string {
-  if (!error) return 'Unknown email error'
-  if (typeof error === 'string') return error.slice(0, 500)
-  if (error instanceof Error) return `${error.name}: ${error.message}`.slice(0, 500)
-  if (typeof error === 'object') {
-    const e = error as { name?: unknown; message?: unknown; statusCode?: unknown }
-    const name = typeof e.name === 'string' ? e.name : ''
-    const message = typeof e.message === 'string' ? e.message : ''
-    const status = typeof e.statusCode === 'number' ? ` (HTTP ${e.statusCode})` : ''
-    const text = [name, message].filter(Boolean).join(': ')
-    return (text || 'Unknown email error') + status
-  }
-  return 'Unknown email error'
-}
+export { describeEmailError }
 
 /** Sends the one time join link. Reports whether it went out, and why not when it did not. */
 

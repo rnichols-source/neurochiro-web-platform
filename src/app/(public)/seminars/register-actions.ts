@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { buildFeaturedCheckoutSession, buildPackageCheckoutSession, buildTicketCheckoutSession } from "@/lib/seminars/checkout-params";
 import { hostApplicationReceived, rsvpConfirmed, seminarsFrom } from "@/lib/seminars/emails";
+import { logResendResult } from "@/lib/email-sender";
 import { formatDateRange } from "@/lib/seminars/format";
 import { memberTicketPrice } from "@/lib/seminars/utm";
 import { STUDENT_CONFIG } from "@/config/students";
@@ -54,12 +55,13 @@ export async function rsvpForSeminar(slug: string, formData: FormData) {
     const { Resend } = await import("resend");
     const when = formatDateRange(seminar.startDate, seminar.endDate, seminar.timeZone, seminar.dates);
     const mail = rsvpConfirmed({ title: seminar.title, slug: seminar.slug, when, registrationLink: seminar.registrationLink });
-    await new Resend(process.env.RESEND_API_KEY || "").emails.send({
+    const sent = await new Resend(process.env.RESEND_API_KEY || "").emails.send({
       from: seminarsFrom(),
       to: [email],
       subject: mail.subject,
       html: mail.html,
     });
+    logResendResult("[seminars] RSVP confirmation.", sent);
   } catch (error) {
     console.error("[seminars] rsvp email failed", error instanceof Error ? error.message : "send failed");
   }
@@ -222,8 +224,10 @@ export async function submitHostInterest(formData: FormData) {
       const { Resend } = await import("resend");
       const message = hostApplicationReceived(name);
       const resend = new Resend(process.env.RESEND_API_KEY);
-      await resend.emails.send({ from: seminarsFrom(), to: email, subject: message.subject, html: message.html });
-    } catch {
+      const sent = await resend.emails.send({ from: seminarsFrom(), to: email, subject: message.subject, html: message.html });
+      logResendResult("[seminars] host application received.", sent);
+    } catch (error) {
+      console.error("[seminars] host application email failed", error instanceof Error ? error.message : "send failed");
       // A missing or rejected sender must not fail a saved application.
     }
   }
