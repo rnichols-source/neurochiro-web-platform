@@ -7,7 +7,7 @@ import { seminarPerformance } from "@/lib/seminars/network";
 import { seminarTierFromListing } from "@/lib/seminars/promotion";
 import { EventPage, type EventSpeaker } from "@/components/seminars/EventPage";
 import { isUuid, slugify } from "@/lib/seminars/slug";
-import { formatDateRange, formatSeminarLocation, seminarMetaTitle } from "@/lib/seminars/format";
+import { formatDateRange, formatSeminarLocation, seminarMetaTitle, withoutDashes } from "@/lib/seminars/format";
 import { extractSponsors } from "@/lib/seminars/agenda";
 import { resolveSeminarHost } from "@/lib/seminars/host";
 import { breadcrumbJsonLd, seminarJsonLd } from "@/lib/seminars/jsonld";
@@ -65,9 +65,9 @@ export default async function SeminarLanding({ params, searchParams }: { params:
     const name = String(speaker.name || "Speaker");
     return {
       name,
-      title: speaker.title ? String(speaker.title) : null,
+      title: speaker.title ? withoutDashes(String(speaker.title)) : null,
       photoUrl: speaker.photo_url ? String(speaker.photo_url) : speaker.image_url ? String(speaker.image_url) : null,
-      bio: speaker.bio ? String(speaker.bio).slice(0, 280) : null,
+      bio: speaker.bio ? withoutDashes(String(speaker.bio)).slice(0, 280) : null,
       href: `/seminars/${seminar.slug}/speakers/${slugify(name)}`,
     };
   });
@@ -92,7 +92,7 @@ export default async function SeminarLanding({ params, searchParams }: { params:
         hostName={host.name}
         hostHref={host.verified && host.profileSlug ? `/directory/${host.profileSlug}` : null}
         hostMeta={host.verified ? seminar.hostDoctor?.clinic_name || null : null}
-        hostBio={seminar.instructorBio || (hostSummary?.bio ? String(hostSummary.bio).slice(0, 420) : null)}
+        hostBio={seminar.instructorBio || (hostSummary?.bio ? withoutDashes(String(hostSummary.bio)).slice(0, 420) : null)}
         speakers={speakers}
         outcomes={seminar.outcomes || []}
         audiences={audiences}
@@ -137,8 +137,8 @@ export default async function SeminarLanding({ params, searchParams }: { params:
                 <div className="mt-3 space-y-3">
                   {faqs.map((item, index) => (
                     <details key={index} className="rounded-2xl bg-white p-4">
-                      <summary className="cursor-pointer font-bold text-neuro-navy">{String(item.question || item.q || "Question")}</summary>
-                      <p className="mt-2 text-sm text-gray-700">{String(item.answer || item.a || "")}</p>
+                      <summary className="cursor-pointer font-bold text-neuro-navy">{withoutDashes(String(item.question || item.q || "Question"))}</summary>
+                      <p className="mt-2 text-sm text-gray-700">{withoutDashes(String(item.answer || item.a || ""))}</p>
                     </details>
                   ))}
                 </div>

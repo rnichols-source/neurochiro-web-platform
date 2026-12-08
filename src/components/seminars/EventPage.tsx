@@ -115,7 +115,7 @@ export function EventPage(props: EventPageProps) {
         </a>
       ) : null}
       {canRegister ? <p className="mt-2 text-center text-xs text-gray-500">Opens the host&apos;s registration page. NeuroChiro tracks the click for the host&apos;s report.</p> : null}
-      {showInterest ? <p className="mt-4 rounded-2xl bg-neuro-cream px-4 py-3 text-sm font-bold text-neuro-navy">{props.interestCount} doctors have clicked Register or saved a reminder</p> : null}
+      {showInterest ? <p className="mt-4 rounded-2xl bg-neuro-cream px-4 py-3 text-sm font-bold text-neuro-navy">{props.interestCount} people have clicked Register or saved a reminder</p> : null}
       {props.memberNote ? <div className="mt-4 text-sm text-gray-600">{props.memberNote}</div> : null}
       {seminar.upcoming && (calendar || props.calendarIcsHref) ? (
         <div className="mt-5 flex flex-wrap gap-2 border-t border-black/5 pt-4 text-sm font-bold">
