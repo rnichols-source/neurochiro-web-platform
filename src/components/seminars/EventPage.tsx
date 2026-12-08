@@ -42,6 +42,8 @@ export type EventPageProps = {
   afterContent?: ReactNode;
   banner?: ReactNode;
   canceled?: boolean;
+  /** Sample listing: no registering, an "Example listing" badge, and CTAs point to the host page. */
+  example?: boolean;
 };
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -77,7 +79,8 @@ export function EventPage(props: EventPageProps) {
   const agenda = normalizeAgenda(seminar.schedule);
   const calendar = googleCalendarUrl(seminar);
   const badge = tierBadge(props.tierId, { upcoming: seminar.upcoming });
-  const canRegister = seminar.upcoming && Boolean(seminar.registrationLink);
+  const example = Boolean(props.example);
+  const canRegister = !example && seminar.upcoming && Boolean(seminar.registrationLink);
   const startIso = seminar.startDate ? `${seminar.startDate}T09:00:00` : null;
   const showInterest = typeof props.interestCount === "number" && props.interestCount >= 5;
 
@@ -115,9 +118,18 @@ export function EventPage(props: EventPageProps) {
         </a>
       ) : null}
       {canRegister ? <p className="mt-2 text-center text-xs text-gray-500">Opens the host&apos;s registration page. NeuroChiro tracks the click for the host&apos;s report.</p> : null}
+      {example ? (
+        <>
+          <button type="button" disabled aria-disabled="true" data-example-register className="mt-5 flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-2xl bg-neuro-orange-ink/40 px-5 text-base font-black text-white">
+            <Ticket className="h-5 w-5" aria-hidden /> Register
+          </button>
+          <p className="mt-2 text-center text-xs text-gray-500">Example listing. Nothing can be bought or registered here. On a real listing this button opens the host&apos;s registration page, and NeuroChiro counts every click for the host&apos;s report.</p>
+          <Link href="/seminars/host" className="mt-4 flex min-h-11 w-full items-center justify-center rounded-2xl border border-neuro-navy/15 px-5 text-sm font-black text-neuro-navy hover:bg-neuro-cream">Host a seminar like this</Link>
+        </>
+      ) : null}
       {showInterest ? <p className="mt-4 rounded-2xl bg-neuro-cream px-4 py-3 text-sm font-bold text-neuro-navy">{props.interestCount} people have clicked Register or saved a reminder</p> : null}
       {props.memberNote ? <div className="mt-4 text-sm text-gray-600">{props.memberNote}</div> : null}
-      {seminar.upcoming && (calendar || props.calendarIcsHref) ? (
+      {!example && seminar.upcoming && (calendar || props.calendarIcsHref) ? (
         <div className="mt-5 flex flex-wrap gap-2 border-t border-black/5 pt-4 text-sm font-bold">
           {calendar ? <a href={calendar} className="inline-flex min-h-11 items-center rounded-xl border border-black/10 px-3 text-neuro-navy">Google Calendar</a> : null}
           {props.calendarIcsHref ? <a href={props.calendarIcsHref} className="inline-flex min-h-11 items-center rounded-xl border border-black/10 px-3 text-neuro-navy">Apple or Outlook</a> : null}
@@ -136,6 +148,7 @@ export function EventPage(props: EventPageProps) {
             {props.banner}
             <p className="text-sm font-bold text-white/70"><Link href="/seminars" className="hover:text-white">Seminars</Link>{place ? ` / ${place}` : ""}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
+              {example ? <span data-example-badge className="inline-flex items-center rounded-full bg-amber-300 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-neuro-navy">Example listing</span> : null}
               {badge ? <TierBadge label={badge.label} tier={badge.tier} /> : null}
               {seminar.ceHours ? <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-white">{seminar.ceHours} CE hours</span> : null}
               {!seminar.upcoming ? <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-white">Past event</span> : null}
@@ -159,7 +172,12 @@ export function EventPage(props: EventPageProps) {
                   <Ticket className="h-5 w-5" aria-hidden /> Register · {price}
                 </a>
               ) : null}
-              <ShareBar title={seminar.title} url={props.shareUrl} />
+              {example ? (
+                <Link id="hero-register" href="/seminars/host" className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-neuro-orange-ink px-6 text-base font-black text-white shadow-lg shadow-black/20 transition hover:brightness-110">
+                  Host a seminar like this
+                </Link>
+              ) : null}
+              {example ? null : <ShareBar title={seminar.title} url={props.shareUrl} />}
               {seminar.upcoming && startIso ? <CountdownChip target={startIso} label="Starts in" /> : null}
             </div>
             {props.canceled ? <p className="mt-4 text-sm text-white/80">Checkout was canceled. Your seat was not reserved.</p> : null}
@@ -328,6 +346,7 @@ export function EventPage(props: EventPageProps) {
       </div>
 
       {canRegister ? <StickyRegister href={props.registerHref} price={price} label="Register" /> : null}
+      {example ? <StickyRegister href="/seminars/host" price="Example listing" label="Host yours" /> : null}
     </main>
   );
 }

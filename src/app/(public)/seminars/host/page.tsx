@@ -68,6 +68,7 @@ export default async function HostPage({ searchParams }: { searchParams: Promise
           <p className="relative mt-4 max-w-2xl text-lg text-white/75">Most event listings are a link and a hope. Every NeuroChiro listing comes with a tracked registration link, a promotion calendar with real dates, and a report with views and registrations. Every seminar is reviewed before it goes live.</p>
           <div className="relative mt-6 flex flex-wrap gap-3">
             <a href="#tiers" className="inline-flex min-h-12 items-center rounded-2xl bg-neuro-orange-ink px-6 text-base font-black text-white">See tiers</a>
+            <Link href="/seminars/example" className="inline-flex min-h-12 items-center rounded-2xl border border-white/20 px-6 text-base font-black text-white">See what your listing looks like</Link>
             <a href="#roi" className="inline-flex min-h-12 items-center rounded-2xl border border-white/20 px-6 text-base font-black text-white">Run your numbers</a>
             {showSample ? <Link href="/seminars/preview/balance-2027/host" className="inline-flex min-h-12 items-center rounded-2xl border border-white/20 px-6 text-base font-black text-white">See a sample host dashboard</Link> : null}
           </div>
@@ -221,6 +222,14 @@ export default async function HostPage({ searchParams }: { searchParams: Promise
         {example ? (
           <p className="mt-8 text-sm text-gray-600">A live page looks like <Link className="font-bold text-neuro-orange-ink" href={`/seminars/${example.slug}`}>{example.title}</Link>.</p>
         ) : null}
+
+        <section className="mt-10 flex flex-col gap-4 rounded-3xl bg-white p-6 ring-1 ring-black/5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-2xl font-black text-neuro-navy">See what your listing looks like</h2>
+            <p className="mt-1 max-w-2xl text-sm text-gray-600">Open a full sample listing: hero, schedule, speakers, CE credit, location map, featured placement, and the promotion calendar. It is a sample and cannot be registered for.</p>
+          </div>
+          <Link href="/seminars/example" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-neuro-navy px-6 text-base font-black text-white">See an example listing</Link>
+        </section>
 
         <section className="mt-10 grid gap-8 rounded-3xl bg-white p-6 md:grid-cols-2">
           <div>
