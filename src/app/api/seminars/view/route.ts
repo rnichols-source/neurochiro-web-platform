@@ -11,6 +11,8 @@ const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lightho
  * per browser session (see ViewBeacon), so refreshes and bots without JS do not count.
  */
 export async function POST(request: Request) {
+  // Only production traffic counts. Preview deploys share the prod database.
+  if (process.env.VERCEL_ENV !== "production") return NextResponse.json({ ok: true, counted: false });
   const ua = request.headers.get("user-agent") || "";
   if (BOT.test(ua)) return NextResponse.json({ ok: true, counted: false });
   let slug = "";

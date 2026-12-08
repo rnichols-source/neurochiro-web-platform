@@ -32,7 +32,7 @@ export default function BalancePreviewPage() {
       heroFit="contain"
       shareUrl="https://www.neurochiro.co/seminars"
       banner={
-        <div data-preview-banner className="fixed inset-x-0 top-0 z-[60] bg-amber-300 px-4 py-2 text-center text-xs font-black text-neuro-navy">
+        <div data-preview-banner className="mb-5 rounded-2xl bg-amber-300 px-4 py-2 text-xs font-black text-neuro-navy">
           Preview only. Not live on neurochiro.co. Event details from NeuroInfiniti&apos;s public pages. <Link href="/seminars/preview/balance-2027/host" className="underline">See the host view</Link>
         </div>
       }

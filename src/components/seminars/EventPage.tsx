@@ -129,11 +129,11 @@ export function EventPage(props: EventPageProps) {
 
   return (
     <main data-nc-seminars="ready" data-event-page className="min-h-dvh bg-neuro-cream pb-28">
-      {props.banner}
       <section className="relative overflow-hidden bg-neuro-navy text-white">
         <div className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-neuro-orange-ink/20 blur-3xl" aria-hidden />
         <div className="relative mx-auto grid max-w-6xl gap-8 px-5 pb-10 pt-24 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:pt-28">
           <div>
+            {props.banner}
             <p className="text-sm font-bold text-white/70"><Link href="/seminars" className="hover:text-white">Seminars</Link>{place ? ` / ${place}` : ""}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {badge ? <TierBadge label={badge.label} tier={badge.tier} /> : null}
@@ -142,13 +142,13 @@ export function EventPage(props: EventPageProps) {
             </div>
             <h1 className="mt-4 text-4xl font-black leading-[1.05] tracking-tight text-white md:text-6xl">{seminar.title}</h1>
             {seminar.tagline ? <p className="mt-3 text-lg font-semibold text-white/80 md:text-xl">{seminar.tagline}</p> : null}
-            <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+            <dl className="mt-6 grid grid-cols-2 gap-3">
               {facts.map((fact) => (
-                <div key={fact.label} className="flex items-start gap-3 rounded-2xl bg-white/5 p-3 ring-1 ring-white/10">
+                <div key={fact.label} className="flex min-w-0 items-start gap-2 rounded-2xl bg-white/5 p-3 ring-1 ring-white/10 sm:gap-3">
                   <span className="mt-0.5 text-neuro-orange">{fact.icon}</span>
                   <div>
                     <dt className="text-[11px] font-black uppercase tracking-widest text-white/60">{fact.label}</dt>
-                    <dd className="font-bold text-white">{fact.value}</dd>
+                    <dd className="break-words text-sm font-bold text-white sm:text-base">{fact.value}</dd>
                   </div>
                 </div>
               ))}
@@ -252,7 +252,7 @@ export function EventPage(props: EventPageProps) {
                     <div className="flex h-full gap-4 rounded-3xl bg-white p-4 ring-1 ring-black/5">
                       {speaker.photoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={speaker.photoUrl} alt={speaker.name} className="h-20 w-20 shrink-0 rounded-2xl object-cover" loading="lazy" />
+                        <img src={speaker.photoUrl} alt={speaker.name} className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
                       ) : (
                         <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-neuro-navy text-xl font-black text-white">{initials(speaker.name)}</span>
                       )}

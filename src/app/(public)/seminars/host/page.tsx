@@ -45,7 +45,7 @@ export default async function HostPage({ searchParams }: { searchParams: Promise
     boardTotals(),
   ]);
   const example = upcoming[0];
-  const hostNames = [...new Set([...upcoming, ...pastEvents].map((seminar) => seminar.title.split(/\s+[|:]\s+|\s+\u2014\s+/)[0].trim()))].slice(0, 8);
+  const hostNames = [...new Set([...upcoming, ...pastEvents].map((seminar) => seminar.title.split(/\s+[|:]\s+|,\s+/)[0].trim()))].slice(0, 8);
   const showSample = previewPagesEnabled();
   const sampleTimeline = sampleFullLaunchTimeline();
   const supabase = createServerSupabase();

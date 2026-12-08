@@ -28,10 +28,10 @@ export default async function BalanceHostPreviewPage() {
   });
   return (
     <main data-nc-seminars="ready" className="min-h-dvh bg-neuro-cream px-5 pb-20 pt-28">
-      <div data-preview-banner className="fixed inset-x-0 top-0 z-[60] bg-amber-300 px-4 py-2 text-center text-xs font-black text-neuro-navy">
-        Preview of the host view. Tier, statuses, and results are example data. Directory counts are live.
-      </div>
       <div className="mx-auto max-w-4xl">
+        <div data-preview-banner className="mb-4 rounded-2xl bg-amber-300 px-4 py-2 text-xs font-black text-neuro-navy">
+          Preview of the host view. Tier, statuses, and results are example data. Directory counts are live.
+        </div>
         <p className="mb-4 text-sm font-bold text-gray-600"><Link href="/seminars/preview/balance-2027" className="text-neuro-orange-ink">Back to the event page</Link></p>
         <HostPromotionPanel
           title={balance2027.title}
