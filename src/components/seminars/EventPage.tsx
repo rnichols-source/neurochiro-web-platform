@@ -178,7 +178,7 @@ export function EventPage(props: EventPageProps) {
                 </Link>
               ) : null}
               {example ? null : <ShareBar title={seminar.title} url={props.shareUrl} />}
-              {seminar.upcoming && startIso ? <CountdownChip target={startIso} label="Starts in" /> : null}
+              {seminar.upcoming && startIso && !example ? <CountdownChip target={startIso} label="Starts in" /> : null}
             </div>
             {props.canceled ? <p className="mt-4 text-sm text-white/80">Checkout was canceled. Your seat was not reserved.</p> : null}
           </div>

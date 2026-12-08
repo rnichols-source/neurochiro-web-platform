@@ -68,7 +68,7 @@ export default async function HostPage({ searchParams }: { searchParams: Promise
           <p className="relative mt-4 max-w-2xl text-lg text-white/75">Most event listings are a link and a hope. Every NeuroChiro listing comes with a tracked registration link, a promotion calendar with real dates, and a report with views and registrations. Every seminar is reviewed before it goes live.</p>
           <div className="relative mt-6 flex flex-wrap gap-3">
             <a href="#tiers" className="inline-flex min-h-12 items-center rounded-2xl bg-neuro-orange-ink px-6 text-base font-black text-white">See tiers</a>
-            <Link href="/seminars/example" className="inline-flex min-h-12 items-center rounded-2xl border border-white/20 px-6 text-base font-black text-white">See what your listing looks like</Link>
+            <Link href="/seminars/example" className="inline-flex min-h-12 items-center rounded-2xl bg-white px-6 text-base font-black text-neuro-navy">See what your listing looks like</Link>
             <a href="#roi" className="inline-flex min-h-12 items-center rounded-2xl border border-white/20 px-6 text-base font-black text-white">Run your numbers</a>
             {showSample ? <Link href="/seminars/preview/balance-2027/host" className="inline-flex min-h-12 items-center rounded-2xl border border-white/20 px-6 text-base font-black text-white">See a sample host dashboard</Link> : null}
           </div>
