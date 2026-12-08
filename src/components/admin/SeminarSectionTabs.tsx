@@ -1,9 +1,10 @@
 import Link from 'next/link'
 
-export function SeminarSectionTabs({ active }: { active: 'listings' | 'approvals' }) {
+export function SeminarSectionTabs({ active }: { active: 'listings' | 'approvals' | 'new' }) {
   const items = [
     { id: 'listings' as const, href: '/admin/seminars', label: 'Listings' },
     { id: 'approvals' as const, href: '/admin/approvals/seminars', label: 'Approvals' },
+    { id: 'new' as const, href: '/admin/seminars/new', label: 'New listing' },
   ]
   return (
     <div className="mb-4 flex gap-2 overflow-x-auto">

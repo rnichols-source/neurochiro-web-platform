@@ -55,7 +55,7 @@ export async function approveSeminarAction(id: string) {
 
   const { error } = await supabase
     .from('seminars')
-    .update({ is_approved: true })
+    .update({ is_approved: true, status: 'published' })
     .eq('id', id)
 
   if (error) throw new Error("Failed to approve seminar")

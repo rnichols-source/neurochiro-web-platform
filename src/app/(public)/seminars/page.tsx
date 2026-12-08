@@ -236,11 +236,17 @@ export default async function SeminarsPage({ searchParams }: { searchParams: Pro
 
       <section className="mx-auto mb-10 max-w-6xl rounded-3xl bg-neuro-navy px-6 py-8 text-white">
         <h2 className="text-2xl font-black text-white">Host a seminar</h2>
-        <p className="mt-2 text-sm text-white/70">Everyone applies. Pro members pay to host too.</p>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-3">
-          <li className="rounded-2xl bg-white/10 p-4"><p className="font-black text-white">{SEMINAR_CONFIG.packages.single.name}</p><p>{formatMoney(SEMINAR_CONFIG.packages.single.priceUsd, "USD")}</p></li>
-          <li className="rounded-2xl bg-white/10 p-4"><p className="font-black text-white">{SEMINAR_CONFIG.packages.annual.name}</p><p>{formatMoney(SEMINAR_CONFIG.packages.annual.priceUsd, "USD")} / year</p></li>
-          <li className="rounded-2xl bg-white/10 p-4"><p className="font-black text-white">{SEMINAR_CONFIG.featuredAddon.name}</p><p>{formatMoney(SEMINAR_CONFIG.featuredAddon.priceUsd, "USD")}</p></li>
+        <p className="mt-2 text-sm text-white/70">Every seminar is reviewed. Pro members save on Listed and Boost.</p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {(["listed", "boost", "full_launch", "host_partner"] as const).map((tierId) => {
+            const tier = SEMINAR_CONFIG.tiers[tierId];
+            return (
+              <li key={tierId} className={`rounded-2xl p-4 ${tierId === SEMINAR_CONFIG.recommendedTier ? "bg-neuro-orange-ink" : "bg-white/10"}`}>
+                <p className="font-black text-white">{tier.name}</p>
+                <p>{formatMoney(tier.priceUsd, "USD")}{tier.mode === "subscription" ? " / year" : ""}</p>
+              </li>
+            );
+          })}
         </ul>
         <Link href="/seminars/host" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-neuro-orange-ink px-5 text-sm font-bold text-white">See host packages</Link>
       </section>

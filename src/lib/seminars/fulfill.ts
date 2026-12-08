@@ -5,6 +5,7 @@ export interface SeminarCheckout {
   currency?: string | null;
   customer_email?: string | null;
   payment_intent?: string | null;
+  subscription?: string | null;
   metadata?: Record<string, string | undefined> | null;
 }
 
@@ -22,7 +23,25 @@ export interface SeminarStore {
   enqueueReminders(registrationId: string, seminarId: string): Promise<void>;
   cancelPending(registrationId: string): Promise<void>;
   markRefunded(paymentIntentId: string): Promise<"refunded" | "already" | "missing">;
-  savePackage(input: { sessionId: string; packageId: string; userId: string; email: string | null }): Promise<void>;
+  savePackage(input: {
+    sessionId: string;
+    packageId: string;
+    userId: string;
+    email: string | null;
+    subscriptionId?: string | null;
+    amountTotal?: number | null;
+    currency?: string | null;
+    memberPrice?: boolean;
+  }): Promise<void>;
+  saveAddon?(input: {
+    sessionId: string;
+    addonId: string;
+    userId: string;
+    seminarId: string | null;
+    email: string | null;
+    amountTotal?: number | null;
+    currency?: string | null;
+  }): Promise<void>;
   saveFeatured(input: { sessionId: string; seminarId: string; userId: string }): Promise<void>;
   expirePackage(subscriptionId: string): Promise<void>;
 }
@@ -39,9 +58,11 @@ export function checkoutFromStripeSession(session: {
   customer_email?: string | null;
   customer_details?: { email?: string | null } | null;
   payment_intent?: string | { id?: string } | null;
+  subscription?: string | { id?: string } | null;
   metadata?: Record<string, string | undefined> | null;
 }): SeminarCheckout {
   const paymentIntent = session.payment_intent;
+  const subscription = session.subscription;
   return {
     id: session.id,
     payment_status: session.payment_status,
@@ -49,12 +70,13 @@ export function checkoutFromStripeSession(session: {
     currency: session.currency,
     customer_email: session.customer_details?.email || session.customer_email || null,
     payment_intent: typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id || null,
+    subscription: typeof subscription === "string" ? subscription : subscription?.id || null,
     metadata: session.metadata || null,
   };
 }
 
 export function isSeminarCheckout(type: string): boolean {
-  return type === "seminar_ticket" || type === "seminar_package" || type === "seminar_featured";
+  return type === "seminar_ticket" || type === "seminar_package" || type === "seminar_featured" || type === "seminar_addon";
 }
 
 export async function fulfillSeminarSession(store: SeminarStore, session: SeminarCheckout): Promise<{ result: string }> {
@@ -88,8 +110,33 @@ export async function fulfillSeminarSession(store: SeminarStore, session: Semina
       packageId: session.metadata?.package_id || "",
       userId: session.metadata?.host_user_id || "",
       email: session.customer_email || null,
+      subscriptionId: session.subscription || null,
+      amountTotal: session.amount_total ?? null,
+      currency: session.currency || null,
+      memberPrice: session.metadata?.member_price === "true",
     });
     return { result: "package" };
+  }
+
+  if (type === "seminar_addon") {
+    const addonId = session.metadata?.addon_id || "";
+    const seminarId = session.metadata?.seminar_id || null;
+    if (addonId === "featured" && seminarId) {
+      await store.saveFeatured({ sessionId: session.id, seminarId, userId: session.metadata?.host_user_id || "" });
+      return { result: "featured" };
+    }
+    if (store.saveAddon) {
+      await store.saveAddon({
+        sessionId: session.id,
+        addonId,
+        userId: session.metadata?.host_user_id || "",
+        seminarId,
+        email: session.customer_email || null,
+        amountTotal: session.amount_total ?? null,
+        currency: session.currency || null,
+      });
+    }
+    return { result: "addon" };
   }
 
   await store.saveFeatured({

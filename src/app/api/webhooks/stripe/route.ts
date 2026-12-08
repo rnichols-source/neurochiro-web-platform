@@ -40,7 +40,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const NON_MEMBERSHIP_TYPES = new Set(["synapse_seat", "seminar_package", "neurochiro_tv"]);
+const NON_MEMBERSHIP_TYPES = new Set(["synapse_seat", "seminar_package", "seminar_addon", "seminar_featured", "neurochiro_tv"]);
 
 function isNonMembershipType(metadata: { type?: string | null } | null | undefined): boolean {
   return NON_MEMBERSHIP_TYPES.has(metadata?.type || "");
