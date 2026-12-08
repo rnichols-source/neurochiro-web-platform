@@ -75,6 +75,11 @@ function actorName(access: TeamAccess): string {
   return access.name || access.email || (access.isOwner ? 'The doctor' : 'A teammate')
 }
 
+/** Team log detail for an invite email: whether it went out, and the email provider's error when it did not. */
+function emailDetail(delivery: { sent: boolean; error: string | null }): Record<string, unknown> {
+  return delivery.sent ? { emailSent: true } : { emailSent: false, emailError: delivery.error }
+}
+
 function refresh() {
   revalidatePath('/doctor/team')
   revalidatePath('/doctor/kpi')
@@ -224,7 +229,7 @@ export async function inviteTeammate(input: { email: string; name: string; prese
       memberId = String(inserted.data.id)
     }
 
-    const sent = await sendTeamInviteEmail({ to: email, name, clinicName: access.clinicName, inviterName: actorName(access), token })
+    const delivery = await sendTeamInviteEmail({ to: email, name, clinicName: access.clinicName, inviterName: actorName(access), token })
     await logTeamEvent({
       officeUserId: access.officeUserId,
       actorUserId: access.userId,
@@ -232,10 +237,10 @@ export async function inviteTeammate(input: { email: string; name: string; prese
       action: 'invited',
       memberId,
       memberEmail: email,
-      detail: { preset, areas: TEAM_PERMISSIONS.filter((key) => permissions[key]), emailSent: sent },
+      detail: { preset, areas: TEAM_PERMISSIONS.filter((key) => permissions[key]), ...emailDetail(delivery) },
     })
     refresh()
-    if (!sent) return { ok: true, message: `Saved, but the email to ${email} did not go out. Tap Resend invite in a minute.` }
+    if (!delivery.sent) return { ok: false, error: `Saved, but the email to ${email} did not go out. Tap Resend invite in a minute.` }
     return { ok: true, message: `Invite sent to ${email}. The link works for 7 days.` }
   } catch {
     return { ok: false, error: 'Could not save that invite. Try again.' }
@@ -334,7 +339,7 @@ export async function resendInvite(id: string): Promise<Result> {
       .eq('office_user_id', access.officeUserId)
     if (saved.error) return { ok: false, error: missingColumn(saved.error) ? NOT_READY : 'Could not resend. Try again.' }
     const email = String(current.email || '')
-    const sent = await sendTeamInviteEmail({
+    const delivery = await sendTeamInviteEmail({
       to: email,
       name: typeof current.full_name === 'string' ? current.full_name : null,
       clinicName: access.clinicName,
@@ -348,10 +353,10 @@ export async function resendInvite(id: string): Promise<Result> {
       action: 'invite_resent',
       memberId: String(current.id),
       memberEmail: email,
-      detail: { emailSent: sent },
+      detail: emailDetail(delivery),
     })
     refresh()
-    if (!sent) return { ok: false, error: 'The email did not go out. Try again in a minute.' }
+    if (!delivery.sent) return { ok: false, error: 'The email did not go out. Try again in a minute.' }
     return { ok: true, message: `New invite sent to ${email}. The old link no longer works.` }
   } catch {
     return { ok: false, error: 'Could not resend. Try again.' }

@@ -1,5 +1,6 @@
 import 'server-only'
 import { wrapEmail } from '@/lib/email-template'
+import { TRANSACTIONAL_FROM } from '@/lib/email-sender'
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char))
@@ -10,20 +11,43 @@ export function teamJoinUrl(token: string): string {
   return `${site}/team/join?token=${encodeURIComponent(token)}`
 }
 
-/** Sends the one time join link. Returns false when the email could not be sent. */
+export type TeamInviteSendResult = { sent: true; error: null } | { sent: false; error: string }
+
+/** Turns a Resend error or a thrown error into a short message for the logs and the team log. */
+export function describeEmailError(error: unknown): string {
+  if (!error) return 'Unknown email error'
+  if (typeof error === 'string') return error.slice(0, 500)
+  if (error instanceof Error) return `${error.name}: ${error.message}`.slice(0, 500)
+  if (typeof error === 'object') {
+    const e = error as { name?: unknown; message?: unknown; statusCode?: unknown }
+    const name = typeof e.name === 'string' ? e.name : ''
+    const message = typeof e.message === 'string' ? e.message : ''
+    const status = typeof e.statusCode === 'number' ? ` (HTTP ${e.statusCode})` : ''
+    const text = [name, message].filter(Boolean).join(': ')
+    return (text || 'Unknown email error') + status
+  }
+  return 'Unknown email error'
+}
+
+/** Sends the one time join link. Reports whether it went out, and why not when it did not. */
+
 export async function sendTeamInviteEmail(input: {
   to: string
   name: string | null
   clinicName: string | null
   inviterName: string
   token: string
-}): Promise<boolean> {
+}): Promise<TeamInviteSendResult> {
   const key = process.env.RESEND_API_KEY
-  if (!key) return false
+  if (!key) {
+    const error = 'RESEND_API_KEY is not set'
+    console.error('[team-invite] email not sent:', error)
+    return { sent: false, error }
+  }
   try {
     const { Resend } = await import('resend')
     const resend = new Resend(key)
-    const from = process.env.RESEND_FROM_EMAIL || 'NeuroChiro <hello@neurochiro.co>'
+    const from = TRANSACTIONAL_FROM
     const clinic = input.clinicName || 'your office'
     const link = teamJoinUrl(input.token)
     const hello = input.name ? `Hi ${escapeHtml(input.name.split(' ')[0])},` : 'Hi,'
@@ -42,8 +66,15 @@ export async function sendTeamInviteEmail(input: {
       html: wrapEmail(body),
       text: `${input.inviterName} added you to the team for ${clinic} on NeuroChiro. Set your password here: ${link}\n\nThis link works once and ends in 7 days. If you did not expect this, you can ignore this email.`,
     })
-    return !result.error
-  } catch {
-    return false
+    if (result.error) {
+      const error = describeEmailError(result.error)
+      console.error('[team-invite] Resend rejected the invite email:', error)
+      return { sent: false, error }
+    }
+    return { sent: true, error: null }
+  } catch (caught) {
+    const error = describeEmailError(caught)
+    console.error('[team-invite] invite email failed:', error)
+    return { sent: false, error }
   }
 }
