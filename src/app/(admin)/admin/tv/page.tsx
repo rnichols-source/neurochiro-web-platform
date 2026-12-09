@@ -5,7 +5,9 @@ import { BILLING_LABEL, TIER_LABEL } from '@/lib/tv/plans'
 import { listOpenRequests } from '@/lib/tv/request-store'
 import { KIND_LABEL } from '@/lib/tv/requests'
 import { listTvSubscriptions, logoSignedUrl } from '@/lib/tv/store'
+import { wifiKeyConfigured } from '@/lib/tv/wifi-crypto'
 import { FlagToggle } from './FlagToggle'
+import { WifiControls } from './WifiControls'
 import { RequestControls, TextSetting } from './RequestControls'
 
 export const dynamic = 'force-dynamic'
@@ -34,6 +36,7 @@ export default async function AdminTvPage() {
   const screens = live.reduce((sum, r) => sum + r.screens, 0)
   const toShip = live.filter((r) => !r.shipped).length
   const toPair = live.filter((r) => !r.yodeckPaired).length
+  const wifiKeyReady = wifiKeyConfigured()
   const requests = await listOpenRequests()
   const byId = new Map(rows.map((r) => [r.id, r]))
   const logos = await Promise.all(rows.map((r) => (r.logoPath ? logoSignedUrl(r.logoPath) : Promise.resolve(null))))
@@ -61,11 +64,17 @@ export default async function AdminTvPage() {
         </p>
       ) : null}
 
+      {!wifiKeyReady ? (
+        <p role="alert" className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200">
+          The WiFi encryption key (NEUROCHIRO_TV_WIFI_KEY) is not set on the server. Offices can still finish intake, but their WiFi passwords are not being saved and stored ones cannot be revealed. Names and notes still save.
+        </p>
+      ) : null}
+
       <section className="overflow-x-auto rounded-xl border border-white/5 bg-white/5">
         {rows.length === 0 ? (
           <div className="p-16 text-center text-sm text-gray-500">No NeuroChiro TV signups yet.</div>
         ) : (
-          <table className="w-full min-w-[960px] text-left text-sm">
+          <table className="w-full min-w-[1180px] text-left text-sm">
             <thead className="border-b border-white/10 text-xs text-gray-400">
               <tr>
                 <th className="px-4 py-3 font-bold">Practice</th>
@@ -74,6 +83,7 @@ export default async function AdminTvPage() {
                 <th className="px-4 py-3 font-bold">Screens</th>
                 <th className="px-4 py-3 font-bold">Status</th>
                 <th className="px-4 py-3 font-bold">Intake</th>
+                <th className="px-4 py-3 font-bold">WiFi</th>
                 <th className="px-4 py-3 font-bold">Shipped?</th>
                 <th className="px-4 py-3 font-bold">Yodeck paired?</th>
               </tr>
@@ -126,6 +136,30 @@ export default async function AdminTvPage() {
                         </details>
                       ) : (
                         <span className="text-gray-400">Not yet</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-gray-300">
+                      {row.wifiSsid ? (
+                        <div className="max-w-[16rem] space-y-1">
+                          <p>Network: <span className="font-bold text-white">{row.wifiSsid}</span></p>
+                          <p>Security: {row.wifiSecurity || 'n/a'}{row.wifiHidden ? ' · hidden network' : ''}</p>
+                          {row.wifiHasPassword ? (
+                            <p className="text-emerald-300">Password stored (encrypted){row.wifiSubmittedAt ? `, saved ${day(row.wifiSubmittedAt)}` : ''}</p>
+                          ) : row.wifiDeletedAt ? (
+                            <p className="text-gray-400">Password deleted {day(row.wifiDeletedAt)}</p>
+                          ) : row.wifiSecurity === 'Open' ? (
+                            <p className="text-gray-400">Open network, no password</p>
+                          ) : (
+                            <p className="text-amber-200">Password was not saved. Ask the office for it another way.</p>
+                          )}
+                          {row.wifiLastRevealedAt ? <p className="text-gray-500">Revealed {row.wifiRevealCount} time{row.wifiRevealCount === 1 ? '' : 's'}, last {day(row.wifiLastRevealedAt)}</p> : null}
+                          {row.wifiNote ? <p className="whitespace-pre-line text-gray-400">Note: {row.wifiNote}</p> : null}
+                          <WifiControls id={row.id} hasPassword={row.wifiHasPassword} />
+                        </div>
+                      ) : row.wifiNote ? (
+                        <p className="max-w-[16rem] whitespace-pre-line text-gray-400">Note: {row.wifiNote}</p>
+                      ) : (
+                        <span className="text-gray-500">{row.wifiDeletedAt ? `Deleted ${day(row.wifiDeletedAt)}` : 'Not given'}</span>
                       )}
                     </td>
                     <td className="px-4 py-3">

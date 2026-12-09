@@ -4,9 +4,10 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import type { TvTier } from '@/lib/tv/plans'
 import { submitTvIntake } from './actions'
+import { WIFI_SECURITY_OPTIONS } from '@/lib/tv/wifi-fields'
 
 type Defaults = Record<
-  'practiceName' | 'contactName' | 'contactPhone' | 'website' | 'brandColors' | 'services' | 'offer' | 'shippingName' | 'line1' | 'line2' | 'city' | 'state' | 'postal_code' | 'notes' | 'bookingUrl' | 'googleReviewUrl' | 'instagram' | 'facebook' | 'otherSocial' | 'hours' | 'teamNotes',
+  'practiceName' | 'contactName' | 'contactPhone' | 'website' | 'brandColors' | 'services' | 'offer' | 'shippingName' | 'line1' | 'line2' | 'city' | 'state' | 'postal_code' | 'notes' | 'bookingUrl' | 'googleReviewUrl' | 'instagram' | 'facebook' | 'otherSocial' | 'hours' | 'teamNotes' | 'wifiSsid' | 'wifiSecurity' | 'wifiNote',
   string
 > & { screens: number }
 
@@ -23,9 +24,12 @@ function Field({ name, title, defaultValue, required, type = 'text', autoComplet
   )
 }
 
-export function IntakeForm({ token, tier, hasLogo, isMember, photoCount, defaults }: { token: string; tier: TvTier; hasLogo: boolean; isMember: boolean; photoCount: number; defaults: Defaults }) {
+export function IntakeForm({ token, tier, hasLogo, isMember, photoCount, defaults, wifiHidden, hasSavedWifiPassword }: { token: string; tier: TvTier; hasLogo: boolean; isMember: boolean; photoCount: number; defaults: Defaults; wifiHidden: boolean; hasSavedWifiPassword: boolean }) {
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const [showWifiPassword, setShowWifiPassword] = useState(false)
+  const [wifiSecurity, setWifiSecurity] = useState(defaults.wifiSecurity)
   const [isPending, startTransition] = useTransition()
 
   if (done) {
@@ -33,6 +37,7 @@ export function IntakeForm({ token, tier, hasLogo, isMember, photoCount, default
       <div role="status" className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-neuro-navy/10">
         <h2 className="text-2xl font-black text-neuro-navy">Got it. Thank you!</h2>
         <p className="mt-2 text-gray-700">We will set up your player box and email you when it ships. Your loop plays as soon as you plug it in.</p>
+        {notice ? <p role="alert" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">{notice}</p> : null}
         <div className="mt-4 flex flex-wrap gap-3">
           <button type="button" onClick={() => setDone(false)} className="min-h-11 rounded-xl border border-neuro-navy/20 px-4 font-bold text-neuro-navy">Edit my details</button>
           <Link href="/tv" className="inline-flex min-h-11 items-center rounded-xl bg-neuro-navy px-4 font-bold text-white">Back to NeuroChiro TV</Link>
@@ -47,10 +52,14 @@ export function IntakeForm({ token, tier, hasLogo, isMember, photoCount, default
       onSubmit={(event) => {
         event.preventDefault()
         setError(null)
+        setNotice(null)
         const form = new FormData(event.currentTarget)
         startTransition(async () => {
           const result = await submitTvIntake(token, form)
-          if (result.ok) setDone(true)
+          if (result.ok) {
+            setNotice(result.notice || null)
+            setDone(true)
+          }
           else setError(result.error)
         })
       }}
@@ -127,6 +136,52 @@ export function IntakeForm({ token, tier, hasLogo, isMember, photoCount, default
           <Field name="state" title="State" defaultValue={defaults.state} required autoComplete="shipping address-level1" />
           <Field name="postal_code" title="ZIP" defaultValue={defaults.postal_code} required autoComplete="shipping postal-code" />
         </div>
+      </fieldset>
+
+      <fieldset className="space-y-4 rounded-3xl bg-white p-6 ring-1 ring-neuro-navy/10">
+        <legend className="px-1 text-lg font-black text-neuro-navy">Office WiFi</legend>
+        <p className="text-sm text-gray-600">
+          We set up your player with your WiFi before it ships, so your TV works as soon as you plug it in. Please use your main office WiFi. A guest network that asks patients to sign in on a web page will not work for the player.
+        </p>
+        <p className="rounded-xl bg-neuro-cream p-3 text-sm text-neuro-navy">
+          Your WiFi password is encrypted when you save it. It is only used to set up your player, it is never sent in an email, and we delete it once your screen is set up.
+        </p>
+        <Field name="wifiSsid" title="WiFi network name" defaultValue={defaults.wifiSsid} hint="Type it exactly as it shows on your phone, including capital letters." autoComplete="off" />
+        <label className={label}>
+          WiFi password
+          <span className="mt-1 flex gap-2">
+            <input
+              name="wifiPassword"
+              type={showWifiPassword ? 'text' : 'password'}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={200}
+              placeholder={hasSavedWifiPassword ? 'Saved. Leave blank to keep it.' : ''}
+              className={`${input} mt-0`}
+            />
+            <button type="button" onClick={() => setShowWifiPassword((on) => !on)} aria-pressed={showWifiPassword} className="min-h-11 rounded-xl border border-neuro-navy/20 px-4 text-sm font-bold text-neuro-navy">
+              {showWifiPassword ? 'Hide' : 'Show'}
+            </button>
+          </span>
+          <span className="mt-1 block text-xs font-normal text-gray-600">It is case sensitive. Double check the spelling, because one wrong letter keeps your TV offline.</span>
+        </label>
+        <label className={label}>
+          Security type
+          <select name="wifiSecurity" value={wifiSecurity} onChange={(event) => setWifiSecurity(event.target.value)} className={input}>
+            {WIFI_SECURITY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+          <span className="mt-1 block text-xs font-normal text-gray-600">If you are not sure, leave it on WPA2.</span>
+        </label>
+        <label className="flex min-h-11 items-center gap-2 text-sm text-neuro-navy">
+          <input type="checkbox" name="wifiHidden" defaultChecked={wifiHidden} className="h-5 w-5" /> Hidden network (the name does not show in your phone&apos;s WiFi list)
+        </label>
+        <label className={label}>
+          WiFi note (optional)
+          <textarea name="wifiNote" rows={2} maxLength={300} defaultValue={defaults.wifiNote} className={`${input} py-2`} placeholder="Example: use the staff network, not the guest one. Or: we will use an ethernet cable." />
+        </label>
       </fieldset>
 
       <fieldset className="rounded-3xl bg-white p-6 ring-1 ring-neuro-navy/10">

@@ -241,6 +241,10 @@ export async function sendShippedEmail(row: TvSubscription): Promise<void> {
   const tracking = row.trackingUrl && /^https:\/\//.test(row.trackingUrl)
     ? `<p><a href="${escapeHtml(row.trackingUrl)}">Track your box</a></p>`
     : ''
+  // Only the network name is ever mentioned here. The WiFi password is never put in an email.
+  const wifiStep = row.wifiSsid && row.wifiSecurity !== null
+    ? `We set up the player for the WiFi network you gave us (${escapeHtml(row.wifiSsid)}), so it should connect on its own. If the screen asks for WiFi, choose that network and enter your password. An ethernet cable works too.`
+    : 'Connect the player to your office Wi-Fi when the screen asks. An ethernet cable works too.'
   const body = `
     <h1>Your NeuroChiro TV player is on the way</h1>
     <p>Hi ${escapeHtml(firstName(row))},</p>
@@ -250,7 +254,7 @@ export async function sendShippedEmail(row: TvSubscription): Promise<void> {
     <ol>
       <li>Plug the player into a free HDMI port on the TV, and into power with the cable in the box.</li>
       <li>Turn the TV on and switch it to that HDMI input.</li>
-      <li>Connect the player to your office Wi-Fi when the screen asks. An ethernet cable works too.</li>
+      <li>${wifiStep}</li>
       <li>Your channel starts on its own within a few minutes. Leave the player plugged in so each new day's episode arrives.</li>
     </ol>
     <p>If the screen shows a code or a message instead of slides, reply to this email with a photo of the screen and we will sort it out.</p>`

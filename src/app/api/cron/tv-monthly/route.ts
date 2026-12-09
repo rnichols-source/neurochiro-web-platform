@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { sendChangesReminder, tvEmailsEnabled } from '@/lib/tv/emails'
 import { countRequestsForCycle, expireEndedPromos } from '@/lib/tv/request-store'
 import { cycleMonth, nextCycleStart } from '@/lib/tv/requests'
-import { claimReminderMonth, listActiveCustom } from '@/lib/tv/store'
+import { claimReminderMonth, listActiveCustom, purgeExpiredWifi } from '@/lib/tv/store'
 import { IMPACT_REPORT_DAY, sendMonthlyImpactReports } from '@/lib/tv/impact-run'
 
 export const dynamic = 'force-dynamic'
@@ -14,6 +14,7 @@ const REMINDER_DAY = 15
 /**
  * NeuroChiro TV daily upkeep (9 AM ET):
  * - every day: promos past their end date are marked expired (so admin shows what to pull from Yodeck)
+ * - every day: stored office WiFi passwords are deleted once the box shipped or 30 days after the office submitted them
  * - on the 15th: Custom offices with no request yet for next month get one reminder email
  * - on the 2nd: last month's QR impact report to each live office, only when NEUROCHIRO_TV_IMPACT_REPORTS=true (off by default)
  */
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest) {
   const now = new Date()
   const today = now.toISOString().slice(0, 10)
   const expired = await expireEndedPromos(today)
+  const wifiDeleted = await purgeExpiredWifi(now)
 
   let reminded = 0
   if (now.getUTCDate() === REMINDER_DAY && tvEmailsEnabled()) {
@@ -38,5 +40,5 @@ export async function GET(req: NextRequest) {
   }
   let impact = { enabled: false, sent: 0, skipped: 0 }
   if (now.getUTCDate() === IMPACT_REPORT_DAY) impact = await sendMonthlyImpactReports(now)
-  return NextResponse.json({ ok: true, expired, reminded, impact })
+  return NextResponse.json({ ok: true, expired, wifiDeleted, reminded, impact })
 }

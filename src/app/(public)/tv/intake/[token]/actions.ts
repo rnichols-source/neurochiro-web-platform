@@ -2,10 +2,13 @@
 
 import { clampScreens } from '@/lib/tv/plans'
 import { sendIntakeEmails } from '@/lib/tv/emails'
-import { saveIntake, saveIntakeExtra, tvById, tvByToken, uploadLogo, uploadPhoto } from '@/lib/tv/store'
+import { saveIntake, saveIntakeExtra, saveWifi, tvById, tvByToken, uploadLogo, uploadPhoto } from '@/lib/tv/store'
+import { validateWifi } from '@/lib/tv/wifi-fields'
+import { encryptWifiPassword, wifiKeyFromEnv } from '@/lib/tv/wifi-crypto'
 import { cleanUrl, MAX_PHOTOS, notesWithExtra, socialUrl, type TvIntakeExtra } from '@/lib/tv/intake-extra'
 
-export type IntakeResult = { ok: true } | { ok: false; error: string }
+/** notice: the intake saved, but something small needs the office's attention (shown after saving). */
+export type IntakeResult = { ok: true; notice?: string } | { ok: false; error: string }
 
 function text(form: FormData, name: string, max = 500): string {
   const value = form.get(name)
@@ -43,6 +46,19 @@ export async function submitTvIntake(token: string, form: FormData): Promise<Int
   if (row.tier === 'custom' && !logoPath && !row.logoPath && form.get('logoLater') !== 'on') {
     return { ok: false, error: 'Upload your logo, or tick "I will email my logo later".' }
   }
+
+  // Office WiFi. Validated before anything is saved so a typo never throws away the rest of the form.
+  // The password is read raw (spaces are allowed) and only ever leaves this function as ciphertext.
+  const rawPassword = form.get('wifiPassword')
+  const wifi = validateWifi({
+    ssid: text(form, 'wifiSsid', 100),
+    password: typeof rawPassword === 'string' ? rawPassword.slice(0, 200) : '',
+    security: text(form, 'wifiSecurity', 10),
+    hidden: form.get('wifiHidden') === 'on',
+    note: text(form, 'wifiNote', 300),
+    hasSavedPassword: row.wifiHasPassword,
+  })
+  if (!wifi.ok) return { ok: false, error: wifi.error }
 
   const website = text(form, 'website', 200)
   const custom = row.tier === 'custom'
@@ -97,7 +113,24 @@ export async function submitTvIntake(token: string, form: FormData): Promise<Int
   })
   if (!ok) return { ok: false, error: 'We could not save that. Try again, or email drray@neurochirodirectory.com.' }
   await saveIntakeExtra(row.id, extra)
+
+  let notice: string | undefined
+  if (wifi.value) {
+    let encrypted: string | null = null
+    if (wifi.value.newPassword) {
+      const key = wifiKeyFromEnv()
+      if (key) encrypted = encryptWifiPassword(wifi.value.newPassword, row.id, key)
+      else {
+        // Fail safely: the rest of the intake is saved, the password is not, and the admin page says why.
+        console.error('[neurochiro-tv] wifi password not stored: encryption key is missing or invalid')
+        notice = 'We saved your details, but we could not store your WiFi password securely right now. We will contact you to set up your WiFi another way.'
+      }
+    }
+    const saved = await saveWifi(row.id, wifi.value, encrypted)
+    if (!saved) notice = 'We saved your details, but your WiFi details did not save. We will contact you to set up your WiFi another way.'
+  }
+
   const fresh = await tvById(row.id)
   if (fresh) await sendIntakeEmails(fresh)
-  return { ok: true }
+  return notice ? { ok: true, notice } : { ok: true }
 }
