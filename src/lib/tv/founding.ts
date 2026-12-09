@@ -1,12 +1,12 @@
 /**
  * NeuroChiro TV founding offer. Pure: safe in client code, server code and node tests.
  *
- * The first 33 offices (Basic and Custom together) who are NeuroChiro members lock in the founding monthly price.
- * The offer closes at 33 offices or at the end of January 31, 2027 (Eastern time), whichever comes first. After that,
+ * The first 50 offices (Basic and Custom together) who are NeuroChiro members lock in the founding monthly price.
+ * The offer closes at 50 offices or at the end of January 31, 2027 (Eastern time), whichever comes first. After that,
  * members pay the regular member price. NeuroChiro TV launches January 1, 2027.
  */
 
-export const TV_FOUNDING_CAP = 33
+export const TV_FOUNDING_CAP = 50
 export const TV_LAUNCH_LABEL = 'January 1, 2027'
 /** End of Jan 31, 2027 in New York (EST, UTC-5) is the start of Feb 1 at 05:00 UTC. */
 export const TV_FOUNDING_CLOSES_AT = '2027-02-01T05:00:00.000Z'

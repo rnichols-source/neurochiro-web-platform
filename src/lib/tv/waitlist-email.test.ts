@@ -10,7 +10,8 @@ test('the Jan 1 waitlist email names the launch, founding spots and the /tv link
     assert.ok(body.includes('January 1, 2027') || body === TV_LAUNCH_EMAIL_SUBJECT)
   }
   assert.ok(html.includes('https://neurochiro.co/tv'))
-  assert.ok(html.includes('33'))
+  assert.ok(html.includes('first 50'))
   assert.ok(text.includes('https://neurochiro.co/tv'))
+  assert.ok(text.includes('Basic $29/mo or $290/yr, Custom $99/mo or $990/yr'))
   assert.ok(TV_LAUNCH_EMAIL_SUBJECT.includes('NeuroChiro TV'))
 })

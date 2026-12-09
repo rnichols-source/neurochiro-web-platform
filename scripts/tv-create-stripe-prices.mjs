@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * NeuroChiro TV: create the Dec 5, 2026 prices on the EXISTING NeuroChiro TV Stripe products. Additive only.
+ * NeuroChiro TV: create the Dec 8, 2026 prices on the EXISTING NeuroChiro TV Stripe products. Additive only.
  * It never archives, edits or deletes a price, so subscriptions on older prices are untouched. Safe to re-run:
  * a price whose lookup key already exists is skipped. Dry run unless you pass --apply.
  *
@@ -30,21 +30,28 @@ const P = {
 const monthly = { interval: 'month' }
 const annual = { interval: 'year' }
 const PRICES = [
-  { lookup: 'nctv_basic_member_founding_monthly', product: P.basicMember, cents: 3300, recurring: monthly, nick: 'NeuroChiro TV Basic, Founding Member, monthly', founding: true },
-  { lookup: 'nctv_custom_member_founding_monthly', product: P.customMember, cents: 7900, recurring: monthly, nick: 'NeuroChiro TV Custom, Founding Member, monthly', founding: true },
-  { lookup: 'nctv_basic_nonmember_monthly_v2', product: P.basicNon, cents: 7900, recurring: monthly, nick: 'NeuroChiro TV Basic, Non-Member, monthly' },
-  { lookup: 'nctv_custom_nonmember_monthly_v2', product: P.customNon, cents: 14900, recurring: monthly, nick: 'NeuroChiro TV Custom, Non-Member, monthly' },
+  // Founding member (first 50 offices)
+  { lookup: 'nctv_basic_member_founding_monthly', product: P.basicMember, cents: 2900, recurring: monthly, nick: 'NeuroChiro TV Basic, Founding Member, monthly', founding: true },
+  { lookup: 'nctv_custom_member_founding_monthly', product: P.customMember, cents: 9900, recurring: monthly, nick: 'NeuroChiro TV Custom, Founding Member, monthly', founding: true },
+  { lookup: 'nctv_basic_member_founding_annual', product: P.basicMember, cents: 29000, recurring: annual, nick: 'NeuroChiro TV Basic, Founding Member, annual', founding: true },
+  { lookup: 'nctv_custom_member_founding_annual', product: P.customMember, cents: 99000, recurring: annual, nick: 'NeuroChiro TV Custom, Founding Member, annual', founding: true },
+  // Regular member (replaces the older $49, $99, $490 and $990 member prices, which are left untouched)
+  { lookup: 'nctv_basic_member_monthly_v2', product: P.basicMember, cents: 3900, recurring: monthly, nick: 'NeuroChiro TV Basic, Member, monthly' },
+  { lookup: 'nctv_custom_member_monthly_v2', product: P.customMember, cents: 12900, recurring: monthly, nick: 'NeuroChiro TV Custom, Member, monthly' },
+  { lookup: 'nctv_basic_member_annual_v2', product: P.basicMember, cents: 39000, recurring: annual, nick: 'NeuroChiro TV Basic, Member, annual' },
+  { lookup: 'nctv_custom_member_annual_v2', product: P.customMember, cents: 129000, recurring: annual, nick: 'NeuroChiro TV Custom, Member, annual' },
+  // Non-member
+  { lookup: 'nctv_basic_nonmember_monthly_v2', product: P.basicNon, cents: 6900, recurring: monthly, nick: 'NeuroChiro TV Basic, Non-Member, monthly' },
+  { lookup: 'nctv_custom_nonmember_monthly_v2', product: P.customNon, cents: 19900, recurring: monthly, nick: 'NeuroChiro TV Custom, Non-Member, monthly' },
+  { lookup: 'nctv_basic_nonmember_annual_v2', product: P.basicNon, cents: 69000, recurring: annual, nick: 'NeuroChiro TV Basic, Non-Member, annual' },
+  { lookup: 'nctv_custom_nonmember_annual_v2', product: P.customNon, cents: 199000, recurring: annual, nick: 'NeuroChiro TV Custom, Non-Member, annual' },
+  // One time fees (unchanged amounts)
   { lookup: 'nctv_basic_setup_member', product: P.box, cents: 9900, nick: 'NeuroChiro TV Basic setup, Member (one time)' },
   { lookup: 'nctv_basic_setup_nonmember', product: P.box, cents: 19900, nick: 'NeuroChiro TV Basic setup, Non-Member (one time)' },
   { lookup: 'nctv_custom_build_member', product: P.setupMember, cents: 24900, nick: 'NeuroChiro TV Custom build, Member (one time)' },
   { lookup: 'nctv_custom_build_nonmember', product: P.setupNon, cents: 39900, nick: 'NeuroChiro TV Custom build, Non-Member (one time)' },
-  { lookup: 'nctv_basic_member_founding_annual', product: P.basicMember, cents: 33000, recurring: annual, nick: 'NeuroChiro TV Basic, Founding Member, annual', founding: true },
-  { lookup: 'nctv_custom_member_founding_annual', product: P.customMember, cents: 79000, recurring: annual, nick: 'NeuroChiro TV Custom, Founding Member, annual', founding: true },
-  { lookup: 'nctv_basic_nonmember_annual_v2', product: P.basicNon, cents: 79000, recurring: annual, nick: 'NeuroChiro TV Basic, Non-Member, annual' },
-  { lookup: 'nctv_custom_nonmember_annual_v2', product: P.customNon, cents: 149000, recurring: annual, nick: 'NeuroChiro TV Custom, Non-Member, annual' },
-  // Already exist at these amounts; listed so a dry run reports them. Never create a second price.
-  { lookup: 'nctv_branded_member_annual', product: P.basicMember, cents: 49000, recurring: annual, nick: 'NeuroChiro TV Basic, Member, annual' },
-  { lookup: 'nctv_custom_member_annual', product: P.customMember, cents: 99000, recurring: annual, nick: 'NeuroChiro TV Custom, Member, annual' },
+  // Already exist at these amounts (unchanged); listed so a dry run reports them. Never create a second price.
+  { lookup: 'nctv_extra_screen_monthly', product: 'prod_Vjk3ManUlQz7Vt', cents: 1900, recurring: monthly, nick: 'NeuroChiro TV Extra Screen, monthly' },
   { lookup: 'nctv_extra_screen_annual', product: 'prod_Vjk3ManUlQz7Vt', cents: 19000, recurring: annual, nick: 'NeuroChiro TV Extra Screen, annual' },
 ]
 

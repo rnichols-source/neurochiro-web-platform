@@ -1,11 +1,11 @@
 /**
  * NeuroChiro TV pricing and Stripe price ids. Pure: safe to import from client and server code and from node tests.
  *
- * Prices approved by Dr. Ray on Dec 5, 2026 (launch card). Annual is 10x monthly (2 months free).
+ * Prices approved by Dr. Ray on Dec 8, 2026 (replaces the Dec 5 card). Annual is 10x monthly (2 months free).
  * Annual dollar amounts live in TV_PRICES.annual and TV_PRICES.extraScreenAnnual (one config).
- *   Founding member:  Basic $33/mo or $330/yr + $99 setup,  Custom $79/mo or $790/yr + $249 build
- *   Regular member:   Basic $49/mo or $490/yr + $99 setup,  Custom $99/mo or $990/yr + $249 build
- *   Non-member:       Basic $79/mo or $790/yr + $199 setup, Custom $149/mo or $1,490/yr + $399 build
+ *   Founding member:  Basic $29/mo or $290/yr + $99 setup,  Custom $99/mo or $990/yr + $249 build
+ *   Regular member:   Basic $39/mo or $390/yr + $99 setup,  Custom $129/mo or $1,290/yr + $249 build
+ *   Non-member:       Basic $69/mo or $690/yr + $199 setup, Custom $199/mo or $1,990/yr + $399 build
  * Extra TVs: $19/mo or $190/yr. Setup and build fees are the same one-time charge on monthly or annual.
  * The tier key `branded` is the stored name for what the page calls Basic. It stays `branded` in the database,
  * in Stripe metadata and in price keys so older rows keep working.
@@ -31,9 +31,9 @@ export const TV_MEMBER_SWITCH_DAYS = 90
 /** Whole-dollar prices shown on the page. */
 export const TV_PRICES = {
   monthly: {
-    founding: { branded: 33, custom: 79 },
-    member: { branded: 49, custom: 99 },
-    nonmember: { branded: 79, custom: 149 },
+    founding: { branded: 29, custom: 99 },
+    member: { branded: 39, custom: 129 },
+    nonmember: { branded: 69, custom: 199 },
   },
   /** One time, charged at checkout. Basic is a setup fee, Custom is a build fee. Founding members pay the member amount. */
   oneTime: {
@@ -41,9 +41,9 @@ export const TV_PRICES = {
     custom: { member: 249, nonmember: 399 },
   },
   annual: {
-    founding: { branded: 330, custom: 790 },
-    member: { branded: 490, custom: 990 },
-    nonmember: { branded: 790, custom: 1490 },
+    founding: { branded: 290, custom: 990 },
+    member: { branded: 390, custom: 1290 },
+    nonmember: { branded: 690, custom: 1990 },
   },
   /** Each extra TV in the same office. It ships with its own player box and has no extra setup fee. */
   extraScreenMonthly: 19,
@@ -60,21 +60,35 @@ type PriceKey =
 
 /** Recorded live ids. Keys missing here are looked up by TV_LOOKUP_KEYS. */
 const LIVE_PRICE_IDS: Partial<Record<PriceKey, string>> = {
-  plan_branded_member_monthly: 'price_1UiGZxQ4WJOENoxrm0TM1ghX',
-  plan_custom_member_monthly: 'price_1UiGa3Q4WJOENoxrCzq0dEyC',
+  // Extra screens are unchanged ($19/mo, $190/yr), so the existing prices are reused.
   extra_monthly: 'price_1UiGaGQ4WJOENoxrlvAUbzgo',
-  // These three already exist at the new 10x amounts, so they are reused.
-  plan_branded_member_annual: 'price_1UiGa0Q4WJOENoxrkje7z6aY',
-  plan_custom_member_annual: 'price_1UiGa5Q4WJOENoxrDlwlrw0C',
   extra_annual: 'price_1UiGaJQ4WJOENoxrBfFWni0F',
+  // Created Dec 8, 2026 at the new amounts (scripts/tv-create-stripe-prices.mjs lists the same lookup keys).
+  // The older member prices ($49, $99, $490, $990) are NOT used any more.
+  plan_branded_founding_monthly: 'price_1UkZDJQ4WJOENoxrgeqlIsQG',
+  plan_custom_founding_monthly: 'price_1UkZDQQ4WJOENoxr13wZ5DNR',
+  plan_branded_founding_annual: 'price_1UkZDQQ4WJOENoxr5lUYhjNP',
+  plan_custom_founding_annual: 'price_1UkZDSQ4WJOENoxr0wPP0Fqy',
+  plan_branded_member_monthly: 'price_1UkZDVQ4WJOENoxrjASPEY6O',
+  plan_custom_member_monthly: 'price_1UkZDWQ4WJOENoxr1Hcyjk7L',
+  plan_branded_member_annual: 'price_1UkZDXQ4WJOENoxrcbvnpS8M',
+  plan_custom_member_annual: 'price_1UkZDYQ4WJOENoxrEdIQeR7o',
+  plan_branded_nonmember_monthly: 'price_1UkZDaQ4WJOENoxrU6fvQnt9',
+  plan_custom_nonmember_monthly: 'price_1UkZDfQ4WJOENoxr6Fs0e42C',
+  plan_branded_nonmember_annual: 'price_1UkZDhQ4WJOENoxrBkLurKjs',
+  plan_custom_nonmember_annual: 'price_1UkZDiQ4WJOENoxrrzzgXe2v',
+  setup_branded_member: 'price_1UkZDkQ4WJOENoxrXTyMBHaV',
+  setup_branded_nonmember: 'price_1UkZDlQ4WJOENoxrXFjZtPGI',
+  setup_custom_member: 'price_1UkZDnQ4WJOENoxrpqXsAlHN',
+  setup_custom_nonmember: 'price_1UkZDqQ4WJOENoxrygcvLoGl',
 }
 
-/** Stripe lookup keys for the prices created Dec 5, 2026 (additive, on the existing NeuroChiro TV products). */
+/** Stripe lookup keys for the Dec 8, 2026 prices (additive, on the existing NeuroChiro TV products). */
 export const TV_LOOKUP_KEYS: Record<PriceKey, string> = {
-  plan_branded_member_monthly: 'nctv_branded_member_monthly',
-  plan_custom_member_monthly: 'nctv_custom_member_monthly',
-  plan_branded_member_annual: 'nctv_branded_member_annual',
-  plan_custom_member_annual: 'nctv_custom_member_annual',
+  plan_branded_member_monthly: 'nctv_basic_member_monthly_v2',
+  plan_custom_member_monthly: 'nctv_custom_member_monthly_v2',
+  plan_branded_member_annual: 'nctv_basic_member_annual_v2',
+  plan_custom_member_annual: 'nctv_custom_member_annual_v2',
   plan_branded_founding_monthly: 'nctv_basic_member_founding_monthly',
   plan_custom_founding_monthly: 'nctv_custom_member_founding_monthly',
   plan_branded_founding_annual: 'nctv_basic_member_founding_annual',
@@ -91,7 +105,7 @@ export const TV_LOOKUP_KEYS: Record<PriceKey, string> = {
   setup_custom_nonmember: 'nctv_custom_build_nonmember',
 }
 
-/** Prices the page used before Dec 5, 2026. Never archived or edited. Nothing in checkout reads them. */
+/** Prices the page used before Dec 5, 2026 (plus the $49, $99, $490 and $990 member prices from Dec 2). Listed ones only. Never archived or edited. Nothing in checkout reads them. */
 export const TV_LEGACY_PRICE_IDS = {
   plan_branded_nonmember_monthly_99: 'price_1UiGa8Q4WJOENoxrNCxjiKWh',
   plan_branded_nonmember_annual_990: 'price_1UiGa9Q4WJOENoxr08gAVX8L',
