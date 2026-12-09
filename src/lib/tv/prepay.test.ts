@@ -50,3 +50,11 @@ test('receipt and checkout copy name the dates, the refund and no December charg
   assert.ok(msg.length <= 1200, 'Stripe custom_text limit')
   for (const t of [msg, prepayCheckoutMessage('monthly', 49), TV_RESERVE_HEADLINE, TV_SHIPS_COPY, TV_REFUND_COPY]) assert.ok(!/[\u2013\u2014]/.test(t))
 })
+
+test('the Stripe checkout text says paid today and gives the next charge date', () => {
+  const a = prepayCheckoutMessage('annual', 290)
+  assert.ok(a.startsWith('Paid today. Your plan starts January 1, 2027. Nothing more is charged until January 1, 2028.'))
+  const m = prepayCheckoutMessage('monthly', 49)
+  assert.ok(m.includes('Nothing more is charged until February 1, 2027.'))
+  assert.ok(m.includes('$49 on February 1, 2027'))
+})

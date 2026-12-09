@@ -57,9 +57,10 @@ export function nextChargeLine(recurringDollars: number, billing: TvBilling, now
   return `Then ${amount} every ${billing === 'annual' ? 'year' : 'month'}.`
 }
 
-/** Text shown above the Pay button on Stripe Checkout during the prepay period. */
+/** Text shown above the Pay button on Stripe Checkout during the prepay period. Stripe's own button and summary
+ *  still say "trial" in subscription mode (Stripe does not allow changing them), so this text says it is prepaid. */
 export function prepayCheckoutMessage(billing: TvBilling, recurringDollars: number): string {
   const amount = `$${recurringDollars.toLocaleString('en-US')}`
-  const period = billing === 'annual' ? 'Your first year runs January 1, 2027 to January 1, 2028' : 'Your first paid month is January 2027'
-  return `Today you pay the one-time fee and your ${billing === 'annual' ? 'first year' : 'first month'}. ${period}. Your next charge is ${amount} on ${TV_PREPAID_ENDS_LABEL[billing]}. Stripe may label the time until then as a trial: it is already paid for. Cancel before January 1, 2027 for a full refund.`
+  const period = billing === 'annual' ? "Today's payment covers January 1, 2027 to January 1, 2028." : "Today's payment covers January 2027."
+  return `Paid today. Your plan starts January 1, 2027. Nothing more is charged until ${TV_PREPAID_ENDS_LABEL[billing]}. ${period} Your next charge is ${amount} on ${TV_PREPAID_ENDS_LABEL[billing]}. If Stripe shows "trial" or "days free", that time is already paid for. Cancel before January 1, 2027 for a full refund.`
 }
