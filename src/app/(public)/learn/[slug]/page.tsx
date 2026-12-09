@@ -164,6 +164,25 @@ export default async function ArticlePage({ params }: Props) {
           </article>
         </div>
 
+        {article.links && article.links.length > 0 && (
+          <section className="mt-16 space-y-4">
+            <h2 className="text-xl font-bold text-neuro-navy">Find care near you</h2>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {article.links.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="flex items-center justify-between p-4 bg-gray-50 rounded-xl font-bold text-neuro-navy text-sm hover:bg-white hover:shadow-lg transition-all"
+                  >
+                    {link.label}
+                    <ArrowRight className="w-4 h-4 text-neuro-orange" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* Global Journey CTA */}
         <section className="mt-24 pt-24 border-t border-gray-100 text-center space-y-10">
            <div className="max-w-xl mx-auto space-y-4">
