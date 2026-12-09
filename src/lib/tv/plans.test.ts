@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { annualPayLine, clampScreens, knownLineItems, priceEnvName, TV_LOOKUP_KEYS, TV_PRICE_KEYS, tvPriceId, tvQuote, tvStatusFromStripe, ANNUAL_BILLING_OPEN } from './plans.ts'
+import { annualPayLine, clampScreens, knownLineItems, priceEnvName, TV_LOOKUP_KEYS, TV_PRICE_KEYS, tvPriceId, tvQuote, tvStatusFromStripe, ANNUAL_BILLING_OPEN, DEFAULT_TV_BILLING } from './plans.ts'
 
 const cases = [
   // tier, audience, founding, monthly, one-time
@@ -150,4 +150,8 @@ test('Stripe subscription status maps onto the TV status', () => {
   assert.equal(tvStatusFromStripe('canceled'), 'canceled')
   assert.equal(tvStatusFromStripe('incomplete'), 'incomplete')
   assert.equal(tvStatusFromStripe(undefined), 'pending')
+})
+
+test('annual is the default billing selection', () => {
+  assert.equal(DEFAULT_TV_BILLING, 'annual')
 })

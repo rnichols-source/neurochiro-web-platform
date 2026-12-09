@@ -28,6 +28,9 @@ export const TV_CHANGES_DEADLINE_DAY = 20
 /** Annual plans are on the page (10 months for the price of 12). */
 export const ANNUAL_BILLING_OPEN = true
 
+/** The plans open on Annual (Dr. Ray, Dec 8, 2026). Visitors can still switch to Monthly. */
+export const DEFAULT_TV_BILLING: TvBilling = 'annual'
+
 /** Days after joining NeuroChiro that a non-member can still move to the founding member price. */
 export const TV_MEMBER_SWITCH_DAYS = 90
 

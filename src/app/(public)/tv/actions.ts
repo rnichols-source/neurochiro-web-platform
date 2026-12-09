@@ -7,7 +7,7 @@ import { freshFoundingState } from '@/lib/tv/founding-count'
 import { checkoutClosedMessage, checkoutIsOpen } from '@/lib/tv/checkout-window'
 import { TV_CONTACT_EMAIL } from '@/lib/tv/contact'
 import { sendMemberFlagEmail, sendWaitlistFallbackEmail } from '@/lib/tv/emails'
-import { clampScreens, isBilling, isTier, TIER_LABEL, TV_MEMBER_SWITCH_DAYS, TV_METADATA_TYPE, tvQuote, type TvAudience, type TvBilling } from '@/lib/tv/plans'
+import { clampScreens, DEFAULT_TV_BILLING, isBilling, isTier, TIER_LABEL, TV_MEMBER_SWITCH_DAYS, TV_METADATA_TYPE, tvQuote, type TvAudience, type TvBilling } from '@/lib/tv/plans'
 import { upsertWaitlist } from '@/lib/tv/waitlist-store'
 import { memberByEmail, tvViewer } from '@/lib/tv/member'
 import { rateLimit } from '@/lib/rate-limit'
@@ -54,7 +54,7 @@ export async function checkTvMemberEmail(email: string): Promise<{ member: boole
 export async function startTvCheckout(input: { tier: string; screens: number; email?: string; billing?: string }): Promise<TvCheckoutResult> {
   if (!checkoutIsOpen()) return { error: checkoutClosedMessage() }
   if (!isTier(input.tier)) return { error: 'Pick a plan first.' }
-  const billing: TvBilling = isBilling(input.billing) ? input.billing : 'monthly'
+  const billing: TvBilling = isBilling(input.billing) ? input.billing : DEFAULT_TV_BILLING
   if (await limited(checkoutLimit)) return { error: 'Too many tries. Wait a minute and try again.' }
   const screens = clampScreens(input.screens)
   const viewer = await tvViewer()

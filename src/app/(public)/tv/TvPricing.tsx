@@ -6,6 +6,7 @@ import { Check, Minus, Plus } from 'lucide-react'
 import {
   ANNUAL_BILLING_OPEN,
   annualPayLine,
+  DEFAULT_TV_BILLING,
   BILLING_LABEL,
   dollars,
   ONE_TIME_LABEL,
@@ -56,7 +57,7 @@ export function TvPricing({
   checkoutOpen: boolean
 }) {
   const [screens, setScreens] = useState(1)
-  const [billing, setBilling] = useState<TvBilling>('monthly')
+  const [billing, setBilling] = useState<TvBilling>(DEFAULT_TV_BILLING)
   const [audience, setAudience] = useState<TvAudience>(initialAudience)
   const [email, setEmail] = useState('')
   const [checkMsg, setCheckMsg] = useState<string | null>(null)
