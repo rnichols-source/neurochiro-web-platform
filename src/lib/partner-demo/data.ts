@@ -1,3 +1,4 @@
+import type { PartnerTierKind } from "@/lib/synapse/disclosure";
 // Hardcoded example data for the partner sales walkthrough at /partners/demo.
 // Every partner, doctor and number here is made up. Nothing reads or writes Supabase.
 // Tier contents mirror /marketplace/pricing. Do not add deliverables that page does not promise.
@@ -73,7 +74,7 @@ export const SUMMIT: DemoPartner = {
     host: "Dana Park, ND",
     hostTitle: "Head of Clinical Education, Summit Supplements",
     when: "Thursday, January 21, 2027 at 12:00 PM ET",
-    length: "30 minutes, live on Zoom, replay saved in the portal",
+    length: "15 to 30 minutes, live on Zoom (we hold 30 in case of questions), replay saved in the portal",
     outline: [
       "What a simple three product shelf looks like",
       "How to talk about supplements without overpromising",
@@ -85,9 +86,9 @@ export const SUMMIT: DemoPartner = {
     doctors: 12,
     weeks: 8,
     quotes: [
-      { doctor: "Dr. Jamie K.", city: "Denver, CO", text: "Patients actually reorder. Home delivery took the follow up off my front desk." },
-      { doctor: "Dr. Priya S.", city: "Raleigh, NC", text: "Clean labels and the team answered every question within a day." },
-      { doctor: "Dr. Marcus T.", city: "Tampa, FL", text: "Easy to stock, easy to explain. We kept it on the shelf after the trial." },
+      { doctor: "Dr. Jamie Kessler", city: "Denver, CO", text: "Patients actually reorder. Home delivery took the follow up off my front desk." },
+      { doctor: "Dr. Priya Shah", city: "Raleigh, NC", text: "Clean labels and the team answered every question within a day." },
+      { doctor: "Dr. Marcus Tate", city: "Tampa, FL", text: "Easy to stock, easy to explain. We kept it on the shelf after the trial." },
     ],
   },
 };
@@ -132,7 +133,7 @@ export const NORTHLINE: DemoPartner = {
     host: "Chris Holm",
     hostTitle: "Director of Office Design, Northline Tables",
     when: "Thursday, January 21, 2027 at 12:00 PM ET",
-    length: "30 minutes, live on Zoom, replay saved in the portal",
+    length: "15 to 30 minutes, live on Zoom (we hold 30 in case of questions), replay saved in the portal",
     outline: [
       "Room layouts for one, two and three tables",
       "Matching table type to your technique",
@@ -144,8 +145,8 @@ export const NORTHLINE: DemoPartner = {
     doctors: 6,
     weeks: 8,
     quotes: [
-      { doctor: "Dr. Jamie K.", city: "Denver, CO", text: "Setup took an afternoon and the drops are smooth." },
-      { doctor: "Dr. Priya S.", city: "Raleigh, NC", text: "Our team noticed the height range right away." },
+      { doctor: "Dr. Jamie Kessler", city: "Denver, CO", text: "Setup took an afternoon and the drops are smooth." },
+      { doctor: "Dr. Priya Shah", city: "Raleigh, NC", text: "Our team noticed the height range right away." },
     ],
   },
   lane: "Adjusting tables",
@@ -155,7 +156,7 @@ export type DemoTier = {
   key: DemoTierKey;
   name: string;
   price: string;
-  disclosure: "ally" | "anchor";
+  disclosure: PartnerTierKind;
   partner: DemoPartner;
   doctorTested: boolean;
   sessions: number;
@@ -180,14 +181,14 @@ export const DEMO_TIERS: DemoTier[] = [
     fullReports: false,
     revShare: false,
     laneLocked: false,
-    includes: ["A vendor page", "A member-wallet perk", "A Synapse listing", "Basic link tracking"],
+    includes: ["A vendor page", "A member-wallet perk", "A Member Discounts listing", "Basic link tracking"],
     pages: ["partner-page", "discounts", "portal", "report"],
   },
   {
     key: "founding",
     name: "Founding Partner",
     price: "$750 / month, or $8,100 a year up front",
-    disclosure: "anchor",
+    disclosure: "founding",
     partner: SUMMIT,
     doctorTested: true,
     sessions: 4,
@@ -211,7 +212,7 @@ export const DEMO_TIERS: DemoTier[] = [
     key: "performance",
     name: "Founding Partner, Performance",
     price: "$500 / month + a share of tracked sales",
-    disclosure: "anchor",
+    disclosure: "performance",
     partner: SUMMIT,
     doctorTested: false,
     sessions: 2,
@@ -253,7 +254,7 @@ export const DEMO_TIERS: DemoTier[] = [
 export const PAGE_INFO: Record<DemoPageKey, { label: string; who: string }> = {
   "partner-page": { label: "Your partner page", who: "What doctors see" },
   discounts: { label: "Member Discounts listing", who: "What doctors see" },
-  portal: { label: "Synapse in the member portal", who: "What members see" },
+  portal: { label: "Member Discounts in the member portal", who: "What members see" },
   session: { label: "Teaching session", who: "What members see" },
   "weekly-adjustment": { label: "Weekly Adjustment feature", who: "What members and followers see" },
   report: { label: "Your results", who: "What you see" },
@@ -317,7 +318,7 @@ export const PORTAL_SECTIONS: { key: PortalSectionKey; label: string; status: "p
   { key: "offer", label: "Member offer", status: "code", say: "This is your member perk. Change it any time, and it updates on your page, in Member Discounts and in the member portal." },
   { key: "features", label: "Feature calendar", status: "preview", say: "Here is every time you are in front of doctors this year: Weekly Adjustment features, sessions, and the add-ons you pick." },
   { key: "assets", label: "Co-marketing kit", status: "preview", say: "Everything you need to tell your own audience you partner with NeuroChiro, already labeled the right way." },
-  { key: "library", label: "Resource library", status: "preview", say: "Upload articles and resources once. Members find them on your page and in Synapse." },
+  { key: "library", label: "Resource library", status: "preview", say: "Upload articles and resources once. Members find them on your page and in Member Discounts." },
   { key: "report", label: "Results", status: "promised", say: "Your numbers every month, and the full quarterly report: reach, claims, clicks, savings, sessions." },
 ];
 
@@ -330,20 +331,20 @@ export const PORTAL_STATS = [
 ];
 
 export const PORTAL_FEED = [
-  { when: "2 min ago", text: "Dr. Jamie K. in Denver, CO registered for your session", kind: "session" },
+  { when: "2 min ago", text: "Dr. Jamie Kessler in Denver, CO registered for your session", kind: "session" },
   { when: "14 min ago", text: "A member in Texas revealed your code", kind: "claim" },
-  { when: "1 hr ago", text: "Dr. Priya S. in Raleigh, NC asked a question on your page", kind: "question" },
+  { when: "1 hr ago", text: "Dr. Priya Shah in Raleigh, NC asked a question on your page", kind: "question" },
   { when: "3 hr ago", text: "A member logged $180 saved with your perk", kind: "claim" },
-  { when: "Yesterday", text: "Dr. Marcus T. in Tampa, FL asked for a follow up after the replay", kind: "followup" },
+  { when: "Yesterday", text: "Dr. Marcus Tate in Tampa, FL asked for a follow up after the replay", kind: "followup" },
   { when: "Yesterday", text: "Your Weekly Adjustment feature is confirmed for Feb 4", kind: "feature" },
 ];
 
 export const PORTAL_DOCTORS = [
-  { name: "Dr. Jamie K.", place: "Denver, CO", office: "Example Family Chiropractic", action: "Registered for your session", detail: "Shared contact at registration", when: "Today" },
-  { name: "Dr. Priya S.", place: "Raleigh, NC", office: "Example Wellness Center", action: "Asked a question", detail: "\u201cDo you offer patient home delivery in NC?\u201d", when: "Today" },
-  { name: "Dr. Marcus T.", place: "Tampa, FL", office: "Example Spine and Family", action: "Asked for a follow up", detail: "After watching the replay", when: "Yesterday" },
-  { name: "Dr. Elena R.", place: "Austin, TX", office: "Example Kids Chiropractic", action: "Booked a call", detail: "Thursday 2:00 PM ET, 15 minutes", when: "Mon" },
-  { name: "Dr. Sam W.", place: "Columbus, OH", office: "Example Chiropractic", action: "Claimed perk and opted in", detail: "Wants an office pricing sheet", when: "Mon" },
+  { name: "Dr. Jamie Kessler", email: "jamie@example.com", place: "Denver, CO", office: "Example Family Chiropractic", action: "Registered for your session", detail: "Shared contact at registration", when: "Today" },
+  { name: "Dr. Priya Shah", email: "priya@example.com", place: "Raleigh, NC", office: "Example Wellness Center", action: "Asked a question", detail: "\u201cDo you offer patient home delivery in NC?\u201d", when: "Today" },
+  { name: "Dr. Marcus Tate", email: "marcus@example.com", place: "Tampa, FL", office: "Example Spine and Family", action: "Asked for a follow up", detail: "After watching the replay", when: "Yesterday" },
+  { name: "Dr. Elena Ruiz", email: "elena@example.com", place: "Austin, TX", office: "Example Kids Chiropractic", action: "Booked a call", detail: "Thursday 2:00 PM ET, 15 minutes", when: "Mon" },
+  { name: "Dr. Sam Walsh", email: "sam@example.com", place: "Columbus, OH", office: "Example Chiropractic", action: "Claimed perk and shared contact", detail: "Wants an office pricing sheet", when: "Mon" },
 ];
 
 export const PORTAL_FEATURES = [

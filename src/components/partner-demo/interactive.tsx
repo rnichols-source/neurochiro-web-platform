@@ -68,12 +68,18 @@ export function DemoRegister({ label = "Save my seat", done = "You are registere
 
 export function DemoContact({ partnerName }: { partnerName: string }) {
   const [sent, setSent] = useState(false);
+  const [shared, setShared] = useState(false);
   if (sent) {
     return (
       <div className="rounded-xl border border-green-200 bg-green-50 p-5 text-center">
         <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-green-500" />
-        <p className="text-sm font-bold text-green-700">Request Sent!</p>
-        <p className="mt-1 text-xs text-green-600">{partnerName} will reach out to you soon. (Example, nothing was sent.)</p>
+        <p className="text-sm font-bold text-green-700">Request sent</p>
+        <p className="mt-1 text-xs text-green-600">
+          {shared
+            ? `${partnerName} has your name, practice and email and will follow up.`
+            : `Your details stay private. NeuroChiro will follow up with you about ${partnerName}.`}
+        </p>
+        <p className="mt-2 text-[11px] text-gray-500">Example only. On a real partner page this saves the request, emails the partner and shows in their dashboard.</p>
       </div>
     );
   }
@@ -83,6 +89,7 @@ export function DemoContact({ partnerName }: { partnerName: string }) {
       <form
         onSubmit={(event) => {
           event.preventDefault();
+          setShared(new FormData(event.currentTarget).get("share") === "on");
           setSent(true);
         }}
         className="space-y-3"
@@ -91,6 +98,10 @@ export function DemoContact({ partnerName }: { partnerName: string }) {
         <input name="email" type="email" placeholder="Email" className="w-full rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-sm" />
         <input name="clinic" placeholder="Clinic name (optional)" className="w-full rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-sm" />
         <textarea name="message" rows={2} placeholder="What are you interested in?" className="w-full resize-none rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-sm" />
+        <label className="flex items-start gap-2 text-xs text-gray-600">
+          <input type="checkbox" name="share" className="mt-0.5 h-4 w-4 shrink-0 accent-[#D66829]" />
+          <span>Share my name, practice and email with {partnerName} so they can follow up</span>
+        </label>
         <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-lg bg-neuro-navy py-3 text-sm font-bold text-white">
           <Send className="h-4 w-4" /> Request Info
         </button>

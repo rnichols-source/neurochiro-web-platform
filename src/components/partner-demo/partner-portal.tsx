@@ -165,7 +165,7 @@ function HomeView() {
           <ol className="mt-3 space-y-3 text-sm">
             {[
               { t: "Your partner page", d: "Public on neurochiro.co", href: demoHref("founding", "partner-page") },
-              { t: "Synapse in the member portal", d: "Members reveal your code", href: demoHref("founding", "portal") },
+              { t: "Member Discounts in the member portal", d: "Members reveal your code", href: demoHref("founding", "portal") },
               { t: "Your teaching session", d: "Members register and watch", href: demoHref("founding", "session") },
               { t: "The Weekly Adjustment", d: "Dr. Ray's live show", href: demoHref("founding", "weekly-adjustment") },
             ].map((x, n) => (
@@ -198,23 +198,24 @@ function DoctorsView() {
   return (
     <>
       <Card className="bg-[#EFE5F5]">
-        <p className="text-sm"><strong>Only doctors who raise a hand show up by name.</strong> They asked a question, booked a call, asked for a follow up, or opted in when they claimed. NeuroChiro never sells or shares a doctor list.</p>
+        <p className="text-sm"><strong>You see a doctor by name only when they tick &ldquo;Share my name, practice and email with you so you can follow up.&rdquo;</strong> Everyone else shows up as an anonymous count, and NeuroChiro follows up with them. Doctor contact lists are never sold or shared.</p>
       </Card>
       <div className="grid gap-3 sm:grid-cols-4">
-        {[["Asked a question", "9"], ["Booked a call", "4"], ["Asked for a follow up", "6"], ["Opted in at claim", "4"]].map(([l, v]) => (
+        {[["Shared their name", "5"], ["Asked privately", "7"], ["Booked a call", "4"], ["Asked for a follow up", "6"]].map(([l, v]) => (
           <div key={l} className="rounded-2xl border border-[#ECE8E1] bg-white p-4"><p className="text-[10px] font-black uppercase tracking-widest text-gray-500">{l}</p><p className="mt-1 text-2xl font-black">{v}</p></div>
         ))}
       </div>
       <Card>
-        <H2>Doctors who raised a hand</H2>
+        <H2>Doctors who chose to connect</H2>
         <ul className="mt-4 divide-y divide-[#ECE8E1]">
           {PORTAL_DOCTORS.map((d) => (
             <li key={d.name} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#1E2D3B] text-sm font-black text-white">{d.name.replace("Dr. ", "").slice(0, 1)}</span>
               <div className="min-w-0 flex-1">
                 <p className="font-bold">{d.name} <span className="font-normal text-gray-500">· {d.office}, {d.place}</span></p>
+                <p className="text-sm"><a href={`mailto:${d.email}`} onClick={(e) => e.preventDefault()} className="font-bold text-[#D66829]">{d.email}</a></p>
                 <p className="text-sm"><span className="font-bold text-[#B4501A]">{d.action}</span> · {d.detail}</p>
-                <p className="text-xs text-gray-500">{d.when}</p>
+                <p className="text-xs text-gray-500">{d.when} · <span className="font-bold text-green-700">Opted in to share name, practice and email</span></p>
               </div>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setSent(d.name)} className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#1E2D3B] px-3 text-sm font-bold text-white"><Send className="h-4 w-4" /> Message</button>
@@ -248,7 +249,7 @@ function SessionsView() {
         </form>
         {posted ? (
           <div className="mt-3 flex flex-col gap-2 rounded-xl bg-green-50 p-3 text-sm sm:flex-row sm:items-center">
-            <p className="flex-1 font-bold text-green-700"><CheckCircle2 className="mr-1 inline h-4 w-4" /> Posted (example only, nothing was saved). Members see it in Synapse and Teaching sessions.</p>
+            <p className="flex-1 font-bold text-green-700"><CheckCircle2 className="mr-1 inline h-4 w-4" /> Posted (example only, nothing was saved). Members see it in Member Discounts and Teaching sessions.</p>
             <MemberSide href={demoHref("founding", "session")} label="2. See it as a member" />
           </div>
         ) : null}
@@ -260,9 +261,9 @@ function SessionsView() {
         </div>
         <ul className="mt-3 divide-y divide-[#ECE8E1]" id="registrants">
           {[
-            { n: "Dr. Jamie K.", p: "Denver, CO", t: "Just now", you: true },
-            { n: "Dr. Elena R.", p: "Austin, TX", t: "2 hr ago" },
-            { n: "Dr. Sam W.", p: "Columbus, OH", t: "Yesterday" },
+            { n: "Dr. Jamie Kessler", p: "Denver, CO", t: "Just now", you: true },
+            { n: "Dr. Elena Ruiz", p: "Austin, TX", t: "2 hr ago" },
+            { n: "Dr. Sam Walsh", p: "Columbus, OH", t: "Yesterday" },
           ].map((r) => (
             <li key={r.n} className={`flex items-center gap-3 py-3 ${r.you ? "rounded-xl bg-[#FCEBDF] px-3" : ""}`}>
               <Users className="h-4 w-4 text-[#B4501A]" />
@@ -288,8 +289,8 @@ function SessionsView() {
           <H2>Follow up requests <Preview /></H2>
           <p className="mt-1 text-sm text-gray-600">Doctors who tapped &ldquo;I want a follow up&rdquo; after the session.</p>
           <ul className="mt-3 space-y-2 text-sm">
-            <li className="rounded-xl bg-[#F5F3EF] p-3"><strong>Dr. Marcus T.</strong>, Tampa, FL · wants pricing for 3 products</li>
-            <li className="rounded-xl bg-[#F5F3EF] p-3"><strong>Dr. Sam W.</strong>, Columbus, OH · wants a call with your clinical team</li>
+            <li className="rounded-xl bg-[#F5F3EF] p-3"><strong>Dr. Marcus Tate</strong>, Tampa, FL · wants pricing for 3 products</li>
+            <li className="rounded-xl bg-[#F5F3EF] p-3"><strong>Dr. Sam Walsh</strong>, Columbus, OH · wants a call with your clinical team</li>
           </ul>
           <Link href={portalHref("doctors")} className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-[#B4501A]">Open in Doctor connections</Link>
         </Card>
@@ -395,7 +396,7 @@ function AssetsView() {
 function LibraryView() {
   const [pushed, setPushed] = useState<string | null>(null);
   const items = [
-    { t: SUMMIT.article.title, k: "Article", where: "Your page and Synapse", icon: FileText },
+    { t: SUMMIT.article.title, k: "Article", where: "Your page and Member Discounts", icon: FileText },
     { t: "Replay: " + SUMMIT.session.title, k: "Session replay", where: "Teaching sessions and your page", icon: Video },
     { t: "Office ordering guide (PDF)", k: "Resource", where: "Your page", icon: BookOpen },
   ];

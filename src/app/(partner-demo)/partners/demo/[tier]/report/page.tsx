@@ -61,7 +61,7 @@ export default async function DemoReportPage({ params }: { params: Promise<{ tie
               <h2 className="mt-8 text-xl font-black text-neuro-navy">Action</h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <Stat label="Tracked clicks to you" value="412" />
-                <Stat label="Member-reported savings" value="$9,860" note="Logged by members in Synapse" />
+                <Stat label="Member-reported savings" value="$9,860" note="Logged by members in Member Discounts" />
                 <Stat label="Member rating" value="4.7 / 5" note="From 31 ratings" />
               </div>
               {tier.revShare ? (

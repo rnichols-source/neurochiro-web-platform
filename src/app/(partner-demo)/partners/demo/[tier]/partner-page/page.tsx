@@ -76,7 +76,7 @@ export default async function DemoPartnerPage({ params }: { params: Promise<{ ti
                 <h2 className="text-lg font-black text-neuro-navy">Member perk</h2>
                 <p className="mt-2 font-bold text-neuro-navy">{p.perkTitle}</p>
                 <p className="mt-1 text-gray-600">Members unlock this perk in the portal.</p>
-                <Link href={demoHref(tier.key, "portal")} className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange">Open Synapse</Link>
+                <Link href={demoHref(tier.key, "portal")} className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange">Open Member Discounts</Link>
                 <div className="mt-3"><PartnerDisclosure kind={tier.disclosure} /></div>
               </div>
 
@@ -183,7 +183,7 @@ export default async function DemoPartnerPage({ params }: { params: Promise<{ ti
                 </div>
                 <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
                   <p className="text-sm font-bold text-neuro-navy">Members unlock this perk in the portal.</p>
-                  <Link href={demoHref(tier.key, "portal")} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange">Open Synapse</Link>
+                  <Link href={demoHref(tier.key, "portal")} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange">Open Member Discounts</Link>
                 </div>
                 <a href={p.website} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-xl bg-neuro-orange py-4 text-sm font-bold text-white">
                   Visit Website <ExternalLink className="h-4 w-4" />

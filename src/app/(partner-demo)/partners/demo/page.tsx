@@ -6,7 +6,7 @@ import { ADDON_NOTES, DEMO_TIERS, demoHref, PAGE_INFO, PORTAL_SECTIONS, talkTrac
 
 const FLOW = [
   { step: "1", title: "Your partner page", body: "Public on neurochiro.co. Doctors read about you, see your products and ask you questions.", href: demoHref("founding", "partner-page") },
-  { step: "2", title: "Member portal", body: "Inside Synapse, paying members reveal your code. It is never on the public page.", href: demoHref("founding", "portal") },
+  { step: "2", title: "Member portal", body: "Inside Member Discounts, paying members reveal your code. It is never on the public page.", href: demoHref("founding", "portal") },
   { step: "3", title: "Teaching session", body: "You teach member doctors live. They register in the portal and the replay stays there.", href: demoHref("founding", "session") },
   { step: "4", title: "Doctor action", body: "Claim the perk, contact you, or buy through your tracking link.", href: demoHref("founding", "portal") },
 ];
@@ -23,7 +23,7 @@ export default function PartnerDemoHub() {
       <div className="min-h-dvh bg-neuro-cream" data-demo-page="hub">
         <main className="mx-auto max-w-6xl px-5 pb-20 pt-28">
           <ExampleBadge />
-          <p className="mt-3 text-xs font-black uppercase tracking-widest text-neuro-orange-ink">Synapse partners · walkthrough</p>
+          <p className="mt-3 text-xs font-black uppercase tracking-widest text-neuro-orange-ink">NeuroChiro partners · walkthrough</p>
           <h1 className="mt-2 text-4xl font-black text-neuro-navy md:text-5xl">See exactly what partners get</h1>
           <p className="mt-3 text-xl font-bold text-neuro-orange-ink md:text-2xl">A spot gets you seen. NeuroChiro gets you recommended.</p>
           <p className="mt-4 max-w-2xl text-gray-600">

@@ -12,7 +12,7 @@ type Active = "synapse" | "sessions" | "weekly";
 export default function DemoPortalFrame({ tier, active, title, children }: { tier: DemoTier; active: Active; title: string; children: React.ReactNode }) {
   const more: { key: Active | "messages" | "billing"; label: string; href: string | null }[] = [
     { key: "messages", label: "Messages", href: null },
-    { key: "synapse", label: "Synapse (member deals)", href: demoHref(tier.key, "portal") },
+    { key: "synapse", label: "Member Discounts", href: demoHref(tier.key, "portal") },
     ...(tier.sessions > 0
       ? ([
           { key: "sessions", label: "Teaching sessions", href: demoHref(tier.key, "session") },
@@ -81,7 +81,7 @@ export default function DemoPortalFrame({ tier, active, title, children }: { tie
           <div className="mt-4 flex items-center gap-2.5 border-t border-[#EFECE7] px-1 pt-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#D66829] dp-ui text-[14px] font-extrabold text-white">JK</span>
             <div className="min-w-0 flex-1">
-              <p className="dp-ui truncate text-[13px] font-extrabold leading-tight text-[#15202B]">Dr. Jamie K. (example member)</p>
+              <p className="dp-ui truncate text-[13px] font-extrabold leading-tight text-[#15202B]">Dr. Jamie Kessler (example member)</p>
               <p className="truncate text-[12px] text-[#5b6773]">Example Family Chiropractic · Denver</p>
             </div>
           </div>

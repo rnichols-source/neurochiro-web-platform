@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PlayCircle, ShieldCheck, Lock } from "lucide-react";
 import PartnerDisclosure from "@/components/synapse/PartnerDisclosure";
+import { partnerTierLabel } from "@/lib/synapse/disclosure";
 import DemoPortalFrame from "@/components/partner-demo/portal-frame";
 import DemoBar, { PartnerSideLink } from "@/components/partner-demo/demo-bar";
 import { DemoPerkActions } from "@/components/partner-demo/interactive";
@@ -19,11 +20,11 @@ export default async function DemoPortalSynapse({ params }: { params: Promise<{ 
   const p = tier.partner;
 
   return (
-    <DemoPortalFrame tier={tier} active="synapse" title="Synapse">
+    <DemoPortalFrame tier={tier} active="synapse" title="Member Discounts">
       <div className="space-y-8" data-demo-page="portal">
         <header>
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#D66829]">NeuroChiro Synapse</p>
-          <h1 className="font-heading text-3xl font-black text-[#1E2D3B]">Synapse</h1>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#D66829]">NeuroChiro partners</p>
+          <h1 className="font-heading text-3xl font-black text-[#1E2D3B]">Member Discounts</h1>
           <p className="mt-1 text-sm text-gray-600">Member deals for United States.</p>
         </header>
 
@@ -51,7 +52,7 @@ export default async function DemoPortalSynapse({ params }: { params: Promise<{ 
           <h2 className="font-heading text-lg font-black text-[#1E2D3B]">{p.category}</h2>
           <article className="space-y-3 rounded-2xl bg-white p-4 ring-2 ring-[#D66829]" data-demo-card="perk">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-[#D66829]">{tier.disclosure === "anchor" ? "Anchor" : "Ally"}</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#D66829]">{partnerTierLabel(tier.disclosure)}</p>
               <h3 className="font-heading text-lg font-black text-[#1E2D3B]">{p.name}</h3>
               <p className="font-bold">{p.perkTitle}</p>
               <p className="mt-1 text-sm text-gray-600">{p.perkDetail}</p>
@@ -75,7 +76,7 @@ export default async function DemoPortalSynapse({ params }: { params: Promise<{ 
         <section className="rounded-2xl bg-white p-4">
           <h2 className="font-heading text-lg font-black text-[#1E2D3B]">How a member uses this</h2>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-gray-700">
-            <li>Opens Synapse in the portal and finds your perk.</li>
+            <li>Opens Member Discounts in the portal and finds your perk.</li>
             <li>Taps Reveal code. The code is never on the public page, so only paying members get it.</li>
             <li>Clicks through to your checkout on your tracking link and buys.</li>
             <li>Logs what they saved and rates you. That shows up in your report.</li>

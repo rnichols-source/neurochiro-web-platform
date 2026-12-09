@@ -83,7 +83,7 @@ export default async function DemoWeeklyAdjustmentPage({ params }: { params: Pro
                 <p className="text-[10px] font-black uppercase tracking-widest text-white/70">The Weekly Adjustment</p>
                 <p className="mt-2 text-2xl font-black">Thursday 8 PM ET</p>
                 <p className="mt-2 text-sm">Partner feature: {p.name}</p>
-                <p className="mt-4 text-xs text-white/70">Members: your perk is in Synapse</p>
+                <p className="mt-4 text-xs text-white/70">Members: your perk is in Member Discounts</p>
               </div>
             </div>
           </div>
@@ -92,7 +92,7 @@ export default async function DemoWeeklyAdjustmentPage({ params }: { params: Pro
 
         <p className="text-sm text-gray-600">
           {tier.name} includes {tier.features} Weekly Adjustment features a year. Members who want the perk after the show go straight to{" "}
-          <Link href={demoHref(tier.key, "portal")} className="font-bold text-[#D66829] underline">Synapse</Link>.
+          <Link href={demoHref(tier.key, "portal")} className="font-bold text-[#D66829] underline">Member Discounts</Link>.
         </p>
       </div>
       <DemoBar tier={tier} page="weekly-adjustment" />
