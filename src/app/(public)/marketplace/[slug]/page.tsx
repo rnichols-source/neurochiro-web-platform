@@ -4,7 +4,7 @@ import {
   Linkedin, Youtube, Mail, Phone, Shield, Heart, TrendingUp, Package,
   HelpCircle, MessageSquare,
 } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
 import Footer from "@/components/landing/Footer";
 import VendorReviews from "./vendor-reviews";
@@ -60,7 +60,12 @@ export default async function VendorProfilePage({ params, searchParams }: { para
   const { from } = await searchParams;
   const vendor = await getVendorBySlug(slug);
 
-  if (!vendor) notFound();
+  if (!vendor) {
+    // A company we have not partnered with yet (inactive record): send visitors to the partner packages.
+    const { data: hidden } = await createAdminClient().from('vendors').select('id').eq('slug', slug).limit(1);
+    if (hidden && hidden.length > 0) redirect('/marketplace/pricing');
+    notFound();
+  }
   delete (vendor as { discount_code?: string }).discount_code;
 
   const [related, seatTier] = await Promise.all([getRelatedVendors(vendor.categories || [], vendor.id), getSeatTier(vendor.id)]);
