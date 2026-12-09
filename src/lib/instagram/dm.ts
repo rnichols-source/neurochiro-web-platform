@@ -1,5 +1,6 @@
 import { haversineDistance } from '../geo.ts'
 import { extractInstagramHandle } from '../instagram.ts'
+import { coordinatorSignOff } from '../coordinator/access.ts'
 
 export type IgImportRow = {
   handle: string
@@ -44,15 +45,19 @@ export const IG_GO_LIVE_RADIUS_MILES = 60
  */
 export const IG_ALREADY_NEAR_MILES = 30
 
+/**
+ * Public replies on the person's original comment. Each one is signed by the
+ * coordinator who sends it ("Kenna on Dr. Ray's NeuroChiro team"). No dashes.
+ */
 const COMMENT_TEMPLATES = [
-  (who: string, doctorTag: string, place: string, link: string) =>
-    `Hey ${who} — it's Dr. Ray. ${doctorTag} just joined NeuroChiro near ${place}. If you want their office to reach out, request a visit here: ${link}`,
-  (who: string, doctorTag: string, place: string, link: string) =>
-    `${who} ${doctorTag} is now on NeuroChiro near ${place}. Their office can follow up from this request form: ${link}`,
-  (who: string, doctorTag: string, place: string, link: string) =>
-    `Hi ${who}, Dr. Ray here. Tagging ${doctorTag}, who just went live near ${place}. Request a visit: ${link}`,
-  (who: string, doctorTag: string, place: string, link: string) =>
-    `${who} — Dr. Ray. ${doctorTag} just went live near ${place}. Ask their office to reach out with this form: ${link}`,
+  (who: string, doctorTag: string, place: string, link: string, signOff: string) =>
+    `Hi ${who}, good news. ${doctorTag} just joined NeuroChiro near ${place}. If you'd like their office to reach out, you can request a visit here: ${link}\n${signOff}`,
+  (who: string, doctorTag: string, place: string, link: string, signOff: string) =>
+    `${who} ${doctorTag} is now on NeuroChiro near ${place}. Their office can follow up when you use this request form: ${link}\n${signOff}`,
+  (who: string, doctorTag: string, place: string, link: string, signOff: string) =>
+    `Hi ${who}, tagging ${doctorTag}, who just went live on NeuroChiro near ${place}. You can request a visit here: ${link}\n${signOff}`,
+  (who: string, doctorTag: string, place: string, link: string, signOff: string) =>
+    `${who} great news, ${doctorTag} just went live on NeuroChiro near ${place}. Ask their office to reach out with this form: ${link}\n${signOff}`,
 ]
 
 const HANDLE = /^@?[a-z0-9._]{1,30}$/i
@@ -189,13 +194,15 @@ export function instagramComment(input: {
   doctorCity: string
   profileUrl: string
   variantKey: string
+  /** Who is sending. Defaults to "Kenna on Dr. Ray's NeuroChiro team". */
+  signOff?: string
 }): string {
   const who = instagramPersonLabel(input.handle, input.name)
   const doctorTag = instagramDoctorTag(input.doctorHandle, input.doctorName)
   const place = input.doctorCity.trim() || 'you'
   const link = doctorRequestFormUrl(input.profileUrl)
   const template = COMMENT_TEMPLATES[commentVariantIndex(input.variantKey)] || COMMENT_TEMPLATES[0]
-  return template(who, doctorTag, place, link)
+  return template(who, doctorTag, place, link, input.signOff?.trim() || coordinatorSignOff())
 }
 
 export function instagramDm(input: {
@@ -204,11 +211,14 @@ export function instagramDm(input: {
   doctorName: string
   doctorCity: string
   profileUrl: string
+  /** Who is sending. Defaults to "Kenna on Dr. Ray's NeuroChiro team". */
+  signOff?: string
 }): string {
   const who = input.name.trim() || instagramPersonLabel(input.handle, '')
   const place = input.doctorCity.trim() || 'your area'
   const link = doctorRequestFormUrl(input.profileUrl)
-  return `Hey ${who} — it's Dr. Ray. A new NeuroChiro doctor just joined near you: ${input.doctorName} in ${place}. If you want their office to reach out, use this request form: ${link}`
+  const signOff = input.signOff?.trim() || coordinatorSignOff()
+  return `Hi ${who}, a new NeuroChiro doctor just joined near you: ${input.doctorName} in ${place}. If you'd like their office to reach out, use this request form: ${link}\n${signOff}`
 }
 
 export function musePaste(rows: {

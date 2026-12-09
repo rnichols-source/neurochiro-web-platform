@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { unauthenticatedLoginPath } from '@/lib/auth/safe-return-path';
 import { MEMBER_REF_COOKIE, normalizeRefSlug } from '@/lib/member-referrals/logic';
+import { coordinatorRedirect } from '@/lib/coordinator/access';
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from '@/lib/supabase-env';
 import { resolveSupabasePublicEnv } from '@/lib/supabase-runtime-env';
 
@@ -74,6 +75,19 @@ export async function middleware(req: NextRequest) {
 
   if (referralSlug && remembersReferral) {
     res.cookies.set(MEMBER_REF_COOKIE, referralSlug, referralCookie);
+  }
+
+  // Coordinators may open only the Instagram board in admin. The flag lives in
+  // app_metadata (service role only) and is read from the verified token, so
+  // it cannot be added or stripped by editing the cookie. This runs on every
+  // admin request, including client navigation, so the shared admin layout
+  // cannot be used to reach other admin pages.
+  if (session && path.startsWith('/admin')) {
+    const { data: claimData } = await supabase.auth.getClaims();
+    const target = coordinatorRedirect(path, claimData?.claims?.app_metadata);
+    if (target) {
+      return NextResponse.redirect(new URL(target, req.url));
+    }
   }
 
   // Role-based access control: only enforce authentication in middleware.
