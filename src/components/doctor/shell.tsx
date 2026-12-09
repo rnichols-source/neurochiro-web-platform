@@ -40,6 +40,7 @@ export default function DoctorShell({ children, waiting }: { children: React.Rea
   const moreLinks = [
     { href: '/doctor/messages', label: 'Messages' },
     { href: '/doctor/practice', label: 'Practice' },
+    { href: '/doctor/marketplace', label: 'Member Discounts' },
     { href: '/doctor/welcome-videos', label: 'Onboarding videos' },
     { href: '/doctor/billing', label: 'Billing' },
     { href: '/doctor/settings', label: 'Settings' },

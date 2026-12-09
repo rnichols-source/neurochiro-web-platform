@@ -60,7 +60,7 @@ export default function SynapsePanel({ initial }: { initial: VendorSynapse | { e
             <p className="font-bold">{request.category}</p>
             <p className="text-sm">{request.description}</p>
             <p className="text-xs text-gray-500">{request.budget} · {request.timeline} · {request.state || "State hidden"} · {request.country}</p>
-            {request.firstLookUntil ? <p className="text-xs">Anchor first look until {new Date(request.firstLookUntil).toLocaleString()}</p> : null}
+            {request.firstLookUntil ? <p className="text-xs">Exclusive Founding Partner first look until {new Date(request.firstLookUntil).toLocaleString()}</p> : null}
             {request.canReply ? (
               <form className="grid gap-2" onSubmit={async (event) => {
                 event.preventDefault();
@@ -74,7 +74,7 @@ export default function SynapsePanel({ initial }: { initial: VendorSynapse | { e
                 <input name="price" placeholder="Price, optional" className="min-h-11 rounded-xl border px-3 text-sm" />
                 <button type="submit" className="min-h-11 rounded-xl bg-[#1E2D3B] px-4 text-sm font-bold text-white">Reply in the portal</button>
               </form>
-            ) : <p className="text-sm text-gray-600">The Anchor has first look. You can reply when that window ends.</p>}
+            ) : <p className="text-sm text-gray-600">The Exclusive Founding Partner has first look. You can reply when that window ends.</p>}
           </article>
         ))}
       </section>

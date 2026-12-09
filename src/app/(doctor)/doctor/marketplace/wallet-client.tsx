@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SYNAPSE_CATEGORIES } from "@/lib/synapse/categories";
 import { COUNTRY_LABELS, SYNAPSE_COUNTRIES, formatDollars } from "@/lib/synapse/config";
 import PartnerDisclosure from "@/components/synapse/PartnerDisclosure";
+import { partnerTierLabel } from "@/lib/synapse/disclosure";
 import { submitRFP } from "@/app/(public)/marketplace/request/actions";
 import { loadWallet, rateVendor, redeemPerk, revealPerkCode, type WalletData, type WalletPerk } from "./actions";
 
@@ -29,9 +30,9 @@ export default function SynapseWallet({ initial }: { initial: WalletData }) {
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#D66829]">NeuroChiro Synapse</p>
-        <h1 className="font-heading text-3xl font-black text-[#1E2D3B]">Synapse</h1>
-        <p className="mt-1 text-sm text-gray-600">Member deals for {COUNTRY_LABELS[wallet.country]}.</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#D66829]">NeuroChiro partners</p>
+        <h1 className="font-heading text-3xl font-black text-[#1E2D3B]">Member Discounts</h1>
+        <p className="mt-1 text-sm text-gray-600">Partner perks for members in {COUNTRY_LABELS[wallet.country]}. Reveal a code, use it, then log what you saved.</p>
       </header>
 
       <section className="rounded-2xl bg-white p-4">
@@ -76,7 +77,7 @@ export default function SynapseWallet({ initial }: { initial: WalletData }) {
             <p className="font-bold text-[#1E2D3B]">{request.category}</p>
             <p className="mt-1 text-sm text-gray-600">{request.description}</p>
             <p className="mt-2 text-xs text-gray-400">{request.budget} · {request.timeline} · {request.country}</p>
-            {request.firstLookUntil ? <p className="mt-1 text-xs text-gray-500">Anchor first look until {new Date(request.firstLookUntil).toLocaleString()}</p> : null}
+            {request.firstLookUntil ? <p className="mt-1 text-xs text-gray-500">Exclusive Founding Partner first look until {new Date(request.firstLookUntil).toLocaleString()}</p> : null}
             <ul className="mt-3 space-y-2">
               {request.responses.map((response) => (
                 <li key={response.id} className="rounded-xl bg-[#F5F3EF] p-3 text-sm">
@@ -97,12 +98,12 @@ function PerkCard({ perk, onNote, onRefresh }: { perk: WalletPerk; onNote: (mess
   const [code, setCode] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [ratingNote, setRatingNote] = useState("");
-  const kind = perk.tier === "ally" ? "ally" : "anchor";
+  const kind = perk.tier;
 
   return (
     <article className="space-y-3 rounded-2xl bg-white p-4">
       <div>
-        <p className="text-[10px] font-black uppercase tracking-widest text-[#D66829]">{perk.tier === "anchor" ? "Anchor" : "Ally"}</p>
+        <p className="text-[10px] font-black uppercase tracking-widest text-[#D66829]">{partnerTierLabel(perk.tier)}</p>
         <h3 className="font-heading text-lg font-black text-[#1E2D3B]">{perk.vendorName}</h3>
         <p className="font-bold">{perk.title}</p>
         {perk.description ? <p className="mt-1 text-sm text-gray-600">{perk.description}</p> : null}
@@ -164,7 +165,7 @@ function RequestForm({ country, onDone }: { country: string; onDone: (message: s
       if (result.error) onDone(result.error);
       else {
         setDescription("");
-        onDone(result.firstLook ? "Request sent. The Anchor has 48 hours of first look." : "Request sent.");
+        onDone(result.firstLook ? "Request sent. The Exclusive Founding Partner in this category has 48 hours of first look." : "Request sent.");
       }
     }}>
       <select value={category} onChange={(event) => setCategory(event.target.value)} className="min-h-11 rounded-xl border px-3">
