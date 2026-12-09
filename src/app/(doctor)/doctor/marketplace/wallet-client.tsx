@@ -50,8 +50,9 @@ export default function SynapseWallet({ initial }: { initial: WalletData }) {
 
       {!wallet.schemaReady || wallet.perks.length === 0 ? (
         <section className="rounded-2xl bg-white p-6">
-          <h2 className="font-heading text-xl font-black text-[#1E2D3B]">Founding partners are being selected. Tell us what you want deals on.</h2>
-          <a href="#request" className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-[#D66829]">Open the request form</a>
+          <h2 className="font-heading text-xl font-black text-[#1E2D3B]">Partner perks for members are coming soon.</h2>
+          <p className="mt-2 text-sm text-gray-600">Check back. I am lining up the first partners now. Tell us below which deals you want most.</p>
+          <a href="#request" className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-[#D66829]">Tell us what you want</a>
         </section>
       ) : (
         [...groups.entries()].map(([label, perks]) => (
