@@ -3,9 +3,8 @@ import 'server-only'
 import { Resend } from 'resend'
 import { wrapEmail } from '@/lib/email-template'
 import { escapeHtml } from '@/lib/jobs/posting-pure'
-import { TV_LAUNCH_LABEL } from './founding.ts'
 import { TV_CONTACT_EMAIL } from './contact.ts'
-import { checkoutIsOpen } from './checkout-window.ts'
+import { isPrepayPeriod, TV_PLAN_START_LABEL, TV_PREPAID_ENDS_LABEL } from './prepay.ts'
 import { BILLING_LABEL, TIER_LABEL, TV_CHANGES_DEADLINE_DAY } from './plans.ts'
 import { claimEmail, releaseEmail, type TvSubscription } from './store.ts'
 import { renderImpactBody, reportSubject, type ImpactReport } from './impact.ts'
@@ -87,8 +86,45 @@ async function sendOwner(subject: string, body: string): Promise<boolean> {
 }
 
 function boxShipsCopy(): string {
-  if (checkoutIsOpen()) return 'We set up your player box and ship it to the US office address you gave at checkout. Shipping is US only.'
-  return `Your player box ships after ${TV_LAUNCH_LABEL}, to the US office address you gave at checkout. Shipping is US only.`
+  if (isPrepayPeriod()) return `We set up your player box and ship it in late December to the US office address you gave at checkout, so it is ready by ${TV_PLAN_START_LABEL}. Shipping is US only.`
+  return 'We set up your player box and ship it to the US office address you gave at checkout. Shipping is US only.'
+}
+
+/** Plan dates line for the welcome email during the prepay period. Empty after the plan start. */
+function reservationDatesHtml(row: TvSubscription): string {
+  if (!isPrepayPeriod()) return ''
+  return `<p>Your spot is reserved. Your plan starts <strong>${TV_PLAN_START_LABEL}</strong>. ${row.billing === 'annual' ? `Today's payment covers your first year, January 1, 2027 to January 1, 2028, and your next charge is on ${TV_PREPAID_ENDS_LABEL.annual}.` : `Today's payment covers your first month, January 2027, and your next charge is on ${TV_PREPAID_ENDS_LABEL.monthly}.`} Nothing is charged for December. If you change your mind, cancel before ${TV_PLAN_START_LABEL} from <a href="${manageUrl(row.intakeToken)}">your billing page</a> for a full refund.</p>`
+}
+
+/** A reservation was canceled and refunded before the plan start. Doctor gets a receipt (production only); Dr. Ray always hears. */
+export async function sendPrelaunchRefundEmail(row: TvSubscription, refundedCents: number, ok: boolean): Promise<void> {
+  const amount = `$${(refundedCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+  if (ok && tvEmailsEnabled()) {
+    await send([row.email], 'NeuroChiro TV: your reservation is canceled and refunded', `
+      <h1>Your NeuroChiro TV reservation is canceled</h1>
+      <p>Hi ${escapeHtml(firstName(row))},</p>
+      <p>We canceled your reservation and refunded ${escapeHtml(amount)} in full. Refunds usually show on your card in 5 to 10 business days.</p>
+      <p>If a player box already reached you, reply to this email and we will send a prepaid return label.</p>
+      <p>Changed your mind again? You can reserve any time at <a href="${siteBase()}/tv">neurochiro.co/tv</a>.</p>`)
+  }
+  await sendOwner(`NeuroChiro TV: reservation ${ok ? 'refunded' : 'REFUND NEEDED'} (${row.contactName || row.email})`, `
+    <h1>NeuroChiro TV reservation canceled before ${TV_PLAN_START_LABEL}</h1>
+    <p><strong>${escapeHtml(row.contactName || row.email)}</strong> (${escapeHtml(row.email)}), ${escapeHtml(planLine(row))}</p>
+    <p>${ok ? `Refunded automatically: ${escapeHtml(amount)}.` : 'The automatic refund did NOT finish. Refund this customer in Stripe by hand and cancel the subscription if it is still active.'}</p>
+    <p>Ship to: ${escapeHtml(addressText(row))}. If the box already shipped, arrange a return.</p>
+    <p><a href="${siteBase()}/admin/tv">Open NeuroChiro TV admin</a></p>`)
+}
+
+/** A NeuroChiro TV subscription was canceled before the plan start some other way (Stripe portal or dashboard). Never throws. */
+export async function sendPrelaunchCancelNotice(subscriptionId: string, email: string | null): Promise<void> {
+  try {
+    await sendOwner(`NeuroChiro TV: canceled before ${TV_PLAN_START_LABEL}, refund by hand`, `
+      <h1>NeuroChiro TV reservation canceled outside the refund button</h1>
+      <p>Subscription ${escapeHtml(subscriptionId)}${email ? ` (${escapeHtml(email)})` : ''} was canceled before ${TV_PLAN_START_LABEL} without the automatic refund.</p>
+      <p>The page promises a full refund before ${TV_PLAN_START_LABEL}. Refund the setup or build fee and the prepaid period in Stripe.</p>`)
+  } catch {
+    // never throw from a webhook helper
+  }
 }
 
 export async function sendWaitlistFallbackEmail(input: { email: string; name: string | null; practice: string | null; tierInterest: string | null; isMember: boolean }): Promise<boolean> {
@@ -132,22 +168,23 @@ export async function sendPaidEmails(row: TvSubscription): Promise<void> {
     <h1>Welcome to NeuroChiro TV</h1>
     <p>Hi ${escapeHtml(first)},</p>
     <p>Thanks for signing up. Your plan: <strong>${escapeHtml(planLine(row))}</strong>.</p>
+    ${reservationDatesHtml(row)}
     <p>Here is what happens next.</p>
     <ol>
       <li>${row.tier === 'custom' ? `Fill in your Custom intake form: your logo, colors, photos, review link, hours, socials, services and offer. We use that to build your loop.` : `Fill in a short setup form with your practice details so we can set up your screen${row.screens === 1 ? '' : 's'}.`}</li>
       <li>${escapeHtml(boxShipsCopy())}</li>
       <li>When the box arrives, you will get a setup email. Plug the player into a free HDMI port and into power, turn the TV to that input, and connect it to office Wi-Fi (or ethernet). Your loop starts on its own. Pairing in Yodeck is done on our side.</li>
-      <li>Update your card or cancel any time from <a href="${manageUrl(row.intakeToken)}">your billing page</a>${row.isMember ? `, or open <a href="${siteBase()}/doctor/tv">NeuroChiro TV in your member portal</a>` : ''}.</li>
+      <li>Update your card or cancel any time${isPrepayPeriod() ? ` (a full refund before ${TV_PLAN_START_LABEL})` : ''} from <a href="${manageUrl(row.intakeToken)}">your billing page</a>${row.isMember ? `, or open <a href="${siteBase()}/doctor/tv">NeuroChiro TV in your member portal</a>` : ''}.</li>
     </ol>
     <p style="text-align:center;margin:28px 0;"><a href="${link}" style="display:inline-block;background:#D66829;color:#fff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;">${row.tier === 'custom' ? 'Add your branding' : 'Finish your setup'}</a></p>
     <p>Questions? Reply to this email, or write ${escapeHtml(TV_CONTACT_EMAIL)}.</p>`
-  const ok = await send([row.email], 'Welcome to NeuroChiro TV: finish your setup', doctorBody)
+  const ok = await send([row.email], isPrepayPeriod() ? 'Your NeuroChiro TV spot is reserved: finish your setup' : 'Welcome to NeuroChiro TV: finish your setup', doctorBody)
   if (!ok) {
     await releaseEmail(row.id, 'confirmation_emailed_at')
     return
   }
   const ownerBody = `
-    <h1>New NeuroChiro TV signup</h1>
+    <h1>New NeuroChiro TV ${isPrepayPeriod() ? 'reservation (plan starts ' + TV_PLAN_START_LABEL + ')' : 'signup'}</h1>
     <p><strong>${escapeHtml(row.contactName || row.email)}</strong> (${escapeHtml(row.email)})</p>
     <p>${escapeHtml(planLine(row))}</p>
     <p>Paid today: ${row.amountTotalCents != null ? `$${(row.amountTotalCents / 100).toLocaleString('en-US')}` : 'n/a'}</p>

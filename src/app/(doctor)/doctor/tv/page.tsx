@@ -8,6 +8,7 @@ import { impactReportFor } from '@/lib/tv/impact-run'
 import { monthLabel, monthRange, previousMonthOf } from '@/lib/tv/impact'
 import { BILLING_LABEL, TIER_LABEL, TV_PRICES } from '@/lib/tv/plans'
 import { currentFoundingState } from '@/lib/tv/founding-count'
+import { isPrepayPeriod } from '@/lib/tv/prepay'
 import { summarizeScans } from '@/lib/tv/qr'
 import { scansForOffice } from '@/lib/tv/qr-store'
 import { tvForDoctor } from '@/lib/tv/store'
@@ -57,7 +58,7 @@ export default async function DoctorTvPage() {
         lastLabel={monthLabel(previousMonthOf(month)).split(' ')[0]}
         days={days}
         requestHref={`/tv/request/${row.intakeToken}`}
-        billing={<ManageButtons token={row.intakeToken} canCancel={row.status !== 'canceled' && Boolean(row.subscriptionId)} />}
+        billing={<ManageButtons token={row.intakeToken} canCancel={row.status !== 'canceled' && Boolean(row.subscriptionId)} prelaunch={isPrepayPeriod()} />}
       />
     </div>
   )

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { BarChart3, MessageSquare, Package, Plug, QrCode, RefreshCw, Tv } from 'lucide-react'
 import Footer from '@/components/landing/Footer'
 import { checkoutIsOpen } from '@/lib/tv/checkout-window'
+import { isPrepayPeriod, TV_PLAN_START_LABEL } from '@/lib/tv/prepay'
 import { dollars, TV_PRICES } from '@/lib/tv/plans'
 import { currentFoundingState } from '@/lib/tv/founding-count'
 import { foundingCounterCopy, TV_FOUNDING_CAP, TV_FOUNDING_CLOSES_LABEL, TV_LAUNCH_LABEL, TV_SWITCH_COPY } from '@/lib/tv/founding'
@@ -20,15 +21,15 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://neurochiro.co/tv' },
   openGraph: {
     title: 'NeuroChiro TV',
-    description: 'A full waiting-room loop for your chiropractic office, launching January 1, 2027. Founding offices lock in the lowest price.',
+    description: 'A full waiting-room loop for your chiropractic office. Reserve now, and your plan starts January 1, 2027. The first 50 offices lock in a founding price.',
     url: 'https://neurochiro.co/tv',
     images: [{ url: TV_HERO.src, width: 1280, height: 720 }],
   },
 }
 
 const STEPS = [
-  { icon: Tv, title: 'Pick your plan', body: 'Basic or Custom, monthly or annual. Checkout opens January 1, 2027.' },
-  { icon: Package, title: 'We ship the box', body: 'A small player box ships to your US office, set up for you. No apps, no logins, nothing to configure.' },
+  { icon: Tv, title: 'Pick your plan', body: 'Basic or Custom, annual or monthly. Reserve today, and your plan starts January 1, 2027.' },
+  { icon: Package, title: 'We ship the box', body: 'A small player box ships to your US office in late December, set up for you, so it is ready by launch. No apps, no logins, nothing to configure.' },
   { icon: Plug, title: 'Plug in', body: "Plug it into your TV's HDMI port and connect to Wi-Fi. That is the whole setup." },
   { icon: RefreshCw, title: 'It runs itself', body: 'A full loop of about 5 to 9 minutes plays all day and keeps itself fresh. There is nothing to download or schedule.' },
 ]
@@ -60,12 +61,18 @@ const RECEIPTS = [
   { icon: BarChart3, title: 'Numbers you can see', body: 'Scan counts live in your member portal, and a short report lands in your inbox each month. We count scans, not people. We never show you who scanned unless they write to you.' },
 ]
 
-function buildFaq() {
+function buildFaq(prepay: boolean) {
   const f = TV_PRICES
   const items: { q: string; a: string }[] = [
     {
       q: 'When does NeuroChiro TV launch?',
-      a: `${TV_LAUNCH_LABEL}. Join the waitlist now and we will email you the day checkout opens.`,
+      a: prepay
+        ? `${TV_LAUNCH_LABEL}. You can reserve your spot today. Your plan starts ${TV_PLAN_START_LABEL}, and your player box ships in late December so it is ready by launch.`
+        : `It launched on ${TV_LAUNCH_LABEL}. Pick a plan below and your player box ships right away.`,
+    },
+    {
+      q: 'What do I pay when I reserve?',
+      a: `Today you pay the one-time setup or build fee plus your first billing period, and your plan starts ${TV_PLAN_START_LABEL}. Annual covers January 1, 2027 to January 1, 2028, and your next charge is January 1, 2028. Monthly covers January 2027, and your next charge is February 1, 2027. Nothing is charged for December. Cancel before ${TV_PLAN_START_LABEL} for a full refund, including the one-time fee.`,
     },
     {
       q: 'What do I need?',
@@ -113,7 +120,7 @@ function buildFaq() {
     },
     {
       q: 'What is the one-time fee?',
-      a: `Every plan has a one-time fee, charged at checkout with your first month. Basic has a setup fee of ${dollars(f.oneTime.branded.member)} for members and ${dollars(f.oneTime.branded.nonmember)} for non-members. Custom has a build fee of ${dollars(f.oneTime.custom.member)} for members and ${dollars(f.oneTime.custom.nonmember)} for non-members. It covers your player box, shipping and getting your screen set up.`,
+      a: `Every plan has a one-time fee, charged at checkout with your first month or year. Basic has a setup fee of ${dollars(f.oneTime.branded.member)} for members and ${dollars(f.oneTime.branded.nonmember)} for non-members. Custom has a build fee of ${dollars(f.oneTime.custom.member)} for members and ${dollars(f.oneTime.custom.nonmember)} for non-members. It covers your player box, shipping and getting your screen set up.`,
     },
     {
       q: 'I have more than one TV.',
@@ -125,7 +132,7 @@ function buildFaq() {
     },
     {
       q: 'Can I cancel?',
-      a: 'Yes, any time, yourself. Open the billing link in your welcome email (/tv/manage), or the NeuroChiro TV page in your member portal, and choose Cancel. Monthly plans have no long-term commitment and run through the month you paid for. Annual plans do not renew if you cancel, and the TV stays on through the year you already paid for. The one-time setup or build fee is not refunded.',
+      a: `${prepay ? `Yes. Before ${TV_PLAN_START_LABEL}, cancel from the billing link in your welcome email (/tv/manage) and you get a full refund of everything you paid, including the one-time fee. After that, you` : 'Yes, any time, yourself. You'} can open the billing link in your welcome email (/tv/manage), or the NeuroChiro TV page in your member portal, and choose Cancel. Monthly plans have no long-term commitment and run through the month you paid for. Annual plans do not renew if you cancel, and the TV stays on through the year you already paid for. ${prepay ? `Once your plan starts on ${TV_PLAN_START_LABEL}, the one-time setup or build fee is not refunded.` : 'The one-time setup or build fee is not refunded.'}`,
     },
   ]
   return items
@@ -136,14 +143,15 @@ export default async function NeuroChiroTvPage() {
   const testimonials = visibleTestimonials()
   const founding = await currentFoundingState()
   const checkoutOpen = checkoutIsOpen()
-  const faq = buildFaq()
+  const prepay = isPrepayPeriod()
+  const faq = buildFaq(prepay)
   return (
     <div className="min-h-dvh bg-neuro-cream">
       <main data-nc-tv="ready">
         <section className="bg-neuro-navy pb-16 pt-28 text-white md:pb-24 md:pt-32">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 md:grid-cols-2">
             <div>
-              <p className="text-xs font-black uppercase tracking-widest text-neuro-orange">Launching {TV_LAUNCH_LABEL}</p>
+              <p className="text-xs font-black uppercase tracking-widest text-neuro-orange">{prepay ? `Reserve now. Plans start ${TV_PLAN_START_LABEL}` : `Live since ${TV_LAUNCH_LABEL}`}</p>
               <h1 className="mt-3 text-4xl font-black leading-tight text-white md:text-6xl">NeuroChiro TV</h1>
               <p className="mt-4 text-xl font-bold text-white/90 md:text-2xl">A full loop for your waiting-room TV, on its own.</p>
               <p className="mt-4 text-base text-white/75">
@@ -151,7 +159,7 @@ export default async function NeuroChiroTvPage() {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <a href="#pricing" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-neuro-orange px-6 text-base font-bold text-white hover:bg-neuro-orange-ink">
-                  See plans
+                  {prepay ? 'Reserve your spot' : 'See plans'}
                 </a>
                 <a href="#preview" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 px-6 text-base font-bold text-white hover:bg-white/10">
                   Watch a preview
@@ -159,6 +167,7 @@ export default async function NeuroChiroTvPage() {
               </div>
               <p className="mt-4 text-sm text-white/60">
                 {foundingCounterCopy(founding)}. Founding price from {dollars(TV_PRICES.monthly.founding.branded)}/mo for members and {dollars(TV_PRICES.monthly.nonmemberFounding.branded)}/mo for non-members, for the first {TV_FOUNDING_CAP} offices. Open to every chiropractor.
+                {prepay ? ` Pay today, your plan starts ${TV_PLAN_START_LABEL}, and you get a full refund if you cancel before then.` : ''}
               </p>
             </div>
             <div className="relative">
@@ -310,15 +319,15 @@ export default async function NeuroChiroTvPage() {
           <p className="mx-auto mt-3 max-w-2xl text-center text-gray-600">
             {viewer.audience === 'member'
               ? 'You are signed in as a NeuroChiro member, so you see member prices.'
-              : 'Open to every chiropractor. NeuroChiro members pay less.'}
+              : 'Open to every chiropractor. NeuroChiro members pay less: pick NeuroChiro member below to see member prices.'}
           </p>
           <div className="mt-8">
-            <TvPricing initialAudience={viewer.audience} signedIn={viewer.signedIn} founding={founding} checkoutOpen={checkoutOpen} />
+            <TvPricing initialAudience={viewer.audience} signedIn={viewer.signedIn} founding={founding} checkoutOpen={checkoutOpen} prepay={prepay} />
           </div>
           <div className="mt-10 grid gap-4 text-sm text-gray-700 md:grid-cols-3">
             <div className="rounded-2xl bg-white p-5 ring-1 ring-neuro-navy/10">
               <p className="font-black text-neuro-navy">One-time fee</p>
-              <p className="mt-1">Charged at checkout with your first month or year. Basic setup is {dollars(TV_PRICES.oneTime.branded.member)} for members, {dollars(TV_PRICES.oneTime.branded.nonmember)} for non-members. Custom build is {dollars(TV_PRICES.oneTime.custom.member)} for members, {dollars(TV_PRICES.oneTime.custom.nonmember)} for non-members.</p>
+              <p className="mt-1">Charged at checkout with your first month or year{prepay ? `, and refunded in full if you cancel before ${TV_PLAN_START_LABEL}` : ''}. Basic setup is {dollars(TV_PRICES.oneTime.branded.member)} for members, {dollars(TV_PRICES.oneTime.branded.nonmember)} for non-members. Custom build is {dollars(TV_PRICES.oneTime.custom.member)} for members, {dollars(TV_PRICES.oneTime.custom.nonmember)} for non-members.</p>
             </div>
             <div className="rounded-2xl bg-white p-5 ring-1 ring-neuro-navy/10">
               <p className="font-black text-neuro-navy">Extra TVs</p>
