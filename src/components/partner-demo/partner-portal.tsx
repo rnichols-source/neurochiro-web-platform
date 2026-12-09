@@ -92,7 +92,7 @@ export default function PartnerPortal({ section }: { section: PortalSectionKey }
               <Link key={s.key} href={portalHref(s.key)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-bold ${s.key === section ? "bg-[#1E2D3B] text-white" : "bg-[#F5F3EF]"}`}>{s.label}</Link>
             ))}
           </div>
-          <main className="mx-auto max-w-5xl space-y-6 px-5 pb-44 pt-6 lg:px-10">
+          <main data-demo-portal-main className="mx-auto max-w-5xl space-y-6 px-5 pb-60 pt-6 lg:px-10 lg:pb-44">
             {section === "home" ? <HomeView /> : null}
             {section === "doctors" ? <DoctorsView /> : null}
             {section === "sessions" ? <SessionsView /> : null}

@@ -14,7 +14,7 @@ export default function DemoBar({ tier, page }: { tier: DemoTier; page: DemoPage
   const { prev, next } = neighbors(tier, page);
   return (
     <>
-      <div className="h-40 lg:h-28" aria-hidden />
+      <div data-demo-bar-spacer className="h-40 lg:h-28" aria-hidden />
       <div data-demo-bar className="fixed inset-x-0 bottom-0 z-[60] border-t-4 border-[#D66829] bg-[#1E2D3B] px-4 py-3 text-white shadow-[0_-8px_24px_rgba(0,0,0,0.2)]">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
           <div className="min-w-0 flex-1">
