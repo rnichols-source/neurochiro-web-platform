@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Check, Minus, Plus } from 'lucide-react'
 import {
   ANNUAL_BILLING_OPEN,
+  annualPayLine,
   BILLING_LABEL,
   dollars,
   ONE_TIME_LABEL,
@@ -73,7 +74,8 @@ export function TvPricing({
   const [isPending, startTransition] = useTransition()
 
   const memberPrices = audience === 'member'
-  const foundingNow = memberPrices && founding.open
+  const foundingNow = founding.open
+  const rateName = foundingNow ? (memberPrices ? 'founding' : 'nonmemberFounding') : memberPrices ? 'member' : 'nonmember'
   const period = PERIOD_LABEL[billing]
   const extraRate = billing === 'annual' ? TV_PRICES.extraScreenAnnual : TV_PRICES.extraScreenMonthly
 
@@ -131,24 +133,17 @@ export function TvPricing({
   }
 
   function compareLine(tier: TvTier): string {
-    const otherBilling: TvBilling = billing === 'annual' ? 'monthly' : 'annual'
-    const other = dollars(TV_PRICES[otherBilling][foundingNow ? 'founding' : audience === 'member' ? 'member' : 'nonmember'][tier])
+    const other = billing === 'annual'
+      ? `Monthly is ${dollars(TV_PRICES.monthly[rateName][tier])}.`
+      : `Annual is ${dollars(TV_PRICES.annual[rateName][tier])} (2 months free).`
     if (foundingNow) {
-      return billing === 'annual'
-        ? `Founding member price, locked in while your plan stays active. Monthly is ${dollars(TV_PRICES.monthly.founding[tier])}. Regular member annual is ${dollars(TV_PRICES.annual.member[tier])}.`
-        : `Founding member price, locked in while your plan stays active. Annual is ${dollars(TV_PRICES.annual.founding[tier])} (2 months free). Regular member price is ${dollars(TV_PRICES.monthly.member[tier])}.`
+      const regular = memberPrices ? 'member' : 'nonmember'
+      return `Founding price (first ${founding.cap} offices), locked in while your plan stays active. ${other} Regular ${memberPrices ? 'member' : 'non-member'} price is ${dollars(TV_PRICES[billing][regular][tier])}${period}.`
     }
     if (memberPrices) {
-      return billing === 'annual'
-        ? `Member price. Monthly is ${dollars(TV_PRICES.monthly.member[tier])}. Non-members pay ${dollars(TV_PRICES.annual.nonmember[tier])}/yr.`
-        : `Member price. Annual is ${dollars(TV_PRICES.annual.member[tier])} (2 months free). Non-members pay ${dollars(TV_PRICES.monthly.nonmember[tier])}/mo.`
+      return `Member price. ${other} Non-members pay ${dollars(TV_PRICES[billing].nonmember[tier])}${period}.`
     }
-    const memberAlt = founding.open
-      ? `, or ${dollars(TV_PRICES[billing].founding[tier])}${period} as a founding member`
-      : ''
-    return billing === 'annual'
-      ? `Non-member price. Members pay ${dollars(TV_PRICES.annual.member[tier])}/yr${memberAlt.replace('/mo', '/yr') || memberAlt}.`
-      : `Non-member price. Members pay ${dollars(TV_PRICES.monthly.member[tier])}/mo${memberAlt}. Annual is ${other} (2 months free).`
+    return `Non-member price. ${other} Members pay ${dollars(TV_PRICES[billing].member[tier])}${period}.`
   }
 
   return (
@@ -260,6 +255,26 @@ export function TvPricing({
                 {compareLine(tier)}
                 {` Plus a ${dollars(TV_PRICES.oneTime[tier][audience])} one-time ${tier === 'branded' ? 'setup fee' : 'build fee'}.`}
               </p>
+              {ANNUAL_BILLING_OPEN ? (
+                <div className={`mt-4 rounded-2xl p-3 text-sm ${featured ? 'bg-white/10' : 'bg-neuro-cream'}`} data-tv-annual-option>
+                  <p className="font-bold" data-tv-both-prices>
+                    {dollars(TV_PRICES.monthly[rateName][tier])}/mo or {dollars(TV_PRICES.annual[rateName][tier])}/yr
+                    <span className="ml-2 text-xs font-bold text-neuro-orange">2 months free on annual</span>
+                  </p>
+                  <p className={`mt-1 ${muted}`} data-tv-pay-annually-line>
+                    {annualPayLine({ tier, audience, founding: foundingNow })}. One checkout, setup included.
+                  </p>
+                  {billing === 'monthly' ? (
+                    <button type="button" onClick={() => setBilling('annual')} data-tv-pay-annually className="mt-2 min-h-11 rounded-xl border border-current/30 px-4 text-sm font-bold underline">
+                      Pay annually and save 2 months
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => setBilling('monthly')} className="mt-2 min-h-11 rounded-xl border border-current/30 px-4 text-sm font-bold underline">
+                      Pay monthly instead
+                    </button>
+                  )}
+                </div>
+              ) : null}
 
               <ul className="mt-6 space-y-3 text-sm">
                 {FEATURES[tier].map((item) => (
@@ -318,7 +333,7 @@ export function TvPricing({
       {!memberPrices ? (
         <div className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-neuro-orange/30 md:flex md:items-center md:justify-between md:gap-8">
           <div>
-            <p className="text-lg font-black text-neuro-navy">Members pay less{founding.open ? `, and founding members pay the least` : ''}</p>
+            <p className="text-lg font-black text-neuro-navy">Members pay less{founding.open ? `, and the first ${founding.cap} offices lock in a founding price` : ''}</p>
             <p className="mt-1 text-sm text-gray-600">
               NeuroChiro members get Basic for {dollars(founding.open ? TV_PRICES[billing].founding.branded : TV_PRICES[billing].member.branded)}{period} and Custom for {dollars(founding.open ? TV_PRICES[billing].founding.custom : TV_PRICES[billing].member.custom)}{period}, plus a directory listing, patient leads and more.{' '}
               <Link href="/pro?source=tv" className="font-bold text-neuro-orange-ink underline">See membership</Link>
@@ -373,7 +388,7 @@ export function TvPricing({
         </div>
       ) : (
         <p className="mt-6 text-center text-sm font-bold text-neuro-navy" role="status">
-          {checkMsg || (foundingNow ? `You are seeing founding member prices. The offer closes at ${founding.cap} offices or ${TV_FOUNDING_CLOSES_LABEL}.` : 'You are seeing member prices.')}
+          {checkMsg || (foundingNow ? `You are seeing the member founding price. It is for the first ${founding.cap} offices, and the offer closes at ${founding.cap} offices or ${TV_FOUNDING_CLOSES_LABEL}.` : 'You are seeing member prices.')}
         </p>
       )}
     </div>

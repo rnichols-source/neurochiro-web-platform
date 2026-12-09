@@ -5,9 +5,12 @@
 import { TV_PRICES } from './plans.ts'
 import { TV_FOUNDING_CAP } from './founding.ts'
 
+const n = (value: number) => value.toLocaleString('en-US')
 const F = TV_PRICES.monthly.founding
 const FA = TV_PRICES.annual.founding
-const FOUNDING_LINE = `The first ${TV_FOUNDING_CAP} NeuroChiro member offices lock in the founding price: Basic $${F.branded}/mo or $${FA.branded}/yr, Custom $${F.custom}/mo or $${FA.custom}/yr, plus a one-time setup or build fee. The page shows how many founding spots are left.`
+const N = TV_PRICES.monthly.nonmemberFounding
+const NA = TV_PRICES.annual.nonmemberFounding
+const FOUNDING_LINE = `The first ${TV_FOUNDING_CAP} offices lock in the founding price, whether or not you are a NeuroChiro member. Members pay Basic $${n(F.branded)}/mo or $${n(FA.branded)}/yr and Custom $${n(F.custom)}/mo or $${n(FA.custom)}/yr. Non-members pay Basic $${n(N.branded)}/mo or $${n(NA.branded)}/yr and Custom $${n(N.custom)}/mo or $${n(NA.custom)}/yr. Each plan has a one-time setup or build fee, and if you pay annually it is added to the same checkout. The page shows how many founding spots are left.`
 
 export const TV_LAUNCH_EMAIL_SUBJECT = 'NeuroChiro TV is open: start your waiting-room TV today'
 

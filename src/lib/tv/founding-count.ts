@@ -10,14 +10,15 @@ let cached: { at: number; taken: number | null } | null = null
 const TTL_MS = 20_000
 
 /**
- * Real founding offices: subscriptions that are on a founding plan price and still active, trialing or past due,
+ * Real founding offices, members and non-members together: subscriptions that are on a founding plan price and still active, trialing or past due,
  * plus founding checkouts that are open right now (each holds its spot until it completes or expires).
  * Returns null when Stripe cannot be read or the founding prices do not exist yet.
  */
 export async function countFoundingOffices(): Promise<number | null> {
   try {
     const priceIds = await foundingPlanPriceIds()
-    if (priceIds.length < 2) return null
+    // All eight founding prices (member and non-member) must resolve, or the count would be too low.
+    if (priceIds.length < 8) return null
     const subs = new Set<string>()
     for (const priceId of priceIds) {
       for (const status of COUNTED) {

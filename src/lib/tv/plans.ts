@@ -3,9 +3,12 @@
  *
  * Prices approved by Dr. Ray on Dec 8, 2026 (replaces the Dec 5 card). Annual is 10x monthly (2 months free).
  * Annual dollar amounts live in TV_PRICES.annual and TV_PRICES.extraScreenAnnual (one config).
- *   Founding member:  Basic $29/mo or $290/yr + $99 setup,  Custom $99/mo or $990/yr + $249 build
- *   Regular member:   Basic $39/mo or $390/yr + $99 setup,  Custom $129/mo or $1,290/yr + $249 build
- *   Non-member:       Basic $69/mo or $690/yr + $199 setup, Custom $199/mo or $1,990/yr + $399 build
+ * The founding price goes to the first 50 offices, members and non-members counted together. It is not tied to
+ * being a NeuroChiro founding member.
+ *   Founding, member:      Basic $29/mo or $290/yr + $99 setup,  Custom $99/mo or $990/yr + $249 build
+ *   Founding, non-member:  Basic $49/mo or $490/yr + $199 setup, Custom $149/mo or $1,490/yr + $399 build
+ *   Regular member:        Basic $39/mo or $390/yr + $99 setup,  Custom $129/mo or $1,290/yr + $249 build
+ *   Regular non-member:    Basic $69/mo or $690/yr + $199 setup, Custom $199/mo or $1,990/yr + $399 build
  * Extra TVs: $19/mo or $190/yr. Setup and build fees are the same one-time charge on monthly or annual.
  * The tier key `branded` is the stored name for what the page calls Basic. It stays `branded` in the database,
  * in Stripe metadata and in price keys so older rows keep working.
@@ -31,17 +34,21 @@ export const TV_MEMBER_SWITCH_DAYS = 90
 /** Whole-dollar prices shown on the page. */
 export const TV_PRICES = {
   monthly: {
+    /** First 50 offices, member rate. */
     founding: { branded: 29, custom: 99 },
+    /** First 50 offices, non-member rate. */
+    nonmemberFounding: { branded: 49, custom: 149 },
     member: { branded: 39, custom: 129 },
     nonmember: { branded: 69, custom: 199 },
   },
-  /** One time, charged at checkout. Basic is a setup fee, Custom is a build fee. Founding members pay the member amount. */
+  /** One time, charged at checkout. Basic is a setup fee, Custom is a build fee. Founding offices pay the amount for their own audience (member or non-member). */
   oneTime: {
     branded: { member: 99, nonmember: 199 },
     custom: { member: 249, nonmember: 399 },
   },
   annual: {
     founding: { branded: 290, custom: 990 },
+    nonmemberFounding: { branded: 490, custom: 1490 },
     member: { branded: 390, custom: 1290 },
     nonmember: { branded: 690, custom: 1990 },
   },
@@ -54,6 +61,7 @@ type PriceKey =
   | `plan_${TvTier}_member_${TvBilling}`
   | `plan_${TvTier}_founding_${TvBilling}`
   | `plan_${TvTier}_nonmember_${TvBilling}`
+  | `plan_${TvTier}_nonmember_founding_${TvBilling}`
   | 'extra_monthly'
   | 'extra_annual'
   | `setup_${TvTier}_${TvAudience}`
@@ -69,6 +77,11 @@ const LIVE_PRICE_IDS: Partial<Record<PriceKey, string>> = {
   plan_custom_founding_monthly: 'price_1UkZDQQ4WJOENoxr13wZ5DNR',
   plan_branded_founding_annual: 'price_1UkZDQQ4WJOENoxr5lUYhjNP',
   plan_custom_founding_annual: 'price_1UkZDSQ4WJOENoxr0wPP0Fqy',
+  // Created Dec 8, 2026 for non-members in the first 50 offices ($49, $149, $490, $1,490).
+  plan_branded_nonmember_founding_monthly: 'price_1UkZkBQ4WJOENoxrEUbUwJC2',
+  plan_custom_nonmember_founding_monthly: 'price_1UkZkGQ4WJOENoxrNaByJn2U',
+  plan_branded_nonmember_founding_annual: 'price_1UkZkHQ4WJOENoxrkHMLx9ni',
+  plan_custom_nonmember_founding_annual: 'price_1UkZkJQ4WJOENoxrZliYTjNZ',
   plan_branded_member_monthly: 'price_1UkZDVQ4WJOENoxrjASPEY6O',
   plan_custom_member_monthly: 'price_1UkZDWQ4WJOENoxr1Hcyjk7L',
   plan_branded_member_annual: 'price_1UkZDXQ4WJOENoxrcbvnpS8M',
@@ -93,6 +106,10 @@ export const TV_LOOKUP_KEYS: Record<PriceKey, string> = {
   plan_custom_founding_monthly: 'nctv_custom_member_founding_monthly',
   plan_branded_founding_annual: 'nctv_basic_member_founding_annual',
   plan_custom_founding_annual: 'nctv_custom_member_founding_annual',
+  plan_branded_nonmember_founding_monthly: 'nctv_basic_nonmember_founding_monthly',
+  plan_custom_nonmember_founding_monthly: 'nctv_custom_nonmember_founding_monthly',
+  plan_branded_nonmember_founding_annual: 'nctv_basic_nonmember_founding_annual',
+  plan_custom_nonmember_founding_annual: 'nctv_custom_nonmember_founding_annual',
   plan_branded_nonmember_monthly: 'nctv_basic_nonmember_monthly_v2',
   plan_custom_nonmember_monthly: 'nctv_custom_nonmember_monthly_v2',
   plan_branded_nonmember_annual: 'nctv_basic_nonmember_annual_v2',
@@ -149,7 +166,7 @@ export type TvQuote = {
   tier: TvTier
   billing: TvBilling
   audience: TvAudience
-  /** True when the member is getting the founding price. Never true for a non-member. */
+  /** True when this office is getting the founding price (one of the first 50, member or non-member). */
   founding: boolean
   screens: number
   lines: TvQuoteLine[]
@@ -171,13 +188,14 @@ export function tvQuote(input: { tier: TvTier; audience: TvAudience; screens: nu
   const { tier, audience } = input
   const billing: TvBilling = input.billing === 'annual' ? 'annual' : 'monthly'
   const screens = clampScreens(input.screens)
-  const founding = audience === 'member' && Boolean(input.founding)
-  const rate = founding ? 'founding' : audience
-  const label = founding ? ' (founding member price)' : audience === 'member' ? ' (member price)' : ''
+  const founding = Boolean(input.founding)
+  const rate = founding ? (audience === 'member' ? 'founding' : 'nonmemberFounding') : audience
+  const keyRate = founding ? (audience === 'member' ? 'founding' : 'nonmember_founding') : audience
+  const label = founding ? ' (founding price)' : audience === 'member' ? ' (member price)' : ''
   const planDollars = TV_PRICES[billing][rate][tier]
   const extraDollars = billing === 'annual' ? TV_PRICES.extraScreenAnnual : TV_PRICES.extraScreenMonthly
   const lines: TvQuoteLine[] = [
-    { key: `plan_${tier}_${rate}_${billing}`, label: `NeuroChiro TV ${TIER_LABEL[tier]}${label}, first screen`, quantity: 1, unitDollars: planDollars, recurring: true },
+    { key: `plan_${tier}_${keyRate}_${billing}`, label: `NeuroChiro TV ${TIER_LABEL[tier]}${label}, first screen`, quantity: 1, unitDollars: planDollars, recurring: true },
   ]
   if (screens > 1) {
     lines.push({ key: billing === 'annual' ? 'extra_annual' : 'extra_monthly', label: 'Extra screen in the same office', quantity: screens - 1, unitDollars: extraDollars, recurring: true })
@@ -190,6 +208,13 @@ export function tvQuote(input: { tier: TvTier; audience: TvAudience; screens: nu
 
 export function dollars(value: number): string {
   return `$${value.toLocaleString('en-US')}`
+}
+
+/** One line for the plan card: "Pay annually: $290/yr + $99 setup = $389 today". One checkout, setup included. */
+export function annualPayLine(input: { tier: TvTier; audience: TvAudience; founding?: boolean }): string {
+  const q = tvQuote({ tier: input.tier, audience: input.audience, screens: 1, founding: input.founding, billing: 'annual' })
+  const fee = input.tier === 'branded' ? 'setup' : 'build'
+  return `Pay annually: ${dollars(q.recurringDollars)}/yr + ${dollars(q.oneTimeDollars)} ${fee} = ${dollars(q.dueTodayDollars)} today`
 }
 
 /**

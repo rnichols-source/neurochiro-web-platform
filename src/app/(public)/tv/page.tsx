@@ -65,7 +65,7 @@ function buildFaq() {
   const items: { q: string; a: string }[] = [
     {
       q: 'When does NeuroChiro TV launch?',
-      a: `${TV_LAUNCH_LABEL}. You can sign up now, and your player box ships so your TV is ready for launch.`,
+      a: `${TV_LAUNCH_LABEL}. Join the waitlist now and we will email you the day checkout opens.`,
     },
     {
       q: 'What do I need?',
@@ -101,11 +101,15 @@ function buildFaq() {
     },
     {
       q: 'What is the founding offer?',
-      a: `The first ${TV_FOUNDING_CAP} offices, Basic and Custom together, who are NeuroChiro members lock in the founding price: Basic ${dollars(f.monthly.founding.branded)}/mo or ${dollars(f.annual.founding.branded)}/yr, and Custom ${dollars(f.monthly.founding.custom)}/mo or ${dollars(f.annual.founding.custom)}/yr, kept for as long as the plan stays active. Annual is 10 months for the price of 12. The offer closes at ${TV_FOUNDING_CAP} offices or on ${TV_FOUNDING_CLOSES_LABEL}, whichever comes first. After that, members pay ${dollars(f.monthly.member.branded)}/mo or ${dollars(f.annual.member.branded)}/yr for Basic and ${dollars(f.monthly.member.custom)}/mo or ${dollars(f.annual.member.custom)}/yr for Custom.`,
+      a: `The first ${TV_FOUNDING_CAP} offices lock in the founding price, whether or not they are NeuroChiro members. Basic and Custom count together, and members and non-members count together. Members pay Basic ${dollars(f.monthly.founding.branded)}/mo or ${dollars(f.annual.founding.branded)}/yr and Custom ${dollars(f.monthly.founding.custom)}/mo or ${dollars(f.annual.founding.custom)}/yr. Non-members pay Basic ${dollars(f.monthly.nonmemberFounding.branded)}/mo or ${dollars(f.annual.nonmemberFounding.branded)}/yr and Custom ${dollars(f.monthly.nonmemberFounding.custom)}/mo or ${dollars(f.annual.nonmemberFounding.custom)}/yr. Your founding price is kept for as long as your plan stays active. The offer closes at ${TV_FOUNDING_CAP} offices or on ${TV_FOUNDING_CLOSES_LABEL}, whichever comes first. After that, members pay ${dollars(f.monthly.member.branded)}/mo or ${dollars(f.annual.member.branded)}/yr for Basic and ${dollars(f.monthly.member.custom)}/mo or ${dollars(f.annual.member.custom)}/yr for Custom, and non-members pay ${dollars(f.monthly.nonmember.branded)}/mo or ${dollars(f.annual.nonmember.branded)}/yr for Basic and ${dollars(f.monthly.nonmember.custom)}/mo or ${dollars(f.annual.nonmember.custom)}/yr for Custom.`,
+    },
+    {
+      q: 'Can I pay for the whole year at once?',
+      a: `Yes. Choose Annual on the plans and you pay once a year for 10 months of service, which is 2 months free. The one-time setup or build fee is added to the same checkout, so you pay everything in one step. For example, a member in the founding group pays ${dollars(f.annual.founding.branded)} for the year plus the ${dollars(f.oneTime.branded.member)} setup fee, ${dollars(f.annual.founding.branded + f.oneTime.branded.member)} today, for Basic.`,
     },
     {
       q: 'Do I have to be a NeuroChiro member?',
-      a: `No. Any chiropractor can sign up. Members pay less: Basic is ${dollars(f.monthly.member.branded)}/mo for members and ${dollars(f.monthly.nonmember.branded)}/mo for non-members, and Custom is ${dollars(f.monthly.member.custom)}/mo for members and ${dollars(f.monthly.nonmember.custom)}/mo for non-members. ${TV_SWITCH_COPY}`,
+      a: `No. Any chiropractor can sign up. Members pay less. After the founding offices, Basic is ${dollars(f.monthly.member.branded)}/mo for members and ${dollars(f.monthly.nonmember.branded)}/mo for non-members, and Custom is ${dollars(f.monthly.member.custom)}/mo for members and ${dollars(f.monthly.nonmember.custom)}/mo for non-members. ${TV_SWITCH_COPY}`,
     },
     {
       q: 'What is the one-time fee?',
@@ -154,7 +158,7 @@ export default async function NeuroChiroTvPage() {
                 </a>
               </div>
               <p className="mt-4 text-sm text-white/60">
-                {foundingCounterCopy(founding)}. Founding members pay from {dollars(TV_PRICES.monthly.founding.branded)}/mo. Open to every chiropractor.
+                {foundingCounterCopy(founding)}. Founding price from {dollars(TV_PRICES.monthly.founding.branded)}/mo for members and {dollars(TV_PRICES.monthly.nonmemberFounding.branded)}/mo for non-members, for the first {TV_FOUNDING_CAP} offices. Open to every chiropractor.
               </p>
             </div>
             <div className="relative">
