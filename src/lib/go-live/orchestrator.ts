@@ -214,6 +214,16 @@ export async function runDoctorGoLive(input: {
 }): Promise<GoLiveStepResult[]> {
   let doctor = await loadDoctor(input.doctorId)
   if (!doctor) return [{ step: 'checkout', status: 'failed', reason: 'Doctor listing was not found.' }]
+  // Automatic runs (Stripe and reconciliation) never start a new-member go-live for someone who is already a member
+  // under another row. Nothing is written or sent; reconciliation lists the stop in its email to Raymond.
+  if (!input.force && (input.source === 'stripe' || input.source === 'reconcile')) {
+    const { existingMemberStop } = await import('./same-member-lookup')
+    const guard = await existingMemberStop(input.doctorId)
+    if (guard.stop) {
+      console.warn('[go-live] stopped for existing member', guard.reason)
+      return [{ step: 'checkout', status: 'skipped', reason: guard.line, detail: { existingMember: guard.reason, liveDoctorId: guard.liveDoctorId } }]
+    }
+  }
   const locked = await acquireGoLiveLock(input.doctorId)
   if (!locked) {
     return [{ step: 'checkout', status: 'skipped', reason: 'Another go-live run is already handling this doctor.' }]

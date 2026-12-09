@@ -724,6 +724,15 @@ async function attachExistingUser(userId: string, identity: CheckoutIdentity, co
   return String(data.id)
 }
 
+/**
+ * A renewal must stay on the member's live listing. When the matched row is a stray second row
+ * (for example a self-signup under another email) and the same member has a live row, use the live row.
+ */
+async function preferLiveTwin(doctorId: string): Promise<string> {
+  const { liveTwinFor } = await import('./same-member-lookup')
+  return (await liveTwinFor(doctorId)) || doctorId
+}
+
 async function linkStripeOnly(doctorId: string, identity: CheckoutIdentity): Promise<void> {
   await db().from('doctors').update({
     stripe_customer_id: identity.customerId,
@@ -867,14 +876,16 @@ export async function noteMembershipInvoicePaid(invoice: {
       return reviewInsteadOfCreate(identity)
     }
     if (decision.action === 'link_live') {
-      await linkStripeOnly(decision.doctorId, identity)
-      return intake('linked', decision.doctorId)
+      const target = await preferLiveTwin(decision.doctorId)
+      await linkStripeOnly(target, identity)
+      return intake('linked', target)
     }
     if (decision.action === 'ignore' && (decision.reason === 'already_live' || decision.reason === 'renewal')) {
-      const live = listings[0]
+      const live = listings.find((row) => isPublicLiveListing(row)) || listings[0]
       if (!live) return intake('ignored')
-      await linkStripeOnly(live.id, identity)
-      return intake('linked', live.id)
+      const target = await preferLiveTwin(live.id)
+      await linkStripeOnly(target, identity)
+      return intake('linked', target)
     }
     if (decision.action === 'ignore') return intake('ignored')
     if (decision.action === 'go_live' || decision.action === 'create_and_go_live' || decision.action === 'complete_bank') {

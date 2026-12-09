@@ -14,6 +14,7 @@ import {
 } from './plan.ts'
 import { goLiveStepAlreadyOk } from './log.ts'
 import { adoptStaleCheckoutClaims } from './checkout.ts'
+import { invoiceIsRenewalReason } from './same-member.ts'
 
 const ADMIN_EMAIL = process.env.ADMIN_ALERT_EMAIL || 'drray@neurochirodirectory.com'
 const WINDOW_SECONDS = 48 * 60 * 60
@@ -163,6 +164,12 @@ export async function reconcileDoctorGoLive(): Promise<{ checked: number; missin
         }
         continue
       }
+      const { existingMemberStop } = await import('./same-member-lookup')
+      const guard = await existingMemberStop(doctor.id)
+      if (guard.stop) {
+        review.push(guard.line)
+        continue
+      }
       missing.push(label)
       const { runDoctorGoLive } = await import('./orchestrator')
       const results = await runDoctorGoLive({ doctorId: doctor.id, source: 'reconcile' })
@@ -208,6 +215,13 @@ export async function reconcileDoctorGoLive(): Promise<{ checked: number; missin
             stripe_subscription_id: subscriptionIdFromInvoice(invoice) || null,
           }).eq('id', doctor.id)
         }
+        continue
+      }
+      // A renewal, or a row whose member is already live under another row, never gets a new-member go-live here.
+      const { existingMemberStop } = await import('./same-member-lookup')
+      const guard = await existingMemberStop(doctor.id, { renewal: invoiceIsRenewalReason(invoice.billing_reason) })
+      if (guard.stop) {
+        review.push(guard.line)
         continue
       }
       missing.push(label)
