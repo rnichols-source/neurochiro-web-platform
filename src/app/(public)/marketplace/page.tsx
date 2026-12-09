@@ -5,6 +5,7 @@ import { ArrowRight, ExternalLink, Store } from "lucide-react";
 import Link from "next/link";
 import Footer from "@/components/landing/Footer";
 import PartnerDisclosure from "@/components/synapse/PartnerDisclosure";
+import { partnerKindFromSeat } from "@/lib/synapse/disclosure";
 import { getMarketplaceHome, type PublicVendor } from "./actions";
 
 function initials(name: string) {
@@ -87,7 +88,7 @@ export default function MarketplacePage() {
       {!loading && vendors.length > 0 ? (
         <section className="mx-auto grid max-w-6xl gap-4 px-6 pb-20 sm:grid-cols-2">
           {vendors.map((vendor) => {
-            const kind = vendor.seatTier === "ally" ? "ally" : "anchor";
+            const kind = partnerKindFromSeat(vendor.seatTier);
             return (
               <article key={vendor.id} className="flex flex-col rounded-2xl border border-gray-100 bg-white p-6">
                 <div className="mb-3 flex items-center gap-3">
@@ -102,7 +103,7 @@ export default function MarketplacePage() {
                   </div>
                 </div>
                 {vendor.short_description ? <p className="mb-4 line-clamp-3 text-sm text-gray-500">{vendor.short_description}</p> : null}
-                <PartnerDisclosure kind={kind as "anchor" | "ally"} />
+                <PartnerDisclosure kind={kind} />
                 <p className="mt-3 text-sm text-gray-600">Members unlock this perk in the portal.</p>
                 <div className="mt-4 flex gap-2">
                   {vendor.slug ? (

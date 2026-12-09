@@ -26,7 +26,7 @@ test('nav keeps today, people, care, network, and practice apart', () => {
   assert.equal(doctorNavId('/doctor/network/students'), 'network')
   assert.equal(doctorNavId('/doctor/seminars'), 'soon')
   assert.equal(doctorNavId('/doctor/scan-report'), 'soon')
-  assert.equal(doctorNavId('/doctor/marketplace'), 'soon')
+  assert.equal(doctorNavId('/doctor/marketplace'), 'network')
   assert.equal(doctorNavId('/doctor/lives'), 'soon')
   assert.equal(doctorNavId('/doctor/badges'), 'practice')
   assert.equal(doctorNavId('/doctor/practice'), 'practice')
@@ -114,7 +114,7 @@ test('desktop sidebar leads with today, people, home plans, network, profile, an
   }
   assert.equal(DOCTOR_TOOL_LINKS.find((link) => link.label === 'Profile')?.href, '/doctor/profile')
   assert.equal(desktopClicks('/doctor/match'), 2)
-  assert.equal(DOCTOR_TOOL_LINKS.some((link) => link.href === '/doctor/marketplace'), false)
+  assert.equal(DOCTOR_TOOL_LINKS.some((link) => link.href === '/doctor/marketplace'), true)
   assert.equal(DOCTOR_TOOL_LINKS.find((link) => link.label === 'ChiroMatch')?.chipLabel, 'ChiroMatch, coming soon')
   assert.equal(DOCTOR_TOOL_LINKS.find((link) => link.label === 'Community')?.href, '/doctor/coming-soon#community')
   assert.equal(DOCTOR_TOOL_LINKS.some((link) => link.href === '/doctor/lives'), false)
