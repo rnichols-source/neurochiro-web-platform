@@ -27,13 +27,13 @@ export default async function StudentPerks() {
   if (!rows.length) return null
 
   const vendorIds = [...new Set(rows.map((row) => row.vendor_id))]
-  const vendors = await db.from('vendors').select('id, name').in('id', vendorIds)
+  const vendors = await db.from('vendors').select('id, name').in('id', vendorIds).eq('is_active', true)
   const seats = await db.from('synapse_seats').select('vendor_id, tier').in('vendor_id', vendorIds).in('status', ['active', 'at_risk', 'review'])
   const names = new Map(asRows<{ id: string; name: string }>(vendors.data).map((vendor) => [vendor.id, vendor.name]))
   const tiers = new Map(asRows<{ vendor_id: string; tier: string }>(seats.data).map((seat) => [seat.vendor_id, seat.tier]))
   const perks: StudentPerk[] = rows.flatMap((row) => {
     const tier = tiers.get(row.vendor_id)
-    if (!tier) return []
+    if (!tier || !names.has(row.vendor_id)) return []
     return [{
       id: row.id,
       vendorName: names.get(row.vendor_id) || 'Partner',

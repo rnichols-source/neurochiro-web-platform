@@ -29,6 +29,8 @@ export async function revealPerkForUser(userId: string, perkId: string, audience
   if (error) return { error: 'This perk is not available yet.' }
   const perk = asRow<PerkCodeRow>(data)
   if (!perk?.active || !perk.code) return { error: 'This perk is not available.' }
+  const vendorRow = await admin.from('vendors').select('is_active').eq('id', perk.vendor_id).maybeSingle()
+  if (asRow<{ is_active: boolean | null }>(vendorRow.data)?.is_active === false) return { error: 'This perk is not available.' }
   const perkAudience = perk.audience || 'doctor'
   if (audience === 'student' && perkAudience !== 'student' && perkAudience !== 'both') {
     return { error: 'This perk is for doctor members.' }

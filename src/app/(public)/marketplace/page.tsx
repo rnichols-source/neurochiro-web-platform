@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, ExternalLink, Store } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import Footer from "@/components/landing/Footer";
 import PartnerDisclosure from "@/components/synapse/PartnerDisclosure";
@@ -36,7 +36,7 @@ export default function MarketplacePage() {
     <div className="min-h-dvh bg-[#F5F3EF]">
       <section className="bg-[#F5F3EF] px-6 pb-16 pt-32">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="mb-4 text-[10px] font-black uppercase tracking-[0.4em] text-[#D66829]">NeuroChiro Synapse</p>
+          <p className="mb-4 text-[10px] font-black uppercase tracking-[0.4em] text-[#D66829]">NeuroChiro partners</p>
           <h1 className="mb-4 font-heading text-4xl font-black text-[#1E2D3B] md:text-6xl">Member Discounts</h1>
           <p className="mx-auto mb-4 max-w-xl text-lg text-gray-600">
             Members get exclusive discounts from vetted NeuroChiro partners.
@@ -44,7 +44,10 @@ export default function MarketplacePage() {
           {loading ? (
             <p className="mb-8 text-gray-500">Loading partners…</p>
           ) : activeSeats === 0 ? (
-            <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">Founding partners coming soon.</p>
+            <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">
+              Partner perks are coming. Want to be one of our first partners?{" "}
+              <Link href="/marketplace/pricing" className="font-bold text-[#B4501A] underline">See partner packages</Link>
+            </p>
           ) : (
             <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">
               {activeSeats} active {activeSeats === 1 ? "seat" : "seats"} across {categories.size} {categories.size === 1 ? "category" : "categories"}.
@@ -121,12 +124,6 @@ export default function MarketplacePage() {
         </section>
       ) : null}
 
-      {!loading && activeSeats === 0 ? (
-        <section className="mx-auto max-w-xl px-6 pb-20 text-center">
-          <Store className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-          <p className="text-sm text-gray-500">No founding seats are live yet.</p>
-        </section>
-      ) : null}
       <Footer />
     </div>
   );

@@ -219,19 +219,6 @@ export default function FoundingVendorPage() {
         </form>
       </section>
 
-      {/* Social Proof */}
-      <section className="bg-neuro-navy py-12 px-6">
-        <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-2xl font-heading font-black text-white mb-4">Join Vendors Already on NeuroChiro</h2>
-          <p className="text-gray-400 mb-8">Trusted brands serving the nervous system chiropractic community.</p>
-          <div className="flex items-center justify-center gap-8 flex-wrap opacity-60">
-            {["Aceva", "INSiGHT CLA", "MojoFeet", "Lucro"].map((v) => (
-              <span key={v} className="text-white font-heading font-bold text-lg">{v}</span>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <Footer />
     </div>
   );
