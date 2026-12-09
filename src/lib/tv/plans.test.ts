@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { annualPayLine, clampScreens, knownLineItems, priceEnvName, TV_LOOKUP_KEYS, TV_PRICE_KEYS, tvPriceId, tvQuote, tvStatusFromStripe, ANNUAL_BILLING_OPEN, DEFAULT_TV_BILLING } from './plans.ts'
+import { annualPayLine, clampScreens, knownLineItems, priceEnvName, TV_LOOKUP_KEYS, TV_PRICE_KEYS, tvPriceId, tvQuote, tvStatusFromStripe, ANNUAL_BILLING_OPEN, DEFAULT_TV_BILLING, tvCardPriceLine } from './plans.ts'
 
 const cases = [
   // tier, audience, founding, monthly, one-time
@@ -154,4 +154,22 @@ test('Stripe subscription status maps onto the TV status', () => {
 
 test('annual is the default billing selection', () => {
   assert.equal(DEFAULT_TV_BILLING, 'annual')
+})
+
+test('the plan card price line is clear in annual and monthly views and compares with the same audience', () => {
+  const line = (tier: 'branded' | 'custom', audience: 'member' | 'nonmember', founding: boolean, billing: 'monthly' | 'annual') => tvCardPriceLine({ tier, audience, founding, billing })
+  assert.equal(line('branded', 'nonmember', true, 'annual'), 'Founding price, locked in while your plan stays active. Or $49/mo billed monthly. After the first 50 offices: $690/yr.')
+  assert.equal(line('branded', 'nonmember', true, 'monthly'), 'Founding price, locked in while your plan stays active. Or $490/yr billed annually. After the first 50 offices: $69/mo.')
+  assert.equal(line('custom', 'nonmember', true, 'annual'), 'Founding price, locked in while your plan stays active. Or $149/mo billed monthly. After the first 50 offices: $1,990/yr.')
+  assert.equal(line('branded', 'member', true, 'annual'), 'Founding price, locked in while your plan stays active. Or $29/mo billed monthly. After the first 50 offices: $390/yr.')
+  assert.equal(line('branded', 'member', true, 'monthly'), 'Founding price, locked in while your plan stays active. Or $290/yr billed annually. After the first 50 offices: $39/mo.')
+  assert.equal(line('custom', 'member', true, 'annual'), 'Founding price, locked in while your plan stays active. Or $99/mo billed monthly. After the first 50 offices: $1,290/yr.')
+  assert.equal(line('branded', 'member', false, 'annual'), 'Member price. Or $39/mo billed monthly.')
+  assert.equal(line('branded', 'nonmember', false, 'monthly'), 'Non-member price. Or $690/yr billed annually.')
+  for (const tier of ['branded', 'custom'] as const) for (const audience of ['member', 'nonmember'] as const) for (const founding of [true, false]) for (const billing of ['monthly', 'annual'] as const) {
+    const t = line(tier, audience, founding, billing)
+    assert.ok(!/[\u2013\u2014]/.test(t))
+    assert.ok(/\/(mo|yr)\b/.test(t), t)
+    assert.ok(!/founding member/i.test(t))
+  }
 })
