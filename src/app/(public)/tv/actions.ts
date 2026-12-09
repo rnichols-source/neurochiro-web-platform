@@ -7,7 +7,7 @@ import { freshFoundingState } from '@/lib/tv/founding-count'
 import { checkoutClosedMessage, checkoutIsOpen } from '@/lib/tv/checkout-window'
 import { TV_CONTACT_EMAIL } from '@/lib/tv/contact'
 import { sendMemberFlagEmail, sendWaitlistFallbackEmail } from '@/lib/tv/emails'
-import { clampScreens, isBilling, isTier, TIER_LABEL, TV_MEMBER_SWITCH_DAYS, TV_METADATA_TYPE, tvQuote, type TvAudience, type TvBilling } from '@/lib/tv/plans'
+import { clampScreens, DEFAULT_TV_BILLING, isBilling, isTier, TIER_LABEL, TV_MEMBER_SWITCH_DAYS, TV_METADATA_TYPE, tvQuote, type TvAudience, type TvBilling } from '@/lib/tv/plans'
 import { upsertWaitlist } from '@/lib/tv/waitlist-store'
 import { memberByEmail, tvViewer } from '@/lib/tv/member'
 import { rateLimit } from '@/lib/rate-limit'
@@ -54,7 +54,7 @@ export async function checkTvMemberEmail(email: string): Promise<{ member: boole
 export async function startTvCheckout(input: { tier: string; screens: number; email?: string; billing?: string }): Promise<TvCheckoutResult> {
   if (!checkoutIsOpen()) return { error: checkoutClosedMessage() }
   if (!isTier(input.tier)) return { error: 'Pick a plan first.' }
-  const billing: TvBilling = isBilling(input.billing) ? input.billing : 'monthly'
+  const billing: TvBilling = isBilling(input.billing) ? input.billing : DEFAULT_TV_BILLING
   if (await limited(checkoutLimit)) return { error: 'Too many tries. Wait a minute and try again.' }
   const screens = clampScreens(input.screens)
   const viewer = await tvViewer()
@@ -76,8 +76,9 @@ export async function startTvCheckout(input: { tier: string; screens: number; em
       }
     }
   }
-  // Members get the founding price while spots remain (re-counted from Stripe right now, never from a cached page).
-  const founding = audience === 'member' ? (await freshFoundingState()).open : false
+  // The first 50 offices, members and non-members together, get the founding price for their audience while spots
+  // remain (re-counted from Stripe right now, never from a cached page).
+  const founding = (await freshFoundingState()).open
   const quote = tvQuote({ tier: input.tier, audience, screens, founding, billing })
   const meta: Record<string, string> = {
     type: TV_METADATA_TYPE,
@@ -88,7 +89,7 @@ export async function startTvCheckout(input: { tier: string; screens: number; em
     // NeuroChiro TV has no 6-month membership commitment.
     commitment_months: '0',
     ...(founding ? { founding: '1' } : {}),
-    // A non-member who joins NeuroChiro by this date moves to the founding member price for their plan.
+    // A non-member who joins NeuroChiro by this date moves to the member price (the member founding price if they hold a founding spot).
     ...(audience === 'nonmember' ? { member_switch_until: new Date(Date.now() + TV_MEMBER_SWITCH_DAYS * 86_400_000).toISOString().slice(0, 10) } : {}),
   }
   const base = await siteBase()
@@ -103,7 +104,7 @@ export async function startTvCheckout(input: { tier: string; screens: number; em
       billing_address_collection: 'auto',
       shipping_address_collection: { allowed_countries: ['US'] },
       phone_number_collection: { enabled: true },
-      subscription_data: { metadata: meta, description: `NeuroChiro TV ${TIER_LABEL[quote.tier]}${founding ? ' (founding member)' : ''}, ${quote.screens} TV${quote.screens === 1 ? '' : 's'}` },
+      subscription_data: { metadata: meta, description: `NeuroChiro TV ${TIER_LABEL[quote.tier]}${founding ? ' (founding price)' : ''}, ${quote.screens} TV${quote.screens === 1 ? '' : 's'}` },
       metadata: { ...meta, ...(userId ? { userId } : {}), ...(doctorId ? { doctorId } : {}), ...(viewer.practiceName ? { practiceName: viewer.practiceName.slice(0, 200) } : {}), ...(viewer.name ? { contactName: viewer.name.slice(0, 200) } : {}) },
       custom_text: {
         shipping_address: { message: 'Your NeuroChiro TV player box ships here. Use your office address.' },

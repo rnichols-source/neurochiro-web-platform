@@ -1,9 +1,11 @@
 /**
  * NeuroChiro TV founding offer. Pure: safe in client code, server code and node tests.
  *
- * The first 50 offices (Basic and Custom together) who are NeuroChiro members lock in the founding monthly price.
- * The offer closes at 50 offices or at the end of January 31, 2027 (Eastern time), whichever comes first. After that,
- * members pay the regular member price. NeuroChiro TV launches January 1, 2027.
+ * The first 50 offices (Basic and Custom, members and non-members counted together) lock in the founding price.
+ * It is not tied to being a NeuroChiro founding member. Members get the member founding price and non-members get
+ * the non-member founding price. The offer closes at 50 offices or at the end of January 31, 2027 (Eastern time),
+ * whichever comes first. After that, everyone pays the regular price for their audience. NeuroChiro TV launches
+ * January 1, 2027.
  */
 
 export const TV_FOUNDING_CAP = 50
@@ -17,7 +19,7 @@ export type FoundingState = {
   /** Founding offices counted so far, including checkouts that are open right now. null when the count could not be read. */
   taken: number | null
   spotsLeft: number | null
-  /** Members get the founding price right now. Fails closed: false when the count is unknown. */
+  /** The founding price is available right now, to members and non-members alike. Fails closed: false when the count is unknown. */
   open: boolean
   reason: 'open' | 'full' | 'ended' | 'unknown'
 }
@@ -43,6 +45,6 @@ export function foundingCounterCopy(state: FoundingState): string {
   }
 }
 
-export const TV_FOUNDING_RULES = `Founding spots are for NeuroChiro members, Basic and Custom together. The first ${TV_FOUNDING_CAP} offices lock in the founding price, monthly or annual, for as long as the plan stays active. The offer closes at ${TV_FOUNDING_CAP} offices or on ${TV_FOUNDING_CLOSES_LABEL}, whichever comes first, and then members pay the regular member price.`
+export const TV_FOUNDING_RULES = `The first ${TV_FOUNDING_CAP} offices lock in the founding price, whether or not they are NeuroChiro members. Basic and Custom count together, and members and non-members count together. Members get the member founding price and non-members get the non-member founding price. Your founding price holds, monthly or annual, for as long as your plan stays active. The offer closes at ${TV_FOUNDING_CAP} offices or on ${TV_FOUNDING_CLOSES_LABEL}, whichever comes first, and then everyone pays the regular price.`
 
-export const TV_SWITCH_COPY = 'Not a member yet? Join NeuroChiro within 90 days of starting NeuroChiro TV and your plan moves to the founding member price for your plan.'
+export const TV_SWITCH_COPY = 'Not a member yet? Join NeuroChiro within 90 days of starting NeuroChiro TV and your plan moves to the member price. If you were one of the first 50 offices, you move to the member founding price.'

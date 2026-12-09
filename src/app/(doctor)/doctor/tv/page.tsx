@@ -31,7 +31,7 @@ export default async function DoctorTvPage() {
     return (
       <div className="max-w-3xl">
         <PageHeader title="NeuroChiro TV" description="A full loop on your waiting-room TV, with QR codes that count how many patients want to know more." />
-        <EmptyState icon={Tv} title="No NeuroChiro TV on your account yet" sentence={`Members start at $${founding.open ? TV_PRICES.monthly.founding.branded : TV_PRICES.monthly.member.branded} a month${founding.open ? ' as a founding member' : ''}. We ship the player, you plug it in.`} action={{ label: 'See plans', href: '/tv' }} />
+        <EmptyState icon={Tv} title="No NeuroChiro TV on your account yet" sentence={`Members start at $${founding.open ? TV_PRICES.monthly.founding.branded : TV_PRICES.monthly.member.branded} a month${founding.open ? ' as one of the first 50 offices' : ''}. We ship the player, you plug it in.`} action={{ label: 'See plans', href: '/tv' }} />
       </div>
     )
   }

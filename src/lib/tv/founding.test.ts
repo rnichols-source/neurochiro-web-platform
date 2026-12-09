@@ -38,3 +38,10 @@ test('founding copy has no dashes and names the dates and the 90 day switch', ()
   assert.equal(TV_FOUNDING_CAP, 50)
   assert.ok(TV_FOUNDING_RULES.includes('first 50 offices'))
 })
+
+test('founding wording is for the first 50 offices, not NeuroChiro founding members', () => {
+  for (const text of [TV_FOUNDING_RULES, TV_SWITCH_COPY]) assert.ok(!/founding member/i.test(text))
+  assert.ok(TV_FOUNDING_RULES.includes('whether or not they are NeuroChiro members'))
+  assert.ok(TV_FOUNDING_RULES.includes('non-members'))
+  assert.ok(TV_SWITCH_COPY.includes('member founding price'))
+})
