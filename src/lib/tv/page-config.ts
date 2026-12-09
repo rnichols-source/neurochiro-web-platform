@@ -50,7 +50,7 @@ export const TV_HERO: TvSlide = {
 }
 
 /** Dr. Burd's name and logo on the Custom examples. Turn off before merge until he OKs public use. */
-export const SHOW_BURD_BRANDING = true
+export const SHOW_BURD_BRANDING = false
 
 export const BASIC_SLIDES: TvSlide[] = [
   { src: '/tv/basic/welcome.webp', alt: 'Basic loop still: a generic welcome for Sample Family Chiropractic with a practice QR code' },
