@@ -39,5 +39,6 @@ export async function getSavedVendors(ids: string[]) {
     .from('vendors')
     .select('id, name, slug, short_description, tier')
     .in('id', ids)
+    .eq('is_active', true)
   return data || []
 }
