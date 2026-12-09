@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireAdminPage } from '@/lib/founder/guard'
+import { requireInstagramBoardPage } from '@/lib/coordinator/server'
 import { backfillWithin25, musePaste, type IgWaiter } from '@/lib/instagram/dm'
 import { loadInstagramBoard } from '@/lib/instagram/queue'
 import { InstagramBatch, type IgRow } from './batch-client'
@@ -12,7 +12,8 @@ function text(value: unknown): string {
 }
 
 export default async function InstagramPage() {
-  await requireAdminPage()
+  const access = await requireInstagramBoardPage()
+  const isAdmin = access.kind === 'admin'
   const board = await loadInstagramBoard()
   const doctorName = new Map<string, string>()
   for (const doctor of board.doctors) {
@@ -76,7 +77,7 @@ export default async function InstagramPage() {
         <h1 className="text-2xl font-bold text-[#15202B]">DMs to send</h1>
         <p className="mt-1 max-w-2xl text-sm text-[#5b6773]">These are not sent from the site. Each person has a comment to post on their original comment and a DM. Both use the doctor&apos;s request form. Copy a batch, then paste it into Instagram yourself. Mark each one sent so the same person is not queued twice for the same doctor.</p>
       </div>
-      <InstagramImport />
+      {isAdmin ? <InstagramImport /> : null}
       <section className="rounded-[22px] bg-white p-4 shadow-sm">
         <h2 className="text-lg font-bold text-[#15202B]">Already near a live doctor</h2>
         <p className="mt-1 text-sm text-[#5b6773]">{already.length} waiting {already.length === 1 ? 'person is' : 'people are'} within 25 miles of a doctor who is already live.</p>
@@ -113,7 +114,7 @@ export default async function InstagramPage() {
       })}
       {blocked ? <p className="text-sm">The Instagram tables are not ready. Apply supabase/migrations/20261114200715_go_live_setup.sql and supabase/migrations/20261115120000_ig_waitlist_mentions.sql, then refresh. The backfill in scripts/backfill-ig-waitlist.sql is separate and is not run from this page.</p> : null}
       {!board.rich && !blocked ? <p className="text-sm">Comment links and display names show after supabase/migrations/20261115120000_ig_waitlist_mentions.sql is applied. Nothing is sent automatically.</p> : null}
-      <p className="text-sm"><Link href="/admin" className="font-bold text-[#D66829]">Back to Pulse</Link></p>
+      {isAdmin ? <p className="text-sm"><Link href="/admin" className="font-bold text-[#D66829]">Back to Pulse</Link></p> : null}
     </div>
   )
 }

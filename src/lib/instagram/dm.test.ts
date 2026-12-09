@@ -50,7 +50,9 @@ describe('instagram waitlist import and Muse copy', () => {
     assert.equal(message.includes('contact-request'), false)
     assert.equal(message.toLowerCase().includes('patient'), false)
     const paste = musePaste([{ handle: '@ada.spine', message }])
-    assert.match(paste, /^@ada\.spine\nHey Ada/)
+    assert.match(paste, /^@ada\.spine\nHi Ada/)
+    assert.match(message, /\nKenna on Dr\. Ray's NeuroChiro team$/)
+    assert.equal(/[\u2013\u2014]/.test(message), false)
   })
 
   it('keeps people inside 60 miles when the new doctor is the closest', () => {
@@ -166,6 +168,22 @@ describe('instagram waitlist import and Muse copy', () => {
       variantKey: key,
     }))
     assert.ok(new Set(variants).size > 1)
+    for (const variant of variants) {
+      assert.equal(/[\u2013\u2014]/.test(variant), false)
+      assert.match(variant, /\nKenna on Dr\. Ray's NeuroChiro team$/)
+      assert.equal(variant.includes("it's Dr. Ray"), false)
+    }
+    const custom = instagramComment({
+      name: 'Sam',
+      handle: 'sam.spine',
+      doctorName: 'Dr. Lovelace',
+      doctorHandle: 'dr.lovelace',
+      doctorCity: 'Greenville',
+      profileUrl: 'ada-lovelace',
+      variantKey: 'a',
+      signOff: "Jo on Dr. Ray's NeuroChiro team",
+    })
+    assert.match(custom, /\nJo on Dr\. Ray's NeuroChiro team$/)
     assert.equal(listingInstagramHandle('https://www.instagram.com/dr.lovelace/', null), 'dr.lovelace')
     assert.equal(listingInstagramHandle('https://www.instagram.com/p/abc/', 'clinic.handle'), 'clinic.handle')
   })

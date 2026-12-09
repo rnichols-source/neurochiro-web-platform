@@ -14,6 +14,7 @@ import {
   parseLocation,
   type IgWaiter,
 } from './dm.ts'
+import { coordinatorSignOff } from '../coordinator/access.ts'
 
 const RAY = 'drray@neurochirodirectory.com'
 const PAGE = 1000
@@ -134,6 +135,26 @@ async function loadLiveDoctors() {
   })
 }
 
+/**
+ * Sign off for new board messages. Uses the newest active coordinator's
+ * display name, then INSTAGRAM_COORDINATOR_NAME, then "Kenna".
+ */
+async function loadSignOff(): Promise<string> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data } = await (db() as any)
+      .from('admin_coordinators')
+      .select('display_name')
+      .is('revoked_at', null)
+      .order('granted_at', { ascending: false })
+      .limit(1)
+    const name = Array.isArray(data) && data[0]?.display_name ? String(data[0].display_name) : ''
+    return coordinatorSignOff(name || process.env.INSTAGRAM_COORDINATOR_NAME || null)
+  } catch {
+    return coordinatorSignOff(process.env.INSTAGRAM_COORDINATOR_NAME || null)
+  }
+}
+
 async function emailRay(subject: string, text: string): Promise<void> {
   const key = process.env.RESEND_API_KEY || ''
   if (!key) return
@@ -210,6 +231,7 @@ export async function queueInstagramBatch(doctorId: string): Promise<{ batchId: 
   const profileUrl = String(doctor.slug || '')
   const batchId = await insertBatch(doctorId, 'approval', doctorHandle)
   if (!batchId) return null
+  const signOff = await loadSignOff()
 
   let count = 0
   for (const match of matches) {
@@ -223,6 +245,7 @@ export async function queueInstagramBatch(doctorId: string): Promise<{ batchId: 
         doctorCity: String(doctor.city || ''),
         profileUrl,
         variantKey: `${match.id}:${doctorId}`,
+        signOff,
       })
       : ''
     const message = instagramDm({
@@ -231,6 +254,7 @@ export async function queueInstagramBatch(doctorId: string): Promise<{ batchId: 
       doctorName,
       doctorCity: String(doctor.city || ''),
       profileUrl,
+      signOff,
     })
     const saved = await insertItem({
       batch_id: batchId,
@@ -310,6 +334,7 @@ export async function buildBackfillBatches(): Promise<{ batches: number; people:
   }
   let batches = 0
   let people = 0
+  const signOff = await loadSignOff()
   for (const [doctorId, group] of byDoctor) {
     const doctor = live.find((row) => row.id === doctorId)
     if (!doctor) continue
@@ -327,6 +352,7 @@ export async function buildBackfillBatches(): Promise<{ batches: number; people:
           doctorCity: doctor.city,
           profileUrl: doctor.slug,
           variantKey: `${hit.waiter.id}:${doctorId}`,
+          signOff,
         })
         : ''
       const message = instagramDm({
@@ -335,6 +361,7 @@ export async function buildBackfillBatches(): Promise<{ batches: number; people:
         doctorName,
         doctorCity: doctor.city,
         profileUrl: doctor.slug,
+        signOff,
       })
       const saved = await insertItem({
         batch_id: batchId,
