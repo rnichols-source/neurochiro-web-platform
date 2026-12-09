@@ -44,9 +44,9 @@ function missingTable(error: PostgrestError | null): boolean {
 async function doctorContext(): Promise<{ userId: string; country: SynapseCountry } | { error: string }> {
   const supabase = createServerSupabase()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Sign in to open Synapse.' }
+  if (!user) return { error: 'Sign in to open Member Discounts.' }
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  if (profile?.role !== 'doctor') return { error: 'Synapse perks in this portal are for doctor members.' }
+  if (profile?.role !== 'doctor') return { error: 'Member Discounts are for doctor members.' }
   const { data: doctor } = await createAdminClient().from('doctors').select('country').eq('user_id', user.id).maybeSingle()
   return { userId: user.id, country: marketplaceCountry(doctor?.country) }
 }
