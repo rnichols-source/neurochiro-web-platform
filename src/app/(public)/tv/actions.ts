@@ -2,17 +2,16 @@
 
 import { headers } from 'next/headers'
 import { stripe } from '@/lib/stripe'
-import { checkoutLineItems } from '@/lib/tv/price-ids'
+import { checkoutLineItems, prepayCheckoutLineItems } from '@/lib/tv/price-ids'
+import { isPrepayPeriod, prepaidTrialEnd, prepayCheckoutMessage, TV_PLAN_START_LABEL, TV_PLAN_STARTS_AT, TV_PREPAID_ENDS_AT, TV_PREPAID_ENDS_LABEL } from '@/lib/tv/prepay'
 import { freshFoundingState } from '@/lib/tv/founding-count'
-import { checkoutClosedMessage, checkoutIsOpen } from '@/lib/tv/checkout-window'
+import { checkoutClosedMessage, checkoutIsOpen, TV_MEMBER_UNVERIFIED_MESSAGE } from '@/lib/tv/checkout-window'
 import { TV_CONTACT_EMAIL } from '@/lib/tv/contact'
 import { sendMemberFlagEmail, sendWaitlistFallbackEmail } from '@/lib/tv/emails'
 import { clampScreens, DEFAULT_TV_BILLING, isBilling, isTier, TIER_LABEL, TV_MEMBER_SWITCH_DAYS, TV_METADATA_TYPE, tvQuote, type TvAudience, type TvBilling } from '@/lib/tv/plans'
 import { upsertWaitlist } from '@/lib/tv/waitlist-store'
 import { memberByEmail, tvViewer } from '@/lib/tv/member'
 import { rateLimit } from '@/lib/rate-limit'
-
-export type TvCheckoutResult = { url: string } | { error: string }
 
 async function siteBase(): Promise<string> {
   // Previews send buyers back to the preview, production always to neurochiro.co.
@@ -28,7 +27,6 @@ function cleanEmail(value: unknown): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 200 ? email : null
 }
 
-const memberCheckLimit = rateLimit('tv-member-check', { maxRequests: 10, windowMs: 60_000 })
 const checkoutLimit = rateLimit('tv-checkout', { maxRequests: 10, windowMs: 60_000 })
 
 async function limited(bucket: ReturnType<typeof rateLimit>): Promise<boolean> {
@@ -41,45 +39,43 @@ async function limited(bucket: ReturnType<typeof rateLimit>): Promise<boolean> {
   }
 }
 
-/** "Already a member?" check for signed-out visitors. Only says yes or no. */
-export async function checkTvMemberEmail(email: string): Promise<{ member: boolean }> {
-  if (await limited(memberCheckLimit)) return { member: false }
-  const clean = cleanEmail(email)
-  if (!clean) return { member: false }
-  return { member: Boolean(await memberByEmail(clean)) }
-}
+export type TvCheckoutResult = { url: string } | { error: string; needsMemberSignIn?: boolean }
 
-/** There is no free trial. The first invoice is the first month or year plus the one-time setup or build fee.
- *  Checkout is refused until January 1, 2027 at 00:00 America/New_York (or NEUROCHIRO_TV_CHECKOUT_OPENS_AT). */
-export async function startTvCheckout(input: { tier: string; screens: number; email?: string; billing?: string }): Promise<TvCheckoutResult> {
+/**
+ * Starts Stripe Checkout. Before January 1, 2027 this is a prepay reservation: today the office pays the one-time
+ * fee plus its first billing period, the subscription trials until the end of that prepaid period, and the plan term
+ * starts January 1, 2027 (see src/lib/tv/prepay.ts). From January 1, 2027 it is a plain subscription.
+ *
+ * Member pricing is verified here on the server, never trusted from the page: the signed-in account must be an
+ * active member, or the email typed next to the member toggle must match an active member (checkout is then locked
+ * to that email). A visitor who picks Member but cannot be verified gets an error and no checkout.
+ */
+export async function startTvCheckout(input: { tier: string; screens: number; email?: string; billing?: string; audience?: string }): Promise<TvCheckoutResult> {
   if (!checkoutIsOpen()) return { error: checkoutClosedMessage() }
   if (!isTier(input.tier)) return { error: 'Pick a plan first.' }
   const billing: TvBilling = isBilling(input.billing) ? input.billing : DEFAULT_TV_BILLING
   if (await limited(checkoutLimit)) return { error: 'Too many tries. Wait a minute and try again.' }
   const screens = clampScreens(input.screens)
   const viewer = await tvViewer()
+  const wantsMember = input.audience === 'member'
   let audience: TvAudience = viewer.audience
   let email = viewer.email
   let userId = viewer.userId
   let doctorId = viewer.doctorId
-  if (audience !== 'member') {
+  if (audience !== 'member' && wantsMember) {
     const typed = cleanEmail(input.email)
-    if (typed) {
-      const match = await memberByEmail(typed)
-      if (match) {
-        audience = 'member'
-        email = typed
-        userId = match.userId
-        doctorId = match.doctorId
-      } else if (!email) {
-        email = typed
-      }
-    }
+    const match = typed ? await memberByEmail(typed) : null
+    if (!typed || !match) return { error: TV_MEMBER_UNVERIFIED_MESSAGE, needsMemberSignIn: true }
+    audience = 'member'
+    email = typed
+    userId = match.userId
+    doctorId = match.doctorId
   }
   // The first 50 offices, members and non-members together, get the founding price for their audience while spots
-  // remain (re-counted from Stripe right now, never from a cached page).
+  // remain (re-counted from Stripe right now, never from a cached page). A paid reservation counts toward the 50.
   const founding = (await freshFoundingState()).open
   const quote = tvQuote({ tier: input.tier, audience, screens, founding, billing })
+  const prepay = isPrepayPeriod()
   const meta: Record<string, string> = {
     type: TV_METADATA_TYPE,
     tier: quote.tier,
@@ -89,14 +85,16 @@ export async function startTvCheckout(input: { tier: string; screens: number; em
     // NeuroChiro TV has no 6-month membership commitment.
     commitment_months: '0',
     ...(founding ? { founding: '1' } : {}),
+    ...(prepay ? { prepay: '1', plan_starts: TV_PLAN_STARTS_AT.slice(0, 10), prepaid_until: TV_PREPAID_ENDS_AT[quote.billing].slice(0, 10) } : {}),
     // A non-member who joins NeuroChiro by this date moves to the member price (the member founding price if they hold a founding spot).
-    ...(audience === 'nonmember' ? { member_switch_until: new Date(Date.now() + TV_MEMBER_SWITCH_DAYS * 86_400_000).toISOString().slice(0, 10) } : {}),
+    ...(audience === 'nonmember' ? { member_switch_until: new Date(Math.max(Date.now(), Date.parse(TV_PLAN_STARTS_AT)) + TV_MEMBER_SWITCH_DAYS * 86_400_000).toISOString().slice(0, 10) } : {}),
   }
   const base = await siteBase()
   try {
+    const lineItems = prepay ? await prepayCheckoutLineItems(quote) : await checkoutLineItems(quote)
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
-      line_items: await checkoutLineItems(quote),
+      line_items: lineItems,
       // A founding checkout holds its spot for 31 minutes (Stripe's minimum is 30), then the spot is released.
       ...(founding ? { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 } : {}),
       // Always a fresh Stripe customer, so NeuroChiro TV never touches a membership subscription or billing page.
@@ -104,11 +102,17 @@ export async function startTvCheckout(input: { tier: string; screens: number; em
       billing_address_collection: 'auto',
       shipping_address_collection: { allowed_countries: ['US'] },
       phone_number_collection: { enabled: true },
-      subscription_data: { metadata: meta, description: `NeuroChiro TV ${TIER_LABEL[quote.tier]}${founding ? ' (founding price)' : ''}, ${quote.screens} TV${quote.screens === 1 ? '' : 's'}` },
+      payment_method_collection: 'always',
+      subscription_data: {
+        metadata: meta,
+        description: `NeuroChiro TV ${TIER_LABEL[quote.tier]}${founding ? ' (founding price)' : ''}, ${quote.screens} TV${quote.screens === 1 ? '' : 's'}${prepay ? `. Plan starts ${TV_PLAN_START_LABEL}. Prepaid through ${TV_PREPAID_ENDS_LABEL[quote.billing]}.` : ''}`,
+        // Prepay: the recurring price first bills when the prepaid period ends (Jan 1, 2028 annual, Feb 1, 2027 monthly).
+        ...(prepay ? { trial_end: prepaidTrialEnd(quote.billing), trial_settings: { end_behavior: { missing_payment_method: 'cancel' as const } } } : {}),
+      },
       metadata: { ...meta, ...(userId ? { userId } : {}), ...(doctorId ? { doctorId } : {}), ...(viewer.practiceName ? { practiceName: viewer.practiceName.slice(0, 200) } : {}), ...(viewer.name ? { contactName: viewer.name.slice(0, 200) } : {}) },
       custom_text: {
-        shipping_address: { message: 'Your NeuroChiro TV player box ships here. Use your office address.' },
-        submit: { message: `Your first payment is the first ${quote.billing === 'annual' ? 'year' : 'month'} plus the one-time fee shown above. After payment you will get a short setup form for your practice details.` },
+        shipping_address: { message: prepay ? `Your NeuroChiro TV player box ships here in late December so it is ready by ${TV_PLAN_START_LABEL}. Use your office address.` : 'Your NeuroChiro TV player box ships here. Use your office address.' },
+        submit: { message: prepay ? prepayCheckoutMessage(quote.billing, quote.recurringDollars) : `Your first payment is the first ${quote.billing === 'annual' ? 'year' : 'month'} plus the one-time fee shown above. After payment you will get a short setup form for your practice details.` },
       },
       success_url: `${base}/tv/welcome?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/tv?canceled=1#pricing`,
@@ -130,9 +134,8 @@ function cleanText(value: unknown, max = 200): string | null {
   return text && text.length <= max ? text : text ? text.slice(0, max) : null
 }
 
-/** Pre-launch waitlist. Hidden after checkout opens. Dedupes by email. Falls back to an email to Dr. Ray if the table is missing. */
+/** Optional "get updates" list (secondary, never required before checkout). Dedupes by email. Falls back to an email to Dr. Ray if the table is missing. */
 export async function joinTvWaitlist(input: { email: string; name?: string; practice?: string; tierInterest?: string }): Promise<{ ok: true; already: boolean } | { error: string }> {
-  if (checkoutIsOpen()) return { error: 'Checkout is open. You can pick a plan on this page.' }
   if (await limited(waitlistLimit)) return { error: 'Too many tries. Wait a minute and try again.' }
   const email = cleanEmail(input.email)
   if (!email) return { error: 'Enter a valid email.' }

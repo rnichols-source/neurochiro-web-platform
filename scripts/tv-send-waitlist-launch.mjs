@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Email the NeuroChiro TV waitlist that checkout is open (January 1, 2027).
- * Dry run unless you pass --apply. Does not send on this preview work; schedule the Jan 1 send separately.
+ * Email the NeuroChiro TV waitlist that reservations are open (prepay now, plan starts January 1, 2027).
+ * Dry run unless you pass --apply. Nothing is sent by deploying; Dr. Ray decides when to run --apply.
  *
  *   node scripts/tv-send-waitlist-launch.mjs
  *   node scripts/tv-send-waitlist-launch.mjs --apply

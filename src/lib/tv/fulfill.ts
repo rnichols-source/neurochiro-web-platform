@@ -3,7 +3,8 @@ import 'server-only'
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
 import { clampScreens, isBilling, isTier, TV_METADATA_TYPE, tvStatusFromStripe } from './plans.ts'
-import { sendPaidEmails } from './emails.ts'
+import { sendPaidEmails, sendPrelaunchCancelNotice } from './emails.ts'
+import { isPrepayPeriod } from './prepay.ts'
 import { mintOfficeCodes } from './qr-store.ts'
 import { setSubscriptionStatus, upsertTvCheckout, type TvAddress, type TvSubscription } from './store.ts'
 
@@ -88,6 +89,11 @@ export async function recordTvCheckout(session: Stripe.Checkout.Session): Promis
 export async function syncTvSubscription(subscription: Stripe.Subscription, deleted = false): Promise<void> {
   try {
     await setSubscriptionStatus(subscription.id, deleted ? 'canceled' : tvStatusFromStripe(subscription.status))
+    // Reservations promise a full refund before the plan start. The refund button does it automatically and tags the
+    // subscription; any other cancel before January 1, 2027 (portal, dashboard) tells Dr. Ray to refund by hand.
+    if (deleted && isPrepayPeriod() && subscription.metadata?.prelaunch_refund !== '1') {
+      await sendPrelaunchCancelNotice(subscription.id, null)
+    }
   } catch (error) {
     console.error('[neurochiro-tv] status sync failed', error instanceof Error ? error.name : 'error')
   }

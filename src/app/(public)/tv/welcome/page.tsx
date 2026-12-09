@@ -2,11 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { stripe } from '@/lib/stripe'
-import { checkoutIsOpen } from '@/lib/tv/checkout-window'
+import { isPrepayPeriod, TV_PLAN_START_LABEL, TV_PREPAID_ENDS_LABEL } from '@/lib/tv/prepay'
 import { TV_CONTACT_EMAIL, TV_CONTACT_MAILTO } from '@/lib/tv/contact'
-import { TV_LAUNCH_LABEL } from '@/lib/tv/founding'
 import { isTvMetadata, recordTvCheckout } from '@/lib/tv/fulfill'
-import { TIER_LABEL } from '@/lib/tv/plans'
+import { TIER_LABEL, type TvBilling } from '@/lib/tv/plans'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Welcome to NeuroChiro TV | NeuroChiro', robots: { index: false } }
@@ -28,6 +27,7 @@ export default async function TvWelcomePage({ searchParams }: { searchParams: Pr
   let paid = false
   let tier: 'branded' | 'custom' | null = null
   let isMember = false
+  let billing: TvBilling | null = null
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId)
     if (isTvMetadata(session.metadata) && session.status === 'complete') {
@@ -37,20 +37,26 @@ export default async function TvWelcomePage({ searchParams }: { searchParams: Pr
         token = recorded.row.intakeToken
         tier = recorded.row.tier
         isMember = recorded.row.isMember
+        billing = recorded.row.billing
       }
     }
   } catch {
     // fall through to the message below
   }
 
-  const ships = checkoutIsOpen()
-    ? 'We set up your player box and ship it to the US office address you gave at checkout. Shipping is US only.'
-    : `Your player box ships after ${TV_LAUNCH_LABEL}, to the US office address you gave at checkout. Shipping is US only.`
+  const prelaunch = isPrepayPeriod()
+  const ships = prelaunch
+    ? `We set up your player box and ship it in late December to the US office address you gave at checkout, so it is ready by ${TV_PLAN_START_LABEL}. Shipping is US only.`
+    : 'We set up your player box and ship it to the US office address you gave at checkout. Shipping is US only.'
+  const dates = prelaunch
+    ? `Your plan starts ${TV_PLAN_START_LABEL}. ${billing === 'monthly' ? `Today's payment covers January 2027, and your next charge is on ${TV_PREPAID_ENDS_LABEL.monthly}.` : billing === 'annual' ? `Today's payment covers January 1, 2027 to January 1, 2028, and your next charge is on ${TV_PREPAID_ENDS_LABEL.annual}.` : ''} Nothing is charged for December.`
+    : null
 
   if (paid) {
     return (
-      <Shell title="You're in. Thank you!">
+      <Shell title={prelaunch ? 'Your spot is reserved. Thank you!' : "You're in. Thank you!"}>
         <p>Your NeuroChiro TV payment went through{tier ? ` for ${TIER_LABEL[tier]}` : ''}.</p>
+        {dates ? <p className="font-bold text-neuro-navy" data-tv-reserved-dates>{dates}</p> : null}
         <p className="font-bold text-neuro-navy">Here is what happens next:</p>
         <ol className="list-decimal space-y-2 pl-5">
           <li>
@@ -62,7 +68,8 @@ export default async function TvWelcomePage({ searchParams }: { searchParams: Pr
           <li>When the box arrives, you get a setup email. Plug the player into a free HDMI port and into power, switch the TV to that input, and connect it to office Wi-Fi (or ethernet). Your loop starts on its own. We handle pairing on our side.</li>
           <li>
             You can update your card or cancel any time from your billing page
-            {isMember ? ', or from the NeuroChiro TV page in your member portal.' : '.'}
+            {isMember ? ', or from the NeuroChiro TV page in your member portal' : ''}.
+            {prelaunch ? ` Cancel before ${TV_PLAN_START_LABEL} for a full refund.` : ''}
           </li>
         </ol>
         {token ? (

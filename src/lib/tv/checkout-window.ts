@@ -1,17 +1,17 @@
 /**
  * When NeuroChiro TV checkout opens. Pure: safe in client code, server code and node tests.
  *
- * Checkout cannot be completed before January 1, 2027 at 00:00 America/New_York. The open time is
- * TV_CHECKOUT_OPENS_AT_DEFAULT. For preview testing, set NEUROCHIRO_TV_CHECKOUT_OPENS_AT to an ISO
- * timestamp (or a YYYY-MM-DD date, read as midnight Eastern that day). The page still shows plans
- * and the founding counter before launch; only checkout is locked.
+ * Checkout is open now (Dec 8, 2026): before January 1, 2027 it is a prepay reservation (see prepay.ts), and the
+ * plan term starts January 1, 2027. TV_CHECKOUT_OPENS_AT_DEFAULT is in the past on purpose.
+ * Emergency pause only: setting NEUROCHIRO_TV_CHECKOUT_OPENS_AT to a future ISO timestamp (or a YYYY-MM-DD date,
+ * read as midnight Eastern that day) locks checkout until then. Leave it unset in Vercel.
  */
 
 export const TV_CHECKOUT_OPENS_ENV = 'NEUROCHIRO_TV_CHECKOUT_OPENS_AT'
-/** January 1, 2027, 00:00 America/New_York (EST, UTC-5). */
-export const TV_CHECKOUT_OPENS_AT_DEFAULT = '2027-01-01T05:00:00.000Z'
-export const TV_CHECKOUT_OPENS_LABEL = 'January 1, 2027'
-export const TV_CHECKOUT_CLOSED_MESSAGE = 'Checkout opens January 1, 2027.'
+/** December 8, 2026, 00:00 America/New_York: reservations are open. */
+export const TV_CHECKOUT_OPENS_AT_DEFAULT = '2026-12-08T05:00:00.000Z'
+/** Shown only if checkout is paused with the env var. */
+export const TV_CHECKOUT_CLOSED_MESSAGE = 'Checkout is paused for a moment. Try again soon, or email drray@neurochirodirectory.com to reserve.'
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -56,3 +56,6 @@ export function checkoutIsOpen(now: Date = new Date(), env: Record<string, strin
 export function checkoutClosedMessage(): string {
   return TV_CHECKOUT_CLOSED_MESSAGE
 }
+
+/** Shown when a visitor picks Member pricing but no active membership can be confirmed (signed-in account or typed email). */
+export const TV_MEMBER_UNVERIFIED_MESSAGE = 'We could not confirm a NeuroChiro membership. Sign in to your NeuroChiro account, or use the email on your membership.'
