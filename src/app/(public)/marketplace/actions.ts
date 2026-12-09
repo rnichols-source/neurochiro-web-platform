@@ -41,7 +41,7 @@ export async function getMarketplaceHome() {
   const rows = asRows<PublicVendor>(vendors).map((vendor) => ({
     ...vendor,
     categories: (vendor.categories || []).map((key) => categoryLabel(key) || key),
-    seatTier: seats.find((seat) => seat.vendor_id === vendor.id)?.tier || vendor.tier,
+    seatTier: seats.find((seat) => seat.vendor_id === vendor.id)?.tier || null,
   }))
   return { activeSeats: seats.length, vendors: rows }
 }
@@ -60,7 +60,7 @@ export type PublicVendor = {
   is_founding_vendor: boolean | null
   is_active: boolean | null
   country: string | null
-  seatTier?: string
+  seatTier?: string | null
 }
 
 export async function listHeldAnchors() {

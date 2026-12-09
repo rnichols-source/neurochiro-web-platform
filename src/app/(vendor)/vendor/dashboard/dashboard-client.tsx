@@ -28,9 +28,11 @@ type Dash = {
 export default function DashboardClient({
   data,
   synapse,
+  infoRequests,
 }: {
   data: Dash | null;
   synapse: VendorSynapse | { error: string };
+  infoRequests?: React.ReactNode;
 }) {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({
@@ -81,6 +83,7 @@ export default function DashboardClient({
         </Link>
       ) : null}
 
+      {infoRequests}
       <SynapsePanel initial={synapse} />
 
       <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">

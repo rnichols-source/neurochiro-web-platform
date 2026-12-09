@@ -6,6 +6,7 @@ import { categoryByKey, categoryLabel } from '@/lib/synapse/categories'
 import { marketplaceCountry, type SynapseCountry } from '@/lib/synapse/config'
 import { asLooseDb, asRows, type PostgrestError } from '@/lib/synapse/loose-db'
 import { revealPerkForUser } from '@/lib/synapse/reveal'
+import { partnerKindFromSeat, type PartnerTierKind } from '@/lib/synapse/disclosure'
 import { paybackProgress, savedThisYearCents } from '@/lib/synapse/savings'
 import { listDoctorRequests, type DoctorRequest } from '@/app/(public)/marketplace/request/actions'
 
@@ -19,7 +20,7 @@ export type WalletPerk = {
   estValueCents: number | null
   categoryKey: string
   categoryLabel: string
-  tier: 'anchor' | 'ally'
+  tier: PartnerTierKind
   used: boolean
   rating: number | null
 }
@@ -43,9 +44,9 @@ function missingTable(error: PostgrestError | null): boolean {
 async function doctorContext(): Promise<{ userId: string; country: SynapseCountry } | { error: string }> {
   const supabase = createServerSupabase()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Sign in to open Synapse.' }
+  if (!user) return { error: 'Sign in to open Member Discounts.' }
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  if (profile?.role !== 'doctor') return { error: 'Synapse perks in this portal are for doctor members.' }
+  if (profile?.role !== 'doctor') return { error: 'Member Discounts are for doctor members.' }
   const { data: doctor } = await createAdminClient().from('doctors').select('country').eq('user_id', user.id).maybeSingle()
   return { userId: user.id, country: marketplaceCountry(doctor?.country) }
 }
@@ -88,7 +89,7 @@ export async function loadWallet(): Promise<WalletData | { error: string }> {
   }>(perksResult.data)
   const vendorIds = [...new Set(perkRows.map((row) => row.vendor_id))]
   const vendors = vendorIds.length
-    ? await db.from('vendors').select('id, name, categories').in('id', vendorIds)
+    ? await db.from('vendors').select('id, name, categories, is_active').in('id', vendorIds)
     : { data: [] }
   const seats = vendorIds.length
     ? await db.from('synapse_seats').select('vendor_id, tier, category_key, status').in('vendor_id', vendorIds).in('status', ['active', 'at_risk', 'review'])
@@ -97,7 +98,7 @@ export async function loadWallet(): Promise<WalletData | { error: string }> {
   const ratings = await db.from('vendor_reviews').select('vendor_id, rating').eq('doctor_user_id', who.userId)
   const redemptions = await db.from('perk_redemptions').select('amount_saved_cents, created_at').eq('doctor_user_id', who.userId)
 
-  const vendorById = new Map(asRows<{ id: string; name: string; categories: string[] | null }>(vendors.data).map((vendor) => [vendor.id, vendor]))
+  const vendorById = new Map(asRows<{ id: string; name: string; categories: string[] | null; is_active: boolean | null }>(vendors.data).filter((vendor) => vendor.is_active !== false).map((vendor) => [vendor.id, vendor]))
   const seatByVendor = new Map(asRows<{ vendor_id: string; tier: string; category_key: string; status: string }>(seats.data).map((seat) => [seat.vendor_id, seat]))
   const used = new Set(asRows<{ vendor_id: string }>(usage.data).map((row) => row.vendor_id))
   const ratingByVendor = new Map(asRows<{ vendor_id: string; rating: number }>(ratings.data).map((row) => [row.vendor_id, row.rating]))
@@ -105,8 +106,9 @@ export async function loadWallet(): Promise<WalletData | { error: string }> {
   const perks: WalletPerk[] = perkRows.flatMap((perk) => {
     const vendor = vendorById.get(perk.vendor_id)
     const seat = seatByVendor.get(perk.vendor_id)
-    if (!vendor || !seat) return []
-    const categoryKey = categoryByKey(seat.category_key)?.key || categoryByKey(vendor.categories?.[0] || '')?.key || 'software'
+    // Listed partners without a Synapse seat still show, labeled as a plain NeuroChiro partner.
+    if (!vendor) return []
+    const categoryKey = categoryByKey(seat?.category_key || '')?.key || categoryByKey(vendor.categories?.[0] || '')?.key || 'software'
     return [{
       id: perk.id,
       vendorId: perk.vendor_id,
@@ -117,7 +119,7 @@ export async function loadWallet(): Promise<WalletData | { error: string }> {
       estValueCents: perk.est_value_cents,
       categoryKey,
       categoryLabel: categoryLabel(categoryKey),
-      tier: seat.tier === 'ally' ? 'ally' : 'anchor',
+      tier: partnerKindFromSeat(seat?.tier),
       used: used.has(perk.vendor_id),
       rating: ratingByVendor.get(perk.vendor_id) ?? null,
     }]
@@ -125,7 +127,8 @@ export async function loadWallet(): Promise<WalletData | { error: string }> {
   perks.sort((a, b) => {
     const category = a.categoryLabel.localeCompare(b.categoryLabel)
     if (category !== 0) return category
-    if (a.tier !== b.tier) return a.tier === 'anchor' ? -1 : 1
+    const rank = (tier: PartnerTierKind) => ['anchor', 'founding', 'performance', 'ally', 'partner'].indexOf(tier)
+    if (a.tier !== b.tier) return rank(a.tier) - rank(b.tier)
     return a.vendorName.localeCompare(b.vendorName)
   })
 

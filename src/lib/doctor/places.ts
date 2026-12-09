@@ -44,6 +44,7 @@ export const DOCTOR_TOOL_LINKS: DoctorToolLink[] = [
   { href: '/doctor/network/students', label: 'Students', chipLabel: 'Browse students', detail: 'Browse students looking for a practice', place: 'network', group: 'network' },
   { href: '/doctor/coming-soon#chiromatch', label: 'ChiroMatch', chipLabel: 'ChiroMatch, coming soon', detail: 'Not open yet. Tap to ask for a note when it is.', place: 'network', group: 'network' },
   { href: '/doctor/coming-soon#community', label: 'Community', chipLabel: 'Community, coming soon', detail: 'The feed is not open yet. Tap to ask for a note when it is.', place: 'network', group: 'network' },
+  { href: '/doctor/marketplace', label: 'Member Discounts', detail: 'Partner perks and codes for members', place: 'network', group: 'network' },
   { href: '/doctor/network/job-seekers', label: 'Job seekers', detail: 'People near you who want to work in an office', place: 'network', group: 'network' },
   { href: '/doctor/profile', label: 'Profile', detail: 'Edit what patients see', place: 'practice', group: 'account' },
   { href: '/doctor/analytics', label: 'Analytics', detail: 'Views and where they came from', place: 'practice', group: 'account' },
@@ -81,7 +82,6 @@ export const PARKED_TOOL_PREFIXES = [
   '/doctor/jobs',
   '/doctor/seminars',
   '/doctor/lives',
-  '/doctor/marketplace',
 ] as const
 
 /** Where the desktop sidebar and Today send a doctor who wants to refer someone. */
@@ -198,7 +198,7 @@ const LEGACY_TITLES: [string, string][] = [
   ['/doctor/students', 'Students'],
   ['/doctor/match', 'ChiroMatch'],
   ['/doctor/chiromatch', 'ChiroMatch'],
-  ['/doctor/marketplace', 'Synapse'],
+  ['/doctor/marketplace', 'Member Discounts'],
   ['/doctor/lives', 'The Weekly Adjustment'],
   ['/doctor/referrals', 'All referrals'],
   ['/doctor/referral-network', 'All referrals'],

@@ -16,6 +16,8 @@ import VendorProducts from "./vendor-products";
 import VendorContact from "./vendor-contact";
 import VendorPageClient from "./vendor-page-client";
 import { createServerSupabase } from "@/lib/supabase-server";
+import { partnerKindFromSeat } from "@/lib/synapse/disclosure";
+import { asLooseDb, asRows } from "@/lib/synapse/loose-db";
 
 async function getVendorBySlug(slug: string) {
   const supabase = createAdminClient();
@@ -26,6 +28,18 @@ async function getVendorBySlug(slug: string) {
     .eq('is_active', true)
     .single();
   return data;
+}
+
+async function getSeatTier(vendorId: string): Promise<string | null> {
+  const { data, error } = await asLooseDb(createAdminClient())
+    .from('synapse_seats')
+    .select('tier')
+    .eq('vendor_id', vendorId)
+    .in('status', ['active', 'at_risk', 'review'])
+    .limit(1);
+  const rows = asRows<{ tier: string }>(data);
+  if (error || !rows.length) return null;
+  return rows[0].tier;
 }
 
 async function getRelatedVendors(categories: string[], currentId: string) {
@@ -49,7 +63,8 @@ export default async function VendorProfilePage({ params, searchParams }: { para
   if (!vendor) notFound();
   delete (vendor as { discount_code?: string }).discount_code;
 
-  const related = await getRelatedVendors(vendor.categories || [], vendor.id);
+  const [related, seatTier] = await Promise.all([getRelatedVendors(vendor.categories || [], vendor.id), getSeatTier(vendor.id)]);
+  const partnerKind = partnerKindFromSeat(seatTier);
   const v = vendor as any;
   const isPartner = v.tier === 'partner' || v.tier === 'featured_partner';
   const isGrowth = v.tier === 'growth';
@@ -245,9 +260,9 @@ export default async function VendorProfilePage({ params, searchParams }: { para
             <div className="rounded-2xl border border-gray-100 bg-white p-6">
               <h2 className="text-lg font-black text-neuro-navy">Member perk</h2>
               <p className="mt-2 text-gray-600">Members unlock this perk in the portal.</p>
-              <Link href="/doctor/marketplace" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange">Open Synapse</Link>
+              <Link href="/doctor/marketplace" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange">Open Member Discounts</Link>
               <div className="mt-3">
-                <PartnerDisclosure kind={v.tier === 'ally' ? 'ally' : 'anchor'} />
+                <PartnerDisclosure kind={partnerKind} />
               </div>
             </div>
 
@@ -388,7 +403,7 @@ export default async function VendorProfilePage({ params, searchParams }: { para
               {/* Discount with Copy */}
               <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
                 <p className="text-sm font-bold text-neuro-navy">Members unlock this perk in the portal.</p>
-                <Link href="/doctor/marketplace" className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange">Open Synapse</Link>
+                <Link href="/doctor/marketplace" className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange">Open Member Discounts</Link>
               </div>
 
               {/* CTAs */}
@@ -437,7 +452,7 @@ export default async function VendorProfilePage({ params, searchParams }: { para
             </div>
 
             {/* Contact Form */}
-            <VendorContact vendorName={vendor.name} vendorId={vendor.id} />
+            <VendorContact vendorName={vendor.name} vendorSlug={vendor.slug || slug} />
           </div>
         </div>
 

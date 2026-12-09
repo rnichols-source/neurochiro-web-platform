@@ -5,7 +5,7 @@ import { anchorCheckoutPlan, anchorFeeCents } from './fees.ts'
 import { priceMismatch } from './price-check.ts'
 import { canReplyToRequest, proofScore, seatHoldsCategory } from './seats.ts'
 import { suppressSmallBuckets } from './anonymity.ts'
-import { disclosureText, socialDisclosure } from './disclosure.ts'
+import { disclosureText, partnerKindFromSeat, socialDisclosure } from './disclosure.ts'
 import { paybackProgress, savedThisYearCents } from './savings.ts'
 
 test('anchor fee is the greater of the floor and rate times members', () => {
@@ -116,8 +116,14 @@ test('saved this year sums the calendar year against the membership goal', () =>
 })
 
 test('disclosure copy names the paid relationship', () => {
-  assert.match(disclosureText('anchor'), /Synapse Anchor/)
-  assert.match(disclosureText('ally'), /Synapse Ally/)
+  assert.match(disclosureText('anchor'), /^Exclusive Founding Partner · Paid partner/)
+  assert.match(disclosureText('ally'), /^Ally · Paid partner/)
+  assert.match(disclosureText('founding'), /^Founding Partner · Paid partner/)
+  assert.match(disclosureText('performance'), /^Founding Partner, Performance · Paid partner/)
+  assert.equal(disclosureText('partner'), 'NeuroChiro partner. Members get a partner discount.')
+  assert.equal(partnerKindFromSeat(null), 'partner')
+  assert.equal(partnerKindFromSeat('anchor'), 'anchor')
+  assert.doesNotMatch(disclosureText('anchor') + disclosureText('ally'), /Synapse/)
   assert.equal(disclosureText('sponsored'), 'Sponsored · Paid partnership with NeuroChiro')
   assert.equal(disclosureText('proof-panel'), 'Doctors in this panel received product at no cost.')
   assert.equal(socialDisclosure('Northstar'), 'Paid partnership: Northstar × NeuroChiro · neurochiro.co')
