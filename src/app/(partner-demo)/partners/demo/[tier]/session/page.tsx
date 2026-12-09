@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { CalendarDays, Clock, MapPin, Play, Users } from "lucide-react";
 import PartnerDisclosure from "@/components/synapse/PartnerDisclosure";
 import DemoPortalFrame from "@/components/partner-demo/portal-frame";
-import DemoBar from "@/components/partner-demo/demo-bar";
+import DemoBar, { PartnerSideLink } from "@/components/partner-demo/demo-bar";
 import { DemoRegister } from "@/components/partner-demo/interactive";
 import { DEMO_TIERS, demoHref, tierByKey } from "@/lib/partner-demo/data";
 
@@ -53,6 +53,7 @@ export default async function DemoSessionPage({ params }: { params: Promise<{ ti
             </ul>
           </div>
           <DemoRegister />
+          <PartnerSideLink href="/partners/demo/partner-portal/sessions#registrants" label="see this registration come in" />
           <PartnerDisclosure kind="sponsored" />
         </article>
 

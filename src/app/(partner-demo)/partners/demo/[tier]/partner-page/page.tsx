@@ -5,7 +5,7 @@ import Footer from "@/components/landing/Footer";
 import PartnerDisclosure from "@/components/synapse/PartnerDisclosure";
 import VendorPageClient from "@/app/(public)/marketplace/[slug]/vendor-page-client";
 import DemoSiteChrome from "@/components/partner-demo/site-chrome";
-import DemoBar, { ExampleBadge } from "@/components/partner-demo/demo-bar";
+import DemoBar, { ExampleBadge, PartnerSideLink } from "@/components/partner-demo/demo-bar";
 import { DemoContact } from "@/components/partner-demo/interactive";
 import { DEMO_TIERS, demoHref, tierByKey } from "@/lib/partner-demo/data";
 
@@ -191,6 +191,7 @@ export default async function DemoPartnerPage({ params }: { params: Promise<{ ti
                 <p className="flex items-center justify-center gap-1 text-center text-[11px] text-gray-400"><Globe className="h-3 w-3" /> Clicks are tracked for {p.name}</p>
                 <p className="flex items-center justify-center gap-1 text-center text-xs text-gray-400"><CheckCircle2 className="h-3 w-3" /> Verified NeuroChiro vendor</p>
                 <DemoContact partnerName={p.name} />
+                {tier.key !== "ally" ? <PartnerSideLink href="/partners/demo/partner-portal/doctors" label="where this question lands" /> : null}
               </div>
             </div>
           </div>

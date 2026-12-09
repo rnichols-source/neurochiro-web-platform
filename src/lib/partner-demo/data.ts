@@ -304,3 +304,55 @@ export const ADDON_NOTES = [
   { name: "Seminar teaching slot", price: "$1,000", note: "A teaching slot at a NeuroChiro seminar.", href: "/seminars", built: true },
   { name: "Student Launch Kit", price: "$2,500", note: "Your offer in front of chiropractic students starting their careers.", href: null, built: false },
 ];
+
+// Partner portal (the logged-in view a partner sees). Example data for Summit Supplements on Founding Partner.
+export type PortalSectionKey = "home" | "doctors" | "sessions" | "offer" | "features" | "assets" | "library" | "report";
+
+// status: "promised" = a package on /marketplace/pricing includes it. "code" = exists in the repo today.
+// "preview" = a new idea Dr. Ray has to approve before it is sold. Shown on screen as a Preview pill.
+export const PORTAL_SECTIONS: { key: PortalSectionKey; label: string; status: "promised" | "code" | "preview"; say: string }[] = [
+  { key: "home", label: "Home", status: "preview", say: "This is your home base. Every doctor who sees you, claims your perk or joins your session shows up here, live." },
+  { key: "doctors", label: "Doctor connections", status: "preview", say: "These are doctors who raised their hand: asked a question, booked a call, or asked for a follow up. They chose to share their contact, we never sell a list." },
+  { key: "sessions", label: "Teaching sessions", status: "promised", say: "Post a session here, members register in their portal, and you watch the registrants come in. After, you see who attended and who wants a follow up." },
+  { key: "offer", label: "Member offer", status: "code", say: "This is your member perk. Change it any time, and it updates on your page, in Member Discounts and in the member portal." },
+  { key: "features", label: "Feature calendar", status: "preview", say: "Here is every time you are in front of doctors this year: Weekly Adjustment features, sessions, and the add-ons you pick." },
+  { key: "assets", label: "Co-marketing kit", status: "preview", say: "Everything you need to tell your own audience you partner with NeuroChiro, already labeled the right way." },
+  { key: "library", label: "Resource library", status: "preview", say: "Upload articles and resources once. Members find them on your page and in Synapse." },
+  { key: "report", label: "Results", status: "promised", say: "Your numbers every month, and the full quarterly report: reach, claims, clicks, savings, sessions." },
+];
+
+export const PORTAL_STATS = [
+  { label: "Partner page views", value: "1,240", delta: "+18% vs last month" },
+  { label: "Perk claims", value: "86", delta: "+11 this week" },
+  { label: "Session registrants", value: "64", delta: "Next session Jan 21" },
+  { label: "Tracked clicks", value: "412", delta: "+9% vs last month" },
+  { label: "Doctors who raised a hand", value: "23", delta: "6 new this week" },
+];
+
+export const PORTAL_FEED = [
+  { when: "2 min ago", text: "Dr. Jamie K. in Denver, CO registered for your session", kind: "session" },
+  { when: "14 min ago", text: "A member in Texas revealed your code", kind: "claim" },
+  { when: "1 hr ago", text: "Dr. Priya S. in Raleigh, NC asked a question on your page", kind: "question" },
+  { when: "3 hr ago", text: "A member logged $180 saved with your perk", kind: "claim" },
+  { when: "Yesterday", text: "Dr. Marcus T. in Tampa, FL asked for a follow up after the replay", kind: "followup" },
+  { when: "Yesterday", text: "Your Weekly Adjustment feature is confirmed for Feb 4", kind: "feature" },
+];
+
+export const PORTAL_DOCTORS = [
+  { name: "Dr. Jamie K.", place: "Denver, CO", office: "Example Family Chiropractic", action: "Registered for your session", detail: "Shared contact at registration", when: "Today" },
+  { name: "Dr. Priya S.", place: "Raleigh, NC", office: "Example Wellness Center", action: "Asked a question", detail: "\u201cDo you offer patient home delivery in NC?\u201d", when: "Today" },
+  { name: "Dr. Marcus T.", place: "Tampa, FL", office: "Example Spine and Family", action: "Asked for a follow up", detail: "After watching the replay", when: "Yesterday" },
+  { name: "Dr. Elena R.", place: "Austin, TX", office: "Example Kids Chiropractic", action: "Booked a call", detail: "Thursday 2:00 PM ET, 15 minutes", when: "Mon" },
+  { name: "Dr. Sam W.", place: "Columbus, OH", office: "Example Chiropractic", action: "Claimed perk and opted in", detail: "Wants an office pricing sheet", when: "Mon" },
+];
+
+export const PORTAL_FEATURES = [
+  { date: "Jan 21, 2027", what: "Teaching session 1 of 4", where: "Member portal, live on Zoom", status: "Included", ok: true },
+  { date: "Feb 4, 2027", what: "Weekly Adjustment feature 1 of 4", where: "Dr. Ray's Instagram Live", status: "Included", ok: true },
+  { date: "Feb 2027", what: "Member newsletter feature", where: "NeuroChiro member email", status: "Preview", ok: false },
+  { date: "Mar 2027", what: "NeuroChiro TV slide", where: "Waiting room TVs in member offices", status: "Preview", ok: false },
+  { date: "Apr 2027", what: "Spotlight feature", where: "NeuroChiro Spotlight interview", status: "Add-on", ok: true },
+  { date: "Apr 22, 2027", what: "Teaching session 2 of 4", where: "Member portal, live on Zoom", status: "Included", ok: true },
+  { date: "May 2027", what: "Seminar teaching slot", where: "NeuroChiro seminar", status: "Add-on", ok: true },
+  { date: "Jun 2027", what: "Booth at a NeuroChiro event", where: "In person", status: "Preview", ok: false },
+];

@@ -2,7 +2,7 @@ import Link from "next/link";
 import Footer from "@/components/landing/Footer";
 import DemoSiteChrome from "@/components/partner-demo/site-chrome";
 import { ExampleBadge } from "@/components/partner-demo/demo-bar";
-import { ADDON_NOTES, DEMO_TIERS, demoHref, PAGE_INFO, talkTrack } from "@/lib/partner-demo/data";
+import { ADDON_NOTES, DEMO_TIERS, demoHref, PAGE_INFO, PORTAL_SECTIONS, talkTrack } from "@/lib/partner-demo/data";
 
 const FLOW = [
   { step: "1", title: "Your partner page", body: "Public on neurochiro.co. Doctors read about you, see your products and ask you questions.", href: demoHref("founding", "partner-page") },
@@ -51,7 +51,10 @@ export default function PartnerDemoHub() {
             </ol>
             <div className="mt-3 rounded-3xl bg-neuro-navy p-5 text-white">
               <p className="text-sm font-bold">Every step is tracked and comes back to you as a report: page views, code reveals, clicks, member savings, sessions and features.</p>
-              <Link href={demoHref("founding", "report")} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[#F4A86F] underline">See the example report</Link>
+              <div className="mt-2 flex flex-wrap gap-4">
+                <Link href={demoHref("founding", "report")} className="inline-flex min-h-11 items-center text-sm font-bold text-[#F4A86F] underline">See the example report</Link>
+                <Link href="/partners/demo/partner-portal" className="inline-flex min-h-11 items-center text-sm font-bold text-[#F4A86F] underline">See the partner portal</Link>
+              </div>
             </div>
           </section>
 
@@ -102,6 +105,31 @@ export default function PartnerDemoHub() {
                 </article>
               ))}
             </div>
+          </section>
+
+          <section id="partner-portal" className="mt-14 rounded-3xl bg-neuro-navy p-6 text-white md:p-8" data-demo-section="partner-portal">
+            <p className="text-xs font-black uppercase tracking-widest text-[#F4A86F]">The partner side</p>
+            <h2 className="mt-1 text-3xl font-black">Your partner portal</h2>
+            <p className="mt-2 max-w-2xl text-white/80">What a partner sees when they log in: who saw them, who claimed, who registered, and which doctors raised a hand. Example portal for Summit Supplements on Founding Partner. Items marked Preview are ideas, not part of a package yet.</p>
+            <Link href="/partners/demo/partner-portal" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#D66829] px-5 text-sm font-bold">Open the partner portal</Link>
+            <div className="mt-6 rounded-2xl bg-white/10 p-4">
+              <p className="text-sm font-black">Show both sides of one moment</p>
+              <ol className="mt-3 grid gap-2 text-sm md:grid-cols-3">
+                <li><Link href="/partners/demo/partner-portal/sessions" className="block rounded-xl bg-white/10 p-3 hover:bg-white/20"><strong>1. Partner posts a session</strong><span className="block text-white/70">Partner portal, Teaching sessions</span></Link></li>
+                <li><Link href={demoHref("founding", "session")} className="block rounded-xl bg-white/10 p-3 hover:bg-white/20"><strong>2. A member sees it and registers</strong><span className="block text-white/70">Member portal, Teaching sessions</span></Link></li>
+                <li><Link href="/partners/demo/partner-portal/sessions#registrants" className="block rounded-xl bg-white/10 p-3 hover:bg-white/20"><strong>3. Partner sees the registrant</strong><span className="block text-white/70">Partner portal, registrants list</span></Link></li>
+              </ol>
+            </div>
+            <ul className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {PORTAL_SECTIONS.map((s) => (
+                <li key={s.key}>
+                  <Link href={s.key === "home" ? "/partners/demo/partner-portal" : `/partners/demo/partner-portal/${s.key}`} className="block h-full rounded-xl bg-white p-3 text-neuro-navy hover:bg-[#FCEBDF]">
+                    <span className="block font-bold">{s.label}{s.status === "preview" ? <span className="ml-2 rounded-full bg-[#EFE5F5] px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-[#5C3473]">Preview</span> : null}</span>
+                    <span className="mt-1 block text-xs text-gray-600">&ldquo;{s.say}&rdquo;</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
 
           <section className="mt-12 rounded-3xl bg-white p-6">

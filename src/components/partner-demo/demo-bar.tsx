@@ -43,3 +43,12 @@ export default function DemoBar({ tier, page }: { tier: DemoTier; page: DemoPage
     </>
   );
 }
+
+// Jumps from a member view to the same moment in the example partner portal.
+export function PartnerSideLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} data-partner-side className="inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-dashed border-[#7A4A94] px-3 text-sm font-bold text-[#5C3473]">
+      Partner side: {label}
+    </Link>
+  );
+}

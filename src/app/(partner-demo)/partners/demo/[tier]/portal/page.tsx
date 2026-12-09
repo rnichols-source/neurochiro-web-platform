@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PlayCircle, ShieldCheck, Lock } from "lucide-react";
 import PartnerDisclosure from "@/components/synapse/PartnerDisclosure";
 import DemoPortalFrame from "@/components/partner-demo/portal-frame";
-import DemoBar from "@/components/partner-demo/demo-bar";
+import DemoBar, { PartnerSideLink } from "@/components/partner-demo/demo-bar";
 import { DemoPerkActions } from "@/components/partner-demo/interactive";
 import { DEMO_TIERS, demoHref, tierByKey } from "@/lib/partner-demo/data";
 
@@ -65,6 +65,7 @@ export default async function DemoPortalSynapse({ params }: { params: Promise<{ 
             </div>
             <PartnerDisclosure kind={tier.disclosure} />
             <DemoPerkActions code={p.code} website={p.website} partnerName={p.name} />
+            {tier.key !== "ally" ? <PartnerSideLink href="/partners/demo/partner-portal/offer" label="see this claim in your portal" /> : null}
             <Link href={demoHref(tier.key, "partner-page")} className="inline-flex min-h-11 items-center text-sm font-bold text-[#1E2D3B] underline">
               See the {p.name} page
             </Link>
