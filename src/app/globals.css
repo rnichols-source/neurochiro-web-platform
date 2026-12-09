@@ -138,6 +138,37 @@
   }
 }
 
+/* Partner demo: keep the fixed bottom walkthrough bar above the cookie bar. */
+html[data-cookie-bar="1"] [data-demo-bar] {
+  bottom: var(--nc-cookie-bar-offset) !important;
+}
+
+@media (min-width: 768px) {
+  html[data-cookie-bar="1"] [data-demo-bar] {
+    bottom: 6rem !important;
+  }
+}
+
+html[data-cookie-bar="1"] [data-demo-bar-spacer] {
+  height: calc(10rem + var(--nc-cookie-bar-offset));
+}
+
+@media (min-width: 768px) {
+  html[data-cookie-bar="1"] [data-demo-bar-spacer] {
+    height: 13rem;
+  }
+}
+
+html[data-cookie-bar="1"] [data-demo-portal-main] {
+  padding-bottom: calc(15rem + var(--nc-cookie-bar-offset));
+}
+
+@media (min-width: 768px) {
+  html[data-cookie-bar="1"] [data-demo-portal-main] {
+    padding-bottom: 12rem;
+  }
+}
+
 /* The directory map/list pill sits above the slim cookie bar. */
 html[data-cookie-bar="1"] .nc-view-toggle {
   bottom: calc(var(--nc-cookie-bar-offset, 88px) + 8px) !important;
