@@ -49,7 +49,12 @@ export default async function TvIntakePage({ params }: { params: Promise<{ token
           otherSocial: row.intakeExtra?.otherSocial || '',
           hours: row.intakeExtra?.hours || '',
           teamNotes: row.intakeExtra?.teamNotes || '',
+          wifiSsid: row.wifiSsid || '',
+          wifiSecurity: row.wifiSecurity || 'WPA2',
+          wifiNote: row.wifiNote || '',
         }}
+        wifiHidden={row.wifiHidden}
+        hasSavedWifiPassword={row.wifiHasPassword}
       />
     </main>
   )

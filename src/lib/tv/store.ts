@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { isMissingRelation } from '@/lib/missing-table'
 import type { TvBilling, TvStatus, TvTier } from './plans.ts'
 import { MAX_PHOTOS, parseExtra, type TvIntakeExtra } from './intake-extra.ts'
+import { isWifiSecurity, wifiDueForDeletion, type WifiSave, type WifiSecurity } from './wifi-fields.ts'
 
 export const TV_LOGO_BUCKET = 'tv-logos'
 
@@ -50,6 +51,17 @@ export type TvSubscription = {
   trackingUrl: string | null
   yodeckPlaylist: string | null
   reminderMonth: string | null
+  /** Office WiFi. The password itself is never loaded into this object: it stays encrypted in the database. */
+  wifiSsid: string | null
+  wifiSecurity: WifiSecurity | null
+  wifiHidden: boolean
+  wifiNote: string | null
+  /** True while an encrypted password is stored. */
+  wifiHasPassword: boolean
+  wifiSubmittedAt: string | null
+  wifiDeletedAt: string | null
+  wifiLastRevealedAt: string | null
+  wifiRevealCount: number
   createdAt: string
 }
 
@@ -117,6 +129,15 @@ function fromRow(row: any): TvSubscription {
     trackingUrl: row.tracking_url ?? null,
     yodeckPlaylist: row.yodeck_playlist ?? null,
     reminderMonth: row.reminder_month ?? null,
+    wifiSsid: row.wifi_ssid ?? null,
+    wifiSecurity: isWifiSecurity(row.wifi_security) ? row.wifi_security : null,
+    wifiHidden: Boolean(row.wifi_hidden),
+    wifiNote: row.wifi_note ?? null,
+    wifiHasPassword: typeof row.wifi_password_enc === 'string' && row.wifi_password_enc.length > 0,
+    wifiSubmittedAt: row.wifi_submitted_at ?? null,
+    wifiDeletedAt: row.wifi_deleted_at ?? null,
+    wifiLastRevealedAt: row.wifi_last_revealed_at ?? null,
+    wifiRevealCount: Number(row.wifi_reveal_count || 0),
     createdAt: row.created_at,
   }
 }
@@ -345,4 +366,80 @@ export async function claimReminderMonth(id: string, month: string): Promise<boo
 export async function setFulfillmentText(id: string, field: 'tracking_url' | 'yodeck_playlist', value: string | null): Promise<boolean> {
   const { error } = await table().update({ [field]: value, updated_at: new Date().toISOString() }).eq('id', id)
   return !error
+}
+
+// ---- Office WiFi (intake). The password is encrypted before it reaches these functions and is never logged. ----
+
+/** Saves the WiFi details. encryptedPassword is ciphertext only. Returns false if the columns are not there yet or the write failed. */
+export async function saveWifi(id: string, wifi: WifiSave, encryptedPassword: string | null): Promise<boolean> {
+  const now = new Date().toISOString()
+  const patch: Record<string, unknown> = {
+    wifi_ssid: wifi.ssid,
+    wifi_security: wifi.security,
+    wifi_hidden: wifi.hidden,
+    wifi_note: wifi.note,
+    updated_at: now,
+  }
+  if (encryptedPassword) {
+    patch.wifi_password_enc = encryptedPassword
+    patch.wifi_submitted_at = now
+    patch.wifi_deleted_at = null
+  } else if (wifi.clearPassword) {
+    patch.wifi_password_enc = null
+    patch.wifi_deleted_at = now
+    if (wifi.ssid) patch.wifi_submitted_at = now
+  } else if (wifi.ssid && wifi.security === 'Open') {
+    patch.wifi_submitted_at = now
+  }
+  // Details re-saved without a new password keep any saved password and its original submitted time.
+  const { error } = await table().update(patch).eq('id', id)
+  if (error) console.error('[neurochiro-tv] wifi details not saved', error.code || 'error')
+  return !error
+}
+
+/** The stored ciphertext for one office, or null. Only the admin reveal action reads this. */
+export async function wifiCiphertext(id: string): Promise<string | null> {
+  const { data, error } = await table().select('wifi_password_enc').eq('id', id).maybeSingle()
+  if (error || !data || typeof data.wifi_password_enc !== 'string' || !data.wifi_password_enc) return null
+  return data.wifi_password_enc
+}
+
+/** Audit trail for reveals: last time and a running count. The reveal itself is also written to the founder audit log. */
+export async function recordWifiReveal(id: string): Promise<boolean> {
+  const { data } = await table().select('wifi_reveal_count').eq('id', id).maybeSingle()
+  const count = Number(data?.wifi_reveal_count || 0) + 1
+  const now = new Date().toISOString()
+  const { error } = await table().update({ wifi_last_revealed_at: now, wifi_reveal_count: count, updated_at: now }).eq('id', id)
+  return !error
+}
+
+/** Removes the encrypted password for one office and records when. Returns true if a password was removed. */
+export async function deleteWifiPassword(id: string): Promise<boolean> {
+  const now = new Date().toISOString()
+  const { data, error } = await table()
+    .update({ wifi_password_enc: null, wifi_deleted_at: now, updated_at: now })
+    .eq('id', id)
+    .not('wifi_password_enc', 'is', null)
+    .select('id')
+  if (error) console.error('[neurochiro-tv] wifi password not deleted', error.code || 'error')
+  return !error && Array.isArray(data) && data.length > 0
+}
+
+/**
+ * Daily cleanup: deletes stored passwords that are 30 days old, or that were submitted before the box shipped.
+ * Never throws. Returns how many passwords were removed.
+ */
+export async function purgeExpiredWifi(now = new Date()): Promise<number> {
+  try {
+    const { data, error } = await table().select('id, shipped, shipped_at, wifi_submitted_at').not('wifi_password_enc', 'is', null).limit(1000)
+    if (error) return 0
+    let removed = 0
+    for (const row of data || []) {
+      const due = wifiDueForDeletion({ wifiSubmittedAt: row.wifi_submitted_at ?? null, shipped: Boolean(row.shipped), shippedAt: row.shipped_at ?? null }, now)
+      if (due && (await deleteWifiPassword(row.id))) removed += 1
+    }
+    return removed
+  } catch {
+    return 0
+  }
 }
