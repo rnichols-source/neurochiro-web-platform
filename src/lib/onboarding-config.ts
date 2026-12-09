@@ -45,8 +45,8 @@ export const ONBOARDING_CONFIG = {
   PROFILE_BUILD_SLA_HOURS: 24,
   FOLLOWER_COUNT: '189k',
 
-  // Kept for reference. New-member copy now points to ONBOARDING_VIDEOS_URL, not this call.
-  CALENDLY_ONBOARDING: 'https://calendly.com/drray-neurochirodirectory/neurochiro-onboarding-call',
+  // The onboarding call was retired. New members watch the onboarding videos (ONBOARDING_VIDEOS_URL).
+  // Do not add the old call link back here. retired-onboarding-call.test.ts fails if it returns.
   CALENDLY_SPOTLIGHT: 'https://calendly.com/drray-neurochirodirectory/neurochiro-spotlight-interview-1',
   CALENDLY_IG_LIVE: 'https://calendly.com/drray-neurochirodirectory/the-weekly-adjustment-ig-live-interview',
 

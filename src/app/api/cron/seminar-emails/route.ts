@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { postEventEmail, registrationConfirmed, reminderEmail, rsvpConfirmed, seminarsFrom } from "@/lib/seminars/emails";
+import { describeEmailError } from "@/lib/email-sender";
 import { formatDateRange } from "@/lib/seminars/format";
 import { parseSeminarDates, timezoneForCity } from "@/lib/seminars/dates";
 
@@ -54,7 +55,10 @@ export async function GET(req: NextRequest) {
         mail = reminderEmail({ title: row.title, slug, when, place, hours, virtualUrl: hours <= 2 ? row.virtual_url : null });
       }
       if (job.kind === "post-event") mail = postEventEmail({ title: row.title, slug });
-      await resend.emails.send({ from: seminarsFrom(), to: [email], subject: mail.subject, html: mail.html });
+      const result = await resend.emails.send({ from: seminarsFrom(), to: [email], subject: mail.subject, html: mail.html });
+      // Resend reports a rejected send in result.error instead of throwing. Count it as a failed attempt
+      // so the job is retried and not marked sent.
+      if (result.error) throw new Error(describeEmailError(result.error));
       await admin.from("seminar_email_jobs").update({ sent_at: new Date().toISOString(), error: null }).eq("id", job.id);
       sent += 1;
     } catch (error) {

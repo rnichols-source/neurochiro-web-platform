@@ -9,6 +9,8 @@ import { fulfillJobCheckout } from "@/lib/jobs/fulfill";
 import { fulfillSynapseCheckout, lapseSynapseSubscription } from "@/lib/synapse/fulfill";
 import { noteSynapsePaymentFailed, synapseUpdateShouldLapse } from "@/lib/synapse/payment-failed";
 import { supabaseSeminarStore } from "@/lib/seminars/fulfill-db";
+import { seminarsFrom } from "@/lib/seminars/emails";
+import { logResendResult } from "@/lib/email-sender";
 import { accessForStripeStatus } from "@/lib/portal/membership";
 import { fulfillDoctorApplicationSetup, fulfillDoctorApplicationSetupIntent } from "@/lib/applications/fulfill";
 import { stampCommitmentFromCheckout } from "@/lib/membership-agreement/stripe-link";
@@ -38,7 +40,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const NON_MEMBERSHIP_TYPES = new Set(["synapse_seat", "seminar_package", "neurochiro_tv"]);
+const NON_MEMBERSHIP_TYPES = new Set(["synapse_seat", "seminar_package", "seminar_addon", "seminar_featured", "neurochiro_tv"]);
 
 function isNonMembershipType(metadata: { type?: string | null } | null | undefined): boolean {
   return NON_MEMBERSHIP_TYPES.has(metadata?.type || "");
@@ -551,8 +553,8 @@ export async function POST(req: Request) {
             if (hostEmail) {
               try {
                 const resend = new Resend(process.env.RESEND_API_KEY || '');
-                await resend.emails.send({
-                  from: process.env.RESEND_FROM_SEMINARS || 'NeuroChiro Seminars <seminars@neurochiro.co>',
+                const sent = await resend.emails.send({
+                  from: seminarsFrom(),
                   to: [hostEmail],
                   subject: `Seminar submitted: "${seminarTitle}" — under review`,
                   html: `
@@ -573,6 +575,7 @@ export async function POST(req: Request) {
                     </div>
                   `,
                 });
+                logResendResult('[WEBHOOK] Seminar listing confirmation.', sent);
               } catch (emailErr) {
                 console.error('[WEBHOOK] Seminar listing email failed:', emailErr);
               }

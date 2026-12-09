@@ -1,10 +1,12 @@
 import { wrapEmail } from "@/lib/email-template";
 import { SEMINAR_CONFIG } from "@/config/seminars";
+import { SEMINARS_FROM } from "@/lib/email-sender";
 
 const SITE = "https://www.neurochiro.co";
 
+/** Always the verified sender. The old sender env override is ignored so an unverified value cannot break sends. */
 export function seminarsFrom(): string {
-  return process.env.RESEND_FROM_SEMINARS || "NeuroChiro Seminars <seminars@neurochiro.co>";
+  return SEMINARS_FROM;
 }
 
 export function registrationConfirmed(input: {
@@ -87,7 +89,7 @@ export function postEventEmail(input: { title: string; slug: string }): { subjec
 
 export function submittedForReview(input: { title: string; place: string; when: string }): { subject: string; html: string } {
   return {
-    subject: `Seminar submitted: "${input.title}" — under review`,
+    subject: `Seminar submitted: "${input.title}", under review`,
     html: wrapEmail(`
       <h1>Submitted for review</h1>
       <p>Your seminar is with the NeuroChiro team. It is not live yet.</p>
