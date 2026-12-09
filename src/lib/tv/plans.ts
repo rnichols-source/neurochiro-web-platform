@@ -1,3 +1,4 @@
+import { TV_FOUNDING_CAP } from './founding.ts'
 /**
  * NeuroChiro TV pricing and Stripe price ids. Pure: safe to import from client and server code and from node tests.
  *
@@ -218,6 +219,27 @@ export function annualPayLine(input: { tier: TvTier; audience: TvAudience; found
   const q = tvQuote({ tier: input.tier, audience: input.audience, screens: 1, founding: input.founding, billing: 'annual' })
   const fee = input.tier === 'branded' ? 'setup' : 'build'
   return `Pay annually: ${dollars(q.recurringDollars)}/yr + ${dollars(q.oneTimeDollars)} ${fee} = ${dollars(q.dueTodayDollars)} today`
+}
+
+/**
+ * The small price line under the big price on each /tv plan card. Always shows /mo and /yr on every amount,
+ * and compares only against the same audience's regular price (members vs members, non-members vs non-members).
+ * Annual view, founding: "Founding price, locked in while your plan stays active. Or $49/mo billed monthly. After the first 50 offices: $690/yr."
+ */
+export function tvCardPriceLine(input: { tier: TvTier; audience: TvAudience; founding: boolean; billing: TvBilling }): string {
+  const { tier, audience, founding } = input
+  const billing: TvBilling = input.billing === 'annual' ? 'annual' : 'monthly'
+  const who = audience === 'member' ? 'member' : 'non-member'
+  const rate = founding ? (audience === 'member' ? 'founding' : 'nonmemberFounding') : audience
+  const monthly = `${dollars(TV_PRICES.monthly[rate][tier])}/mo`
+  const annual = `${dollars(TV_PRICES.annual[rate][tier])}/yr`
+  const alternative = billing === 'annual' ? `Or ${monthly} billed monthly.` : `Or ${annual} billed annually.`
+  if (!founding) return `${who === 'member' ? 'Member' : 'Non-member'} price. ${alternative}`
+  const regularRate = audience === 'member' ? 'member' : 'nonmember'
+  const regular = billing === 'annual'
+    ? `${dollars(TV_PRICES.annual[regularRate][tier])}/yr`
+    : `${dollars(TV_PRICES.monthly[regularRate][tier])}/mo`
+  return `Founding price, locked in while your plan stays active. ${alternative} After the first ${TV_FOUNDING_CAP} offices: ${regular}.`
 }
 
 /**

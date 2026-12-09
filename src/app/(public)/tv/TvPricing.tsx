@@ -12,6 +12,7 @@ import {
   ONE_TIME_LABEL,
   PERIOD_LABEL,
   TIER_LABEL,
+  tvCardPriceLine,
   TV_MAX_SCREENS,
   TV_PRICES,
   tvQuote,
@@ -133,20 +134,6 @@ export function TvPricing({
     })
   }
 
-  function compareLine(tier: TvTier): string {
-    const other = billing === 'annual'
-      ? `Monthly is ${dollars(TV_PRICES.monthly[rateName][tier])}.`
-      : `Annual is ${dollars(TV_PRICES.annual[rateName][tier])} (2 months free).`
-    if (foundingNow) {
-      const regular = memberPrices ? 'member' : 'nonmember'
-      return `Founding price (first ${founding.cap} offices), locked in while your plan stays active. ${other} Regular ${memberPrices ? 'member' : 'non-member'} price is ${dollars(TV_PRICES[billing][regular][tier])}${period}.`
-    }
-    if (memberPrices) {
-      return `Member price. ${other} Non-members pay ${dollars(TV_PRICES[billing].nonmember[tier])}${period}.`
-    }
-    return `Non-member price. ${other} Members pay ${dollars(TV_PRICES[billing].member[tier])}${period}.`
-  }
-
   return (
     <div data-tv-checkout={checkoutOpen ? 'open' : 'closed'}>
       <div className="mx-auto max-w-3xl rounded-3xl bg-neuro-navy p-6 text-center text-white ring-2 ring-neuro-orange" data-tv-founding={founding.reason}>
@@ -253,7 +240,7 @@ export function TvPricing({
                 <span className={`text-sm font-bold ${muted}`}>{period}</span>
               </p>
               <p className={`mt-1 text-sm ${muted}`}>
-                {compareLine(tier)}
+                {tvCardPriceLine({ tier, audience, founding: foundingNow, billing })}
                 {` Plus a ${dollars(TV_PRICES.oneTime[tier][audience])} one-time ${tier === 'branded' ? 'setup fee' : 'build fee'}.`}
               </p>
               {ANNUAL_BILLING_OPEN ? (
