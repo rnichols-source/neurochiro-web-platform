@@ -1,8 +1,17 @@
 /**
  * NeuroChiro TV pricing and Stripe price ids. Pure: safe to import from client and server code and from node tests.
  *
- * Prices approved by Dr. Ray on Dec 2, 2026. Price ids are live Stripe ids (not secrets). Each one can be
- * overridden with an env var (for example a test-mode id on a preview) named in PRICE_ENV below.
+ * Prices approved by Dr. Ray on Dec 8, 2026 (replaces the Dec 5 card). Annual is 10x monthly (2 months free).
+ * Annual dollar amounts live in TV_PRICES.annual and TV_PRICES.extraScreenAnnual (one config).
+ *   Founding member:  Basic $29/mo or $290/yr + $99 setup,  Custom $99/mo or $990/yr + $249 build
+ *   Regular member:   Basic $39/mo or $390/yr + $99 setup,  Custom $129/mo or $1,290/yr + $249 build
+ *   Non-member:       Basic $69/mo or $690/yr + $199 setup, Custom $199/mo or $1,990/yr + $399 build
+ * Extra TVs: $19/mo or $190/yr. Setup and build fees are the same one-time charge on monthly or annual.
+ * The tier key `branded` is the stored name for what the page calls Basic. It stays `branded` in the database,
+ * in Stripe metadata and in price keys so older rows keep working.
+ *
+ * Price ids are live Stripe ids (not secrets). A key whose id is not recorded below is found in Stripe by its
+ * lookup key (TV_LOOKUP_KEYS) at checkout time. Each one can also be overridden with an env var (priceEnvName).
  */
 
 export type TvTier = 'branded' | 'custom'
@@ -13,51 +22,113 @@ export const TV_METADATA_TYPE = 'neurochiro_tv'
 export const TV_MAX_SCREENS = 10
 export const TV_CHANGES_DEADLINE_DAY = 20
 
+/** Annual plans are on the page (10 months for the price of 12). */
+export const ANNUAL_BILLING_OPEN = true
+
+/** Days after joining NeuroChiro that a non-member can still move to the founding member price. */
+export const TV_MEMBER_SWITCH_DAYS = 90
+
 /** Whole-dollar prices shown on the page. */
 export const TV_PRICES = {
-  plan: {
-    member: { branded: { monthly: 49, annual: 490 }, custom: { monthly: 99, annual: 990 } },
-    nonmember: { branded: { monthly: 99, annual: 990 }, custom: { monthly: 199, annual: 1990 } },
+  monthly: {
+    founding: { branded: 29, custom: 99 },
+    member: { branded: 39, custom: 129 },
+    nonmember: { branded: 69, custom: 199 },
   },
-  setup: { member: 149, nonmember: 199 },
-  extraScreen: { monthly: 19, annual: 190 },
-  /** One-time per player box on monthly plans. Free on annual plans. */
-  hardware: 99,
+  /** One time, charged at checkout. Basic is a setup fee, Custom is a build fee. Founding members pay the member amount. */
+  oneTime: {
+    branded: { member: 99, nonmember: 199 },
+    custom: { member: 249, nonmember: 399 },
+  },
+  annual: {
+    founding: { branded: 290, custom: 990 },
+    member: { branded: 390, custom: 1290 },
+    nonmember: { branded: 690, custom: 1990 },
+  },
+  /** Each extra TV in the same office. It ships with its own player box and has no extra setup fee. */
+  extraScreenMonthly: 19,
+  extraScreenAnnual: 190,
 } as const
 
 type PriceKey =
-  | `plan_${TvTier}_${TvAudience}_${TvBilling}`
-  | `extra_${TvBilling}`
-  | `setup_${TvAudience}`
-  | 'hardware'
+  | `plan_${TvTier}_member_${TvBilling}`
+  | `plan_${TvTier}_founding_${TvBilling}`
+  | `plan_${TvTier}_nonmember_${TvBilling}`
+  | 'extra_monthly'
+  | 'extra_annual'
+  | `setup_${TvTier}_${TvAudience}`
 
-const LIVE_PRICE_IDS: Record<PriceKey, string> = {
-  plan_branded_member_monthly: 'price_1UiGZxQ4WJOENoxrm0TM1ghX',
-  plan_branded_member_annual: 'price_1UiGa0Q4WJOENoxrkje7z6aY',
-  plan_custom_member_monthly: 'price_1UiGa3Q4WJOENoxrCzq0dEyC',
-  plan_custom_member_annual: 'price_1UiGa5Q4WJOENoxrDlwlrw0C',
-  plan_branded_nonmember_monthly: 'price_1UiGa8Q4WJOENoxrNCxjiKWh',
-  plan_branded_nonmember_annual: 'price_1UiGa9Q4WJOENoxr08gAVX8L',
-  plan_custom_nonmember_monthly: 'price_1UiGaCQ4WJOENoxrJrcZt11w',
-  plan_custom_nonmember_annual: 'price_1UiGaDQ4WJOENoxrebO8DFxL',
+/** Recorded live ids. Keys missing here are looked up by TV_LOOKUP_KEYS. */
+const LIVE_PRICE_IDS: Partial<Record<PriceKey, string>> = {
+  // Extra screens are unchanged ($19/mo, $190/yr), so the existing prices are reused.
   extra_monthly: 'price_1UiGaGQ4WJOENoxrlvAUbzgo',
   extra_annual: 'price_1UiGaJQ4WJOENoxrBfFWni0F',
-  setup_member: 'price_1UiGaLQ4WJOENoxrH7fWofrn',
-  setup_nonmember: 'price_1UiGaNQ4WJOENoxrKx9rVCnO',
-  hardware: 'price_1UiGaPQ4WJOENoxrMT4JV5OX',
+  // Created Dec 8, 2026 at the new amounts (scripts/tv-create-stripe-prices.mjs lists the same lookup keys).
+  // The older member prices ($49, $99, $490, $990) are NOT used any more.
+  plan_branded_founding_monthly: 'price_1UkZDJQ4WJOENoxrgeqlIsQG',
+  plan_custom_founding_monthly: 'price_1UkZDQQ4WJOENoxr13wZ5DNR',
+  plan_branded_founding_annual: 'price_1UkZDQQ4WJOENoxr5lUYhjNP',
+  plan_custom_founding_annual: 'price_1UkZDSQ4WJOENoxr0wPP0Fqy',
+  plan_branded_member_monthly: 'price_1UkZDVQ4WJOENoxrjASPEY6O',
+  plan_custom_member_monthly: 'price_1UkZDWQ4WJOENoxr1Hcyjk7L',
+  plan_branded_member_annual: 'price_1UkZDXQ4WJOENoxrcbvnpS8M',
+  plan_custom_member_annual: 'price_1UkZDYQ4WJOENoxrEdIQeR7o',
+  plan_branded_nonmember_monthly: 'price_1UkZDaQ4WJOENoxrU6fvQnt9',
+  plan_custom_nonmember_monthly: 'price_1UkZDfQ4WJOENoxr6Fs0e42C',
+  plan_branded_nonmember_annual: 'price_1UkZDhQ4WJOENoxrBkLurKjs',
+  plan_custom_nonmember_annual: 'price_1UkZDiQ4WJOENoxrrzzgXe2v',
+  setup_branded_member: 'price_1UkZDkQ4WJOENoxrXTyMBHaV',
+  setup_branded_nonmember: 'price_1UkZDlQ4WJOENoxrXFjZtPGI',
+  setup_custom_member: 'price_1UkZDnQ4WJOENoxrpqXsAlHN',
+  setup_custom_nonmember: 'price_1UkZDqQ4WJOENoxrygcvLoGl',
 }
+
+/** Stripe lookup keys for the Dec 8, 2026 prices (additive, on the existing NeuroChiro TV products). */
+export const TV_LOOKUP_KEYS: Record<PriceKey, string> = {
+  plan_branded_member_monthly: 'nctv_basic_member_monthly_v2',
+  plan_custom_member_monthly: 'nctv_custom_member_monthly_v2',
+  plan_branded_member_annual: 'nctv_basic_member_annual_v2',
+  plan_custom_member_annual: 'nctv_custom_member_annual_v2',
+  plan_branded_founding_monthly: 'nctv_basic_member_founding_monthly',
+  plan_custom_founding_monthly: 'nctv_custom_member_founding_monthly',
+  plan_branded_founding_annual: 'nctv_basic_member_founding_annual',
+  plan_custom_founding_annual: 'nctv_custom_member_founding_annual',
+  plan_branded_nonmember_monthly: 'nctv_basic_nonmember_monthly_v2',
+  plan_custom_nonmember_monthly: 'nctv_custom_nonmember_monthly_v2',
+  plan_branded_nonmember_annual: 'nctv_basic_nonmember_annual_v2',
+  plan_custom_nonmember_annual: 'nctv_custom_nonmember_annual_v2',
+  extra_monthly: 'nctv_extra_screen_monthly',
+  extra_annual: 'nctv_extra_screen_annual',
+  setup_branded_member: 'nctv_basic_setup_member',
+  setup_branded_nonmember: 'nctv_basic_setup_nonmember',
+  setup_custom_member: 'nctv_custom_build_member',
+  setup_custom_nonmember: 'nctv_custom_build_nonmember',
+}
+
+/** Prices the page used before Dec 5, 2026 (plus the $49, $99, $490 and $990 member prices from Dec 2). Listed ones only. Never archived or edited. Nothing in checkout reads them. */
+export const TV_LEGACY_PRICE_IDS = {
+  plan_branded_nonmember_monthly_99: 'price_1UiGa8Q4WJOENoxrNCxjiKWh',
+  plan_branded_nonmember_annual_990: 'price_1UiGa9Q4WJOENoxr08gAVX8L',
+  plan_custom_nonmember_monthly_199: 'price_1UiGaCQ4WJOENoxrJrcZt11w',
+  plan_custom_nonmember_annual_1990: 'price_1UiGaDQ4WJOENoxrebO8DFxL',
+  setup_member_149: 'price_1UiGaLQ4WJOENoxrH7fWofrn',
+  setup_nonmember_199: 'price_1UiGaNQ4WJOENoxrKx9rVCnO',
+  hardware_99: 'price_1UiGaPQ4WJOENoxrMT4JV5OX',
+} as const
 
 /** Env var that overrides each price id, e.g. STRIPE_TV_PLAN_BRANDED_MEMBER_MONTHLY_PRICE_ID. */
 export function priceEnvName(key: PriceKey): string {
   return `STRIPE_TV_${key.toUpperCase()}_PRICE_ID`
 }
 
-export function tvPriceId(key: PriceKey, env: Record<string, string | undefined> = process.env): string {
+/** The recorded or overridden id for a key, or null when it must be looked up in Stripe by lookup key. */
+export function tvPriceId(key: PriceKey, env: Record<string, string | undefined> = process.env): string | null {
   const override = env[priceEnvName(key)]
-  return override && override.startsWith('price_') ? override : LIVE_PRICE_IDS[key]
+  if (override && override.startsWith('price_')) return override
+  return LIVE_PRICE_IDS[key] ?? null
 }
 
-export const TV_PRICE_KEYS = Object.keys(LIVE_PRICE_IDS) as PriceKey[]
+export const TV_PRICE_KEYS = Object.keys(TV_LOOKUP_KEYS) as PriceKey[]
 
 export function isTier(value: unknown): value is TvTier {
   return value === 'branded' || value === 'custom'
@@ -78,6 +149,8 @@ export type TvQuote = {
   tier: TvTier
   billing: TvBilling
   audience: TvAudience
+  /** True when the member is getting the founding price. Never true for a non-member. */
+  founding: boolean
   screens: number
   lines: TvQuoteLine[]
   /** What renews every month or year. */
@@ -85,58 +158,46 @@ export type TvQuote = {
   /** What is charged once, on the first invoice. */
   oneTimeDollars: number
   dueTodayDollars: number
-  /** Annual plans: what the same setup would cost on monthly billing for 12 months, minus the annual price. */
-  annualSavingsDollars: number
 }
 
-export const TIER_LABEL: Record<TvTier, string> = { branded: 'Branded', custom: 'Custom' }
+export const TIER_LABEL: Record<TvTier, string> = { branded: 'Basic', custom: 'Custom' }
 export const BILLING_LABEL: Record<TvBilling, string> = { monthly: 'Monthly', annual: 'Annual' }
+export const ONE_TIME_LABEL: Record<TvTier, string> = { branded: 'Setup fee (one time)', custom: 'Build fee (one time)' }
+
+export const PERIOD_LABEL: Record<TvBilling, string> = { monthly: '/mo', annual: '/yr' }
 
 /** Line items and totals for one plan choice. Mirrors the Stripe Checkout line items exactly. */
-export function tvQuote(input: { tier: TvTier; billing: TvBilling; audience: TvAudience; screens: number }): TvQuote {
-  const { tier, billing, audience } = input
+export function tvQuote(input: { tier: TvTier; audience: TvAudience; screens: number; founding?: boolean; billing?: TvBilling }): TvQuote {
+  const { tier, audience } = input
+  const billing: TvBilling = input.billing === 'annual' ? 'annual' : 'monthly'
   const screens = clampScreens(input.screens)
+  const founding = audience === 'member' && Boolean(input.founding)
+  const rate = founding ? 'founding' : audience
+  const label = founding ? ' (founding member price)' : audience === 'member' ? ' (member price)' : ''
+  const planDollars = TV_PRICES[billing][rate][tier]
+  const extraDollars = billing === 'annual' ? TV_PRICES.extraScreenAnnual : TV_PRICES.extraScreenMonthly
   const lines: TvQuoteLine[] = [
-    {
-      key: `plan_${tier}_${audience}_${billing}`,
-      label: `NeuroChiro TV ${TIER_LABEL[tier]}${audience === 'member' ? ' (member price)' : ''}, first screen`,
-      quantity: 1,
-      unitDollars: TV_PRICES.plan[audience][tier][billing],
-      recurring: true,
-    },
+    { key: `plan_${tier}_${rate}_${billing}`, label: `NeuroChiro TV ${TIER_LABEL[tier]}${label}, first screen`, quantity: 1, unitDollars: planDollars, recurring: true },
   ]
   if (screens > 1) {
-    lines.push({
-      key: `extra_${billing}`,
-      label: 'Extra screen in the same office',
-      quantity: screens - 1,
-      unitDollars: TV_PRICES.extraScreen[billing],
-      recurring: true,
-    })
+    lines.push({ key: billing === 'annual' ? 'extra_annual' : 'extra_monthly', label: 'Extra screen in the same office', quantity: screens - 1, unitDollars: extraDollars, recurring: true })
   }
-  if (tier === 'custom') {
-    lines.push({ key: `setup_${audience}`, label: 'Custom setup (one time)', quantity: 1, unitDollars: TV_PRICES.setup[audience], recurring: false })
-  }
-  if (billing === 'monthly') {
-    lines.push({ key: 'hardware', label: 'Player box (one time, per TV)', quantity: screens, unitDollars: TV_PRICES.hardware, recurring: false })
-  }
+  lines.push({ key: `setup_${tier}_${audience}`, label: ONE_TIME_LABEL[tier], quantity: 1, unitDollars: TV_PRICES.oneTime[tier][audience], recurring: false })
   const recurringDollars = lines.filter((l) => l.recurring).reduce((sum, l) => sum + l.unitDollars * l.quantity, 0)
   const oneTimeDollars = lines.filter((l) => !l.recurring).reduce((sum, l) => sum + l.unitDollars * l.quantity, 0)
-  let annualSavingsDollars = 0
-  if (billing === 'annual') {
-    const monthly = TV_PRICES.plan[audience][tier].monthly + (screens - 1) * TV_PRICES.extraScreen.monthly
-    annualSavingsDollars = monthly * 12 - recurringDollars + screens * TV_PRICES.hardware
-  }
-  return { tier, billing, audience, screens, lines, recurringDollars, oneTimeDollars, dueTodayDollars: recurringDollars + oneTimeDollars, annualSavingsDollars }
+  return { tier, billing, audience, founding, screens, lines, recurringDollars, oneTimeDollars, dueTodayDollars: recurringDollars + oneTimeDollars }
 }
 
 export function dollars(value: number): string {
   return `$${value.toLocaleString('en-US')}`
 }
 
-/** Stripe Checkout line items for a quote. */
-export function checkoutLineItems(quote: TvQuote, env: Record<string, string | undefined> = process.env): Array<{ price: string; quantity: number }> {
-  return quote.lines.map((line) => ({ price: tvPriceId(line.key, env), quantity: line.quantity }))
+/**
+ * Stripe Checkout line items for a quote, using only ids already known (recorded or overridden). Keys that are
+ * not recorded yet come back as null; the server resolves those by lookup key (see price-ids.ts).
+ */
+export function knownLineItems(quote: TvQuote, env: Record<string, string | undefined> = process.env): Array<{ key: PriceKey; price: string | null; quantity: number }> {
+  return quote.lines.map((line) => ({ key: line.key, price: tvPriceId(line.key, env), quantity: line.quantity }))
 }
 
 export type TvStatus = 'pending' | 'active' | 'past_due' | 'canceled' | 'incomplete'

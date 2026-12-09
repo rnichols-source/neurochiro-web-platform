@@ -89,3 +89,37 @@ test('patient segments are registered with neurochiro.co paths or profile target
   }
   assert.equal(new URL(buildDestination({ slideKey: 'stretch', kind: 'path', path: '/tv/stretch', officeCode: 'abc' })).pathname, '/tv/stretch')
 })
+
+import { resolveScanTarget } from './qr.ts'
+
+const base = { slideKey: 'welcome', kind: 'profile' as const, officeCode: 'foundry-ab12', capture: false }
+
+test('a member office keeps the profile and the note form', () => {
+  const t = resolveScanTarget({ ...base, doctorSlug: 'dr-a', isMemberOffice: true, links: { website: 'https://a.com/' } })
+  assert.equal(t.kind, 'url')
+  assert.ok(t.kind === 'url' && new URL(t.url).pathname === '/directory/dr-a')
+  assert.equal(resolveScanTarget({ ...base, slideKey: 'closing', capture: true, doctorSlug: 'dr-a', isMemberOffice: true, links: {} }).kind, 'capture')
+})
+
+test('a non-member office sends member-page slides to its booking link, then its website, then /tv', () => {
+  for (const slideKey of ['welcome', 'closing', 'review', 'share-doctor', 'find-doctor']) {
+    const input = { ...base, slideKey, kind: slideKey === 'find-doctor' ? ('path' as const) : ('profile' as const), path: '/tv/find', capture: slideKey === 'closing', doctorSlug: null, isMemberOffice: false }
+    assert.deepEqual(resolveScanTarget({ ...input, links: { bookingUrl: 'https://b.com/book', website: 'https://w.com/' } }), { kind: 'url', url: 'https://b.com/book' })
+    assert.deepEqual(resolveScanTarget({ ...input, links: { website: 'https://w.com/' } }), { kind: 'url', url: 'https://w.com/' })
+    const none = resolveScanTarget({ ...input, links: {} })
+    assert.ok(none.kind === 'url' && new URL(none.url).pathname === '/tv')
+  }
+})
+
+test('review, booking and social slides use the link the office gave, and only https', () => {
+  const links = { googleReviewUrl: 'https://g.page/r/x/review', instagramUrl: 'https://www.instagram.com/f', bookingUrl: 'https://b.com/' }
+  assert.deepEqual(resolveScanTarget({ ...base, slideKey: 'review', doctorSlug: 'dr-a', isMemberOffice: true, links }), { kind: 'url', url: 'https://g.page/r/x/review' })
+  assert.deepEqual(resolveScanTarget({ ...base, slideKey: 'instagram', doctorSlug: null, isMemberOffice: false, links }), { kind: 'url', url: 'https://www.instagram.com/f' })
+  const t = resolveScanTarget({ ...base, slideKey: 'review', doctorSlug: 'dr-a', isMemberOffice: true, links: { googleReviewUrl: 'http://insecure.com' } })
+  assert.ok(t.kind === 'url' && t.url.startsWith('https://neurochiro.co/directory/dr-a'))
+})
+
+test('recipes and other neurochiro.co pages work the same for every office', () => {
+  const t = resolveScanTarget({ ...base, slideKey: 'recipe-week', kind: 'path', path: '/tv/recipes', doctorSlug: null, isMemberOffice: false, links: { website: 'https://w.com/' } })
+  assert.ok(t.kind === 'url' && new URL(t.url).pathname === '/tv/recipes')
+})

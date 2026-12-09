@@ -3,6 +3,9 @@ import 'server-only'
 import { Resend } from 'resend'
 import { wrapEmail } from '@/lib/email-template'
 import { escapeHtml } from '@/lib/jobs/posting-pure'
+import { TV_LAUNCH_LABEL } from './founding.ts'
+import { TV_CONTACT_EMAIL } from './contact.ts'
+import { checkoutIsOpen } from './checkout-window.ts'
 import { BILLING_LABEL, TIER_LABEL, TV_CHANGES_DEADLINE_DAY } from './plans.ts'
 import { claimEmail, releaseEmail, type TvSubscription } from './store.ts'
 import { renderImpactBody, reportSubject, type ImpactReport } from './impact.ts'
@@ -78,6 +81,44 @@ function ownerTo(): string[] {
   return [(process.env.NEUROCHIRO_TV_NOTIFY_TO || TV_OWNER_EMAIL).trim()]
 }
 
+/** Notices to Dr. Ray. These can send on a preview (they never go to a doctor). */
+async function sendOwner(subject: string, body: string): Promise<boolean> {
+  return send(ownerTo(), subject, body)
+}
+
+function boxShipsCopy(): string {
+  if (checkoutIsOpen()) return 'We set up your player box and ship it to the US office address you gave at checkout. Shipping is US only.'
+  return `Your player box ships after ${TV_LAUNCH_LABEL}, to the US office address you gave at checkout. Shipping is US only.`
+}
+
+export async function sendWaitlistFallbackEmail(input: { email: string; name: string | null; practice: string | null; tierInterest: string | null; isMember: boolean }): Promise<boolean> {
+  const body = `
+    <h1>NeuroChiro TV waitlist (table missing)</h1>
+    <p>A visitor joined the waitlist but the tv_waitlist table is not set up yet. Add them by hand, then apply the waitlist migration.</p>
+    <ul>
+      <li>Email: ${escapeHtml(input.email)}</li>
+      <li>Name: ${escapeHtml(input.name || 'n/a')}</li>
+      <li>Practice: ${escapeHtml(input.practice || 'n/a')}</li>
+      <li>Interest: ${escapeHtml(input.tierInterest || 'n/a')}</li>
+      <li>Member check: ${input.isMember ? 'yes' : 'no'}</li>
+    </ul>`
+  return sendOwner(`NeuroChiro TV waitlist: ${input.email}`, body)
+}
+
+export async function sendMemberFlagEmail(input: { email: string; name: string | null; note: string | null }): Promise<boolean> {
+  const body = `
+    <h1>NeuroChiro TV member check miss</h1>
+    <p>Someone on /tv said they are a NeuroChiro member, but the email check did not match an active membership. They were not charged.</p>
+    <ul>
+      <li>Email they tried: ${escapeHtml(input.email)}</li>
+      <li>Name: ${escapeHtml(input.name || 'n/a')}</li>
+      <li>Note: ${escapeHtml(input.note || 'none')}</li>
+    </ul>
+    <p>If they are a member, update the email on their account or write them back from ${escapeHtml(TV_CONTACT_EMAIL)}.</p>`
+  return sendOwner(`NeuroChiro TV: member email check miss (${input.email})`, body)
+}
+
+
 /** After payment: welcome + intake link to the doctor, a heads-up to Dr. Ray. Sends once per row. Never throws. */
 export async function sendPaidEmails(row: TvSubscription): Promise<void> {
   if (!tvEmailsEnabled()) {
@@ -91,15 +132,15 @@ export async function sendPaidEmails(row: TvSubscription): Promise<void> {
     <h1>Welcome to NeuroChiro TV</h1>
     <p>Hi ${escapeHtml(first)},</p>
     <p>Thanks for signing up. Your plan: <strong>${escapeHtml(planLine(row))}</strong>.</p>
-    <p>One quick step so we can set up your screen${row.screens === 1 ? '' : 's'} and ship your player box: tell us about your practice${row.tier === 'custom' ? ', upload your logo and share the services and offer you want patients to see' : ''}.</p>
-    <p style="text-align:center;margin:28px 0;"><a href="${link}" style="display:inline-block;background:#D66829;color:#fff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;">Finish your setup</a></p>
-    <p>What happens next:</p>
-    <ul>
-      <li>We set up your player box and ship it to your office.</li>
-      <li>You plug it into your TV's HDMI port and connect it to Wi-Fi.</li>
-      <li>A new episode plays on your screen every day, automatically.</li>
-    </ul>
-    <p>Questions? Just reply to this email. You can update your card or cancel any time from <a href="${manageUrl(row.intakeToken)}">your billing page</a>.</p>`
+    <p>Here is what happens next.</p>
+    <ol>
+      <li>${row.tier === 'custom' ? `Fill in your Custom intake form: your logo, colors, photos, review link, hours, socials, services and offer. We use that to build your loop.` : `Fill in a short setup form with your practice details so we can set up your screen${row.screens === 1 ? '' : 's'}.`}</li>
+      <li>${escapeHtml(boxShipsCopy())}</li>
+      <li>When the box arrives, you will get a setup email. Plug the player into a free HDMI port and into power, turn the TV to that input, and connect it to office Wi-Fi (or ethernet). Your loop starts on its own. Pairing in Yodeck is done on our side.</li>
+      <li>Update your card or cancel any time from <a href="${manageUrl(row.intakeToken)}">your billing page</a>${row.isMember ? `, or open <a href="${siteBase()}/doctor/tv">NeuroChiro TV in your member portal</a>` : ''}.</li>
+    </ol>
+    <p style="text-align:center;margin:28px 0;"><a href="${link}" style="display:inline-block;background:#D66829;color:#fff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;">${row.tier === 'custom' ? 'Add your branding' : 'Finish your setup'}</a></p>
+    <p>Questions? Reply to this email, or write ${escapeHtml(TV_CONTACT_EMAIL)}.</p>`
   const ok = await send([row.email], 'Welcome to NeuroChiro TV: finish your setup', doctorBody)
   if (!ok) {
     await releaseEmail(row.id, 'confirmation_emailed_at')
@@ -139,6 +180,8 @@ export async function sendIntakeEmails(row: TvSubscription): Promise<void> {
       <li>Website: ${escapeHtml(row.website || 'n/a')}</li>
       <li>Ship to: ${escapeHtml(addressText(row))}</li>
       ${row.tier === 'custom' ? `<li>Brand colors: ${escapeHtml(row.brandColors || 'n/a')}</li><li>Services: ${escapeHtml(row.services || 'n/a')}</li><li>Offer: ${escapeHtml(row.offer || 'n/a')}</li><li>Logo: ${row.logoPath ? 'uploaded' : 'not uploaded'}</li>` : ''}
+      <li>Booking link: ${escapeHtml(row.intakeExtra?.bookingUrl || 'n/a')}</li>
+      ${row.tier === 'custom' ? `<li>Google review link: ${escapeHtml(row.intakeExtra?.googleReviewUrl || 'n/a')}</li><li>Instagram: ${escapeHtml(row.intakeExtra?.instagramUrl || 'n/a')}</li><li>Facebook: ${escapeHtml(row.intakeExtra?.facebookUrl || 'n/a')}</li><li>Hours: ${escapeHtml(row.intakeExtra?.hours || 'n/a')}</li><li>Photos: ${row.intakeExtra?.photoPaths.length ?? 0} uploaded</li>` : ''}
       <li>Notes: ${escapeHtml(row.notes || 'none')}</li>
     </ul>
     <p><a href="${siteBase()}/admin/tv">Open NeuroChiro TV admin</a></p>`

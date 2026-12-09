@@ -1,9 +1,14 @@
 'use server'
 
-import { guaranteeMode, trialDays } from '@/lib/tv/page-config'
 import { headers } from 'next/headers'
 import { stripe } from '@/lib/stripe'
-import { checkoutLineItems, clampScreens, isBilling, isTier, TV_METADATA_TYPE, tvQuote, type TvAudience } from '@/lib/tv/plans'
+import { checkoutLineItems } from '@/lib/tv/price-ids'
+import { freshFoundingState } from '@/lib/tv/founding-count'
+import { checkoutClosedMessage, checkoutIsOpen } from '@/lib/tv/checkout-window'
+import { TV_CONTACT_EMAIL } from '@/lib/tv/contact'
+import { sendMemberFlagEmail, sendWaitlistFallbackEmail } from '@/lib/tv/emails'
+import { clampScreens, isBilling, isTier, TIER_LABEL, TV_MEMBER_SWITCH_DAYS, TV_METADATA_TYPE, tvQuote, type TvAudience, type TvBilling } from '@/lib/tv/plans'
+import { upsertWaitlist } from '@/lib/tv/waitlist-store'
 import { memberByEmail, tvViewer } from '@/lib/tv/member'
 import { rateLimit } from '@/lib/rate-limit'
 
@@ -44,8 +49,12 @@ export async function checkTvMemberEmail(email: string): Promise<{ member: boole
   return { member: Boolean(await memberByEmail(clean)) }
 }
 
-export async function startTvCheckout(input: { tier: string; billing: string; screens: number; email?: string }): Promise<TvCheckoutResult> {
-  if (!isTier(input.tier) || !isBilling(input.billing)) return { error: 'Pick a plan first.' }
+/** There is no free trial. The first invoice is the first month or year plus the one-time setup or build fee.
+ *  Checkout is refused until January 1, 2027 at 00:00 America/New_York (or NEUROCHIRO_TV_CHECKOUT_OPENS_AT). */
+export async function startTvCheckout(input: { tier: string; screens: number; email?: string; billing?: string }): Promise<TvCheckoutResult> {
+  if (!checkoutIsOpen()) return { error: checkoutClosedMessage() }
+  if (!isTier(input.tier)) return { error: 'Pick a plan first.' }
+  const billing: TvBilling = isBilling(input.billing) ? input.billing : 'monthly'
   if (await limited(checkoutLimit)) return { error: 'Too many tries. Wait a minute and try again.' }
   const screens = clampScreens(input.screens)
   const viewer = await tvViewer()
@@ -67,7 +76,9 @@ export async function startTvCheckout(input: { tier: string; billing: string; sc
       }
     }
   }
-  const quote = tvQuote({ tier: input.tier, billing: input.billing, audience, screens })
+  // Members get the founding price while spots remain (re-counted from Stripe right now, never from a cached page).
+  const founding = audience === 'member' ? (await freshFoundingState()).open : false
+  const quote = tvQuote({ tier: input.tier, audience, screens, founding, billing })
   const meta: Record<string, string> = {
     type: TV_METADATA_TYPE,
     tier: quote.tier,
@@ -76,22 +87,27 @@ export async function startTvCheckout(input: { tier: string; billing: string; sc
     screens: String(quote.screens),
     // NeuroChiro TV has no 6-month membership commitment.
     commitment_months: '0',
+    ...(founding ? { founding: '1' } : {}),
+    // A non-member who joins NeuroChiro by this date moves to the founding member price for their plan.
+    ...(audience === 'nonmember' ? { member_switch_until: new Date(Date.now() + TV_MEMBER_SWITCH_DAYS * 86_400_000).toISOString().slice(0, 10) } : {}),
   }
   const base = await siteBase()
   try {
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
-      line_items: checkoutLineItems(quote),
+      line_items: await checkoutLineItems(quote),
+      // A founding checkout holds its spot for 31 minutes (Stripe's minimum is 30), then the spot is released.
+      ...(founding ? { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 } : {}),
       // Always a fresh Stripe customer, so NeuroChiro TV never touches a membership subscription or billing page.
       ...(email ? { customer_email: email } : {}),
       billing_address_collection: 'auto',
       shipping_address_collection: { allowed_countries: ['US'] },
       phone_number_collection: { enabled: true },
-      subscription_data: { ...(trialDays(guaranteeMode()) > 0 ? { trial_period_days: trialDays(guaranteeMode()) } : {}), metadata: meta, description: `NeuroChiro TV ${quote.tier === 'custom' ? 'Custom' : 'Branded'}, ${quote.screens} TV${quote.screens === 1 ? '' : 's'}` },
+      subscription_data: { metadata: meta, description: `NeuroChiro TV ${TIER_LABEL[quote.tier]}${founding ? ' (founding member)' : ''}, ${quote.screens} TV${quote.screens === 1 ? '' : 's'}` },
       metadata: { ...meta, ...(userId ? { userId } : {}), ...(doctorId ? { doctorId } : {}), ...(viewer.practiceName ? { practiceName: viewer.practiceName.slice(0, 200) } : {}), ...(viewer.name ? { contactName: viewer.name.slice(0, 200) } : {}) },
       custom_text: {
         shipping_address: { message: 'Your NeuroChiro TV player box ships here. Use your office address.' },
-        submit: { message: 'After payment you will get a short setup form for your practice details.' },
+        submit: { message: `Your first payment is the first ${quote.billing === 'annual' ? 'year' : 'month'} plus the one-time fee shown above. After payment you will get a short setup form for your practice details.` },
       },
       success_url: `${base}/tv/welcome?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/tv?canceled=1#pricing`,
@@ -100,6 +116,58 @@ export async function startTvCheckout(input: { tier: string; billing: string; sc
     return { url: session.url }
   } catch (error) {
     console.error('[neurochiro-tv] checkout failed', error instanceof Error ? error.message : 'error')
-    return { error: 'Checkout did not start. Try again, or email support@neurochirodirectory.com.' }
+    return { error: 'Checkout did not start. Try again, or email drray@neurochirodirectory.com.' }
   }
+}
+
+
+const waitlistLimit = rateLimit('tv-waitlist', { maxRequests: 8, windowMs: 60_000 })
+const flagLimit = rateLimit('tv-member-flag', { maxRequests: 5, windowMs: 60_000 })
+
+function cleanText(value: unknown, max = 200): string | null {
+  const text = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : ''
+  return text && text.length <= max ? text : text ? text.slice(0, max) : null
+}
+
+/** Pre-launch waitlist. Hidden after checkout opens. Dedupes by email. Falls back to an email to Dr. Ray if the table is missing. */
+export async function joinTvWaitlist(input: { email: string; name?: string; practice?: string; tierInterest?: string }): Promise<{ ok: true; already: boolean } | { error: string }> {
+  if (checkoutIsOpen()) return { error: 'Checkout is open. You can pick a plan on this page.' }
+  if (await limited(waitlistLimit)) return { error: 'Too many tries. Wait a minute and try again.' }
+  const email = cleanEmail(input.email)
+  if (!email) return { error: 'Enter a valid email.' }
+  const isMember = Boolean(await memberByEmail(email))
+  const saved = await upsertWaitlist({
+    email,
+    name: cleanText(input.name, 120),
+    practice: cleanText(input.practice, 120),
+    tierInterest: input.tierInterest,
+    isMember,
+  })
+  if ('missingTable' in saved) {
+    const sent = await sendWaitlistFallbackEmail({
+      email,
+      name: cleanText(input.name, 120),
+      practice: cleanText(input.practice, 120),
+      tierInterest: isTier(input.tierInterest) ? input.tierInterest : null,
+      isMember,
+    })
+    if (!sent) return { error: `We could not save that just now. Email ${TV_CONTACT_EMAIL} and we will add you.` }
+    return { ok: true, already: false }
+  }
+  if ('error' in saved) return { error: `We could not save that just now. Email ${TV_CONTACT_EMAIL} and we will add you.` }
+  return { ok: true, already: !saved.created }
+}
+
+/** A visitor says they are a member but the email check missed. Notifies Dr. Ray. Does not start checkout or charge anyone. */
+export async function flagTvMemberCheck(input: { email: string; name?: string; note?: string }): Promise<{ ok: true } | { error: string }> {
+  if (await limited(flagLimit)) return { error: 'Too many tries. Wait a minute and try again.' }
+  const email = cleanEmail(input.email)
+  if (!email) return { error: 'Enter the email you tried.' }
+  const sent = await sendMemberFlagEmail({
+    email,
+    name: cleanText(input.name, 120),
+    note: cleanText(input.note, 500),
+  })
+  if (!sent) return { error: `We could not send that. Email ${TV_CONTACT_EMAIL} and we will sort it out.` }
+  return { ok: true }
 }

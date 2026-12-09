@@ -4,6 +4,7 @@ import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
 import { clampScreens, isBilling, isTier, TV_METADATA_TYPE, tvStatusFromStripe } from './plans.ts'
 import { sendPaidEmails } from './emails.ts'
+import { mintOfficeCodes } from './qr-store.ts'
 import { setSubscriptionStatus, upsertTvCheckout, type TvAddress, type TvSubscription } from './store.ts'
 
 function idOf(value: unknown): string | null {
@@ -73,6 +74,12 @@ export async function recordTvCheckout(session: Stripe.Checkout.Session): Promis
     contactPhone: session.customer_details?.phone || null,
   })
   if ('error' in saved) return saved
+  // Every office gets its own QR codes the moment it pays, so nobody has to press a button. Safe to repeat: codes that exist are kept.
+  try {
+    await mintOfficeCodes(saved.row)
+  } catch (error) {
+    console.error('[neurochiro-tv] QR codes not minted', error instanceof Error ? error.name : 'error')
+  }
   await sendPaidEmails(saved.row)
   return { row: saved.row }
 }

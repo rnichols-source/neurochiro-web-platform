@@ -2,7 +2,8 @@
 
 import { clampScreens } from '@/lib/tv/plans'
 import { sendIntakeEmails } from '@/lib/tv/emails'
-import { saveIntake, tvById, tvByToken, uploadLogo } from '@/lib/tv/store'
+import { saveIntake, saveIntakeExtra, tvById, tvByToken, uploadLogo, uploadPhoto } from '@/lib/tv/store'
+import { cleanUrl, MAX_PHOTOS, notesWithExtra, socialUrl, type TvIntakeExtra } from '@/lib/tv/intake-extra'
 
 export type IntakeResult = { ok: true } | { ok: false; error: string }
 
@@ -44,6 +45,41 @@ export async function submitTvIntake(token: string, form: FormData): Promise<Int
   }
 
   const website = text(form, 'website', 200)
+  const custom = row.tier === 'custom'
+
+  // Links and details. The booking link is for every office (non-members send their QR codes there). The rest is Custom.
+  const bookingRaw = text(form, 'bookingUrl', 400)
+  const reviewRaw = custom ? text(form, 'googleReviewUrl', 400) : ''
+  const igRaw = custom ? text(form, 'instagram', 400) : ''
+  const fbRaw = custom ? text(form, 'facebook', 400) : ''
+  const bad: string[] = []
+  const bookingUrl = cleanUrl(bookingRaw); if (bookingRaw && !bookingUrl) bad.push('booking link')
+  const googleReviewUrl = cleanUrl(reviewRaw); if (reviewRaw && !googleReviewUrl) bad.push('Google review link')
+  const instagramUrl = socialUrl(igRaw, 'instagram'); if (igRaw && !instagramUrl) bad.push('Instagram')
+  const facebookUrl = socialUrl(fbRaw, 'facebook'); if (fbRaw && !facebookUrl) bad.push('Facebook')
+  if (bad.length > 0) return { ok: false, error: `Check your ${bad.join(', ')}. Use a full link that starts with https:// (or an @handle for Instagram).` }
+  if (!row.isMember && !website && !bookingUrl) return { ok: false, error: 'Add your website or a booking link. Your QR codes send patients there.' }
+
+  const photoPaths: string[] = [...(row.intakeExtra?.photoPaths ?? [])]
+  if (custom) {
+    const files = form.getAll('photos').filter((f): f is File => f instanceof File && f.size > 0)
+    for (const file of files) {
+      if (photoPaths.length >= MAX_PHOTOS) break
+      const uploaded = await uploadPhoto(row.id, file, photoPaths.length)
+      if ('error' in uploaded) return { ok: false, error: uploaded.error }
+      photoPaths.push(uploaded.path)
+    }
+  }
+  const extra: TvIntakeExtra = {
+    bookingUrl,
+    googleReviewUrl,
+    instagramUrl,
+    facebookUrl,
+    otherSocial: custom ? text(form, 'otherSocial', 300) || null : null,
+    hours: custom ? text(form, 'hours', 600) || null : null,
+    teamNotes: custom ? text(form, 'teamNotes', 1500) || null : null,
+    photoPaths,
+  }
   const ok = await saveIntake(row.id, {
     practiceName,
     contactName,
@@ -57,9 +93,10 @@ export async function submitTvIntake(token: string, form: FormData): Promise<Int
     logoPath,
     shippingName,
     shippingAddress: { line1, line2: text(form, 'line2', 200) || null, city, state, postal_code: postal, country: 'US' },
-    notes: notesWithScreens(text(form, 'notes', 2000), clampScreens(form.get('screens')), row.screens),
+    notes: notesWithExtra(notesWithScreens(text(form, 'notes', 2000), clampScreens(form.get('screens')), row.screens), extra),
   })
-  if (!ok) return { ok: false, error: 'We could not save that. Try again, or email support@neurochirodirectory.com.' }
+  if (!ok) return { ok: false, error: 'We could not save that. Try again, or email drray@neurochirodirectory.com.' }
+  await saveIntakeExtra(row.id, extra)
   const fresh = await tvById(row.id)
   if (fresh) await sendIntakeEmails(fresh)
   return { ok: true }

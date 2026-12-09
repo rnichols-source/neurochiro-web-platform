@@ -3,8 +3,10 @@ import 'server-only'
 import { randomInt } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { isMissingRelation } from '@/lib/missing-table'
+import { parseExtra } from './intake-extra.ts'
 import { generateCode, QR_SLIDES, QR_UTM_SOURCE, slideFor, type DeviceKind, type QrTargetKind, type ScanRow } from './qr.ts'
 import type { TvSubscription } from './store.ts'
+import type { OfficeLinks } from './qr.ts'
 
 // The generated Supabase types do not know these tables until the migration is applied.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,6 +56,19 @@ export async function doctorSlug(doctorId: string | null): Promise<string | null
   if (!doctorId) return null
   const { data } = await db().from('doctors').select('slug').eq('id', doctorId).maybeSingle()
   return typeof data?.slug === 'string' && data.slug ? data.slug : null
+}
+
+/** The links an office gave at intake, for QR destinations. Empty when nothing is saved yet. Never throws. */
+export async function officeLinksFor(subscriptionId: string | null): Promise<OfficeLinks> {
+  if (!subscriptionId) return {}
+  try {
+    const { data } = await db().from('tv_subscriptions').select('website, intake_extra').eq('id', subscriptionId).maybeSingle()
+    if (!data) return {}
+    const extra = data.intake_extra ? parseExtra(data.intake_extra) : null
+    return { website: data.website ?? null, bookingUrl: extra?.bookingUrl ?? null, googleReviewUrl: extra?.googleReviewUrl ?? null, instagramUrl: extra?.instagramUrl ?? null, facebookUrl: extra?.facebookUrl ?? null }
+  } catch {
+    return {}
+  }
 }
 
 export async function codeByValue(code: string): Promise<QrCode | null> {

@@ -49,6 +49,7 @@ export default async function AdminTvPage() {
           </p>
         </div>
         <div className="flex gap-2 self-start">
+          <Link href="/admin/tv/waitlist" className="min-h-9 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/10">Waitlist CSV</Link>
           <Link href="/admin/tv/receipts" className="min-h-9 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/10">QR receipts</Link>
           <Link href="/tv" className="min-h-9 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/10">Open public page</Link>
         </div>
@@ -108,6 +109,16 @@ export default async function AdminTvPage() {
                                 <p>Services: {row.services || 'n/a'}</p>
                                 <p>Offer: {row.offer || 'n/a'}</p>
                                 <p>Logo: {logos[index] ? <a href={logos[index] as string} target="_blank" rel="noopener noreferrer" className="font-bold text-neuro-orange">open</a> : 'not uploaded'}</p>
+                              </>
+                            ) : null}
+                            {row.intakeExtra?.bookingUrl ? <p>Booking: {row.intakeExtra.bookingUrl}</p> : null}
+                            {row.tier === 'custom' && row.intakeExtra ? (
+                              <>
+                                {row.intakeExtra.googleReviewUrl ? <p>Google review: {row.intakeExtra.googleReviewUrl}</p> : null}
+                                {row.intakeExtra.instagramUrl ? <p>Instagram: {row.intakeExtra.instagramUrl}</p> : null}
+                                {row.intakeExtra.facebookUrl ? <p>Facebook: {row.intakeExtra.facebookUrl}</p> : null}
+                                {row.intakeExtra.hours ? <p className="whitespace-pre-line">Hours: {row.intakeExtra.hours}</p> : null}
+                                <p>Photos: {row.intakeExtra.photoPaths.length} uploaded</p>
                               </>
                             ) : null}
                             {row.notes ? <p className="whitespace-pre-line">Notes: {row.notes}</p> : null}
