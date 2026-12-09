@@ -109,7 +109,7 @@ export default function PartnerDemoHub() {
 
           <section id="partner-portal" className="mt-14 rounded-3xl bg-neuro-navy p-6 text-white md:p-8" data-demo-section="partner-portal">
             <p className="text-xs font-black uppercase tracking-widest text-[#F4A86F]">The partner side</p>
-            <h2 className="mt-1 text-3xl font-black">Your partner portal</h2>
+            <h2 className="mt-1 text-3xl font-black text-white">Your partner portal</h2>
             <p className="mt-2 max-w-2xl text-white/80">What a partner sees when they log in: who saw them, who claimed, who registered, and which doctors raised a hand. Example portal for Summit Supplements on Founding Partner. Items marked Preview are ideas, not part of a package yet.</p>
             <Link href="/partners/demo/partner-portal" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#D66829] px-5 text-sm font-bold">Open the partner portal</Link>
             <div className="mt-6 rounded-2xl bg-white/10 p-4">

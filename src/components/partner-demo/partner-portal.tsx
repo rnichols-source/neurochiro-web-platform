@@ -128,7 +128,7 @@ function HomeView() {
     <>
       <div className="rounded-3xl bg-gradient-to-br from-[#1E2D3B] to-[#2C3E50] p-6 text-white">
         <p className="text-[10px] font-black uppercase tracking-widest text-[#F4A86F]">Good morning, Summit team</p>
-        <h1 className="mt-1 font-heading text-3xl font-black">23 member doctors raised a hand this month.</h1>
+        <h1 className="mt-1 font-heading text-3xl font-black text-white">23 member doctors raised a hand this month.</h1>
         <p className="mt-2 max-w-2xl text-white/80">6 are new this week. Your next teaching session is Thursday, January 21 at 12 PM ET, and 64 doctors are registered.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href={portalHref("doctors")} className="inline-flex min-h-11 items-center rounded-xl bg-[#D66829] px-4 text-sm font-bold">See who</Link>
