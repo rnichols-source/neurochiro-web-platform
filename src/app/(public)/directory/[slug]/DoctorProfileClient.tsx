@@ -350,7 +350,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
       {/* ═══════════════════════════════════════════
           1. CINEMATIC HERO
       ═══════════════════════════════════════════ */}
-      <section style={{ position: "relative", overflow: "hidden", paddingTop: 28, paddingBottom: 32 }}>
+      <section style={{ position: "relative", overflow: "hidden", paddingTop: 76, paddingBottom: 32 }}>
         {/* Background */}
         {bannerUrl ? (
           <>
@@ -366,7 +366,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
 
         <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px", position: "relative", zIndex: 10 }}>
           {/* Back link */}
-          <Link href="/directory" style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 14, textDecoration: "none" }}>
+          <Link href="/directory" style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 10, textDecoration: "none" }}>
             <ArrowLeft style={{ width: 14, height: 14 }} /> Back to Directory
           </Link>
 
