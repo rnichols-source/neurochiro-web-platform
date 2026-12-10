@@ -694,6 +694,30 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
       )}
 
       {/* ═══════════════════════════════════════════
+          4b. OUR TEAM — right after the About / The doctors intro
+      ═══════════════════════════════════════════ */}
+      {visibleTeam.length > 0 && (
+        <Section bg="white" style={{ paddingTop: 72, paddingBottom: 72 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", marginBottom: 32 }}>
+            <Users style={{ width: 18, height: 18, color: "#D66829" }} />
+            <h2 style={{ fontSize: 18, fontWeight: 900, color: "#1E2D3B" }}>Our Team</h2>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 20 }}>
+            {visibleTeam.map((m, i) => (
+              <div key={i} style={{ textAlign: "center" }}>
+                <div style={{ width: 80, height: 80, borderRadius: 16, background: "#f3f4f6", overflow: "hidden", margin: "0 auto 10px" }}>
+                  {m.photo_url ? <img src={m.photo_url} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> :
+                    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontSize: 18, fontWeight: 800 }}>{nameInitials(m.name)}</div>}
+                </div>
+                <p style={{ fontSize: 14, fontWeight: 800, color: "#1E2D3B" }}>{m.name}</p>
+                <p style={{ fontSize: 12, color: "#718096" }}>{m.role}</p>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {/* ═══════════════════════════════════════════
           5. SPECIALTIES + CONDITIONS (conditions first, then techniques)
       ═══════════════════════════════════════════ */}
       {(specialties.length > 0 || (conditionsTreated && conditionsTreated.length > 0)) && (
@@ -1053,29 +1077,8 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
       )}
 
       {/* ═══════════════════════════════════════════
-          12. TEAM MEMBERS + GALLERY
+          12. GALLERY
       ═══════════════════════════════════════════ */}
-      {visibleTeam.length > 0 && (
-        <Section bg="white" style={{ paddingTop: 72, paddingBottom: 72 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", marginBottom: 32 }}>
-            <Users style={{ width: 18, height: 18, color: "#D66829" }} />
-            <h2 style={{ fontSize: 18, fontWeight: 900, color: "#1E2D3B" }}>Our Team</h2>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 20 }}>
-            {visibleTeam.map((m, i) => (
-              <div key={i} style={{ textAlign: "center" }}>
-                <div style={{ width: 80, height: 80, borderRadius: 16, background: "#f3f4f6", overflow: "hidden", margin: "0 auto 10px" }}>
-                  {m.photo_url ? <img src={m.photo_url} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> :
-                    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontSize: 18, fontWeight: 800 }}>{nameInitials(m.name)}</div>}
-                </div>
-                <p style={{ fontSize: 14, fontWeight: 800, color: "#1E2D3B" }}>{m.name}</p>
-                <p style={{ fontSize: 12, color: "#718096" }}>{m.role}</p>
-              </div>
-            ))}
-          </div>
-        </Section>
-      )}
-
       {galleryImages && galleryImages.length > 0 && (
         <Section bg="cream" style={{ paddingTop: 72, paddingBottom: 72 }}>
           <h2 style={{ fontSize: 13, fontWeight: 800, color: "#1E2D3B", textTransform: "uppercase", letterSpacing: "0.15em", textAlign: "center", marginBottom: 32 }}>Photos</h2>
