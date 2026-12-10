@@ -18,6 +18,7 @@ import Image from "next/image";
 import { getEpisodeByDoctorSlug } from "../../spotlight/spotlight-data";
 import { doctorCheckoutPrice } from "@/lib/portal/checkout-price";
 import { displayAddress, nameInitials, uniqueLabels } from "@/lib/profile-display";
+import { toGoogleReviewsLink } from "@/lib/google-reviews-link";
 import { credentialedName, doctorFormalName, isPracticeListing, listingCardCopy, listingDisplayName, listingPhotos, parseCoOwners, sameListingPerson, type CoOwner } from "@/lib/listing-display";
 import { containsHealthWords, isPlausibleEmail, requiredPhoneError } from "@/lib/leads/validate";
 import { PatientSmsConsentLabel } from "@/components/sms/SmsConsentLabel";
@@ -500,6 +501,30 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
           }
         }
       `}</style>
+      {/* ═══════════════════════════════════════════
+          OUR TEAM — directly under the profile header, with the doctors
+      ═══════════════════════════════════════════ */}
+      {visibleTeam.length > 0 && (
+        <Section bg="white" style={{ paddingTop: 40, paddingBottom: 48 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", marginBottom: 32 }}>
+            <Users style={{ width: 18, height: 18, color: "#D66829" }} />
+            <h2 style={{ fontSize: 18, fontWeight: 900, color: "#1E2D3B" }}>Our Team</h2>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 20 }}>
+            {visibleTeam.map((m, i) => (
+              <div key={i} style={{ textAlign: "center" }}>
+                <div style={{ width: 80, height: 80, borderRadius: 16, background: "#f3f4f6", overflow: "hidden", margin: "0 auto 10px" }}>
+                  {m.photo_url ? <img src={m.photo_url} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> :
+                    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontSize: 18, fontWeight: 800 }}>{nameInitials(m.name)}</div>}
+                </div>
+                <p style={{ fontSize: 14, fontWeight: 800, color: "#1E2D3B" }}>{m.name}</p>
+                <p style={{ fontSize: 12, color: "#718096" }}>{m.role}</p>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
       <div className="nc-profile-shell">
         <aside className="nc-profile-aside">
           <div id="appointment-form" style={{ background: "white", borderRadius: 20, padding: 20, border: "1px solid rgba(30,45,59,0.08)", boxShadow: "0 16px 40px rgba(30,45,59,0.08)" }}>
@@ -643,7 +668,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
           {d.google_reviews_url && (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: stories.length > 0 ? 24 : 0 }}>
               <Star style={{ width: 16, height: 16, color: "#facc15", fill: "#facc15" }} />
-              <a href={d.google_reviews_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, fontWeight: 700, color: "#1E2D3B", textDecoration: "none" }}>
+              <a href={toGoogleReviewsLink(d.google_reviews_url) || d.google_reviews_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, fontWeight: 700, color: "#1E2D3B", textDecoration: "none" }}>
                 Read patient reviews on Google &rarr;
               </a>
             </div>
@@ -688,30 +713,6 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
                 {owner.credentials ? <p style={{ margin: "0 0 12px", color: "#D66829", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>{owner.credentials}</p> : null}
                 {owner.bio ? <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: "#374151" }}>{owner.bio}</p> : null}
               </article>
-            ))}
-          </div>
-        </Section>
-      )}
-
-      {/* ═══════════════════════════════════════════
-          4b. OUR TEAM — right after the About / The doctors intro
-      ═══════════════════════════════════════════ */}
-      {visibleTeam.length > 0 && (
-        <Section bg="white" style={{ paddingTop: 72, paddingBottom: 72 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", marginBottom: 32 }}>
-            <Users style={{ width: 18, height: 18, color: "#D66829" }} />
-            <h2 style={{ fontSize: 18, fontWeight: 900, color: "#1E2D3B" }}>Our Team</h2>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 20 }}>
-            {visibleTeam.map((m, i) => (
-              <div key={i} style={{ textAlign: "center" }}>
-                <div style={{ width: 80, height: 80, borderRadius: 16, background: "#f3f4f6", overflow: "hidden", margin: "0 auto 10px" }}>
-                  {m.photo_url ? <img src={m.photo_url} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> :
-                    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontSize: 18, fontWeight: 800 }}>{nameInitials(m.name)}</div>}
-                </div>
-                <p style={{ fontSize: 14, fontWeight: 800, color: "#1E2D3B" }}>{m.name}</p>
-                <p style={{ fontSize: 12, color: "#718096" }}>{m.role}</p>
-              </div>
             ))}
           </div>
         </Section>
