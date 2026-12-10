@@ -1,4 +1,5 @@
 import { wrapEmail } from '@/lib/email-template';
+import { ONBOARDING_CONFIG } from '@/lib/onboarding-config';
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getSupabaseSecretKey } from '@/lib/supabase-secret';
@@ -173,7 +174,7 @@ export async function GET(req: Request) {
           We'll feature you to our audience and promote your profile across all channels.
         </p>
         <p style="margin-top: 16px;">
-          <a href="https://calendly.com/drray-neurochirodirectory/neurochiro-spotlight-interview" style="display: inline-block; background: #D66829; color: white; padding: 14px 28px; border-radius: 12px; font-weight: 900; text-decoration: none; font-size: 14px;">Book Your Spotlight Interview</a>
+          <a href="${ONBOARDING_CONFIG.CALENDLY_SPOTLIGHT}" style="display: inline-block; background: #D66829; color: white; padding: 14px 28px; border-radius: 12px; font-weight: 900; text-decoration: none; font-size: 14px;">Book Your Spotlight Interview</a>
         </p>
 
         <p style="margin-top: 24px; font-size: 13px; color: #9CA3AF;">
