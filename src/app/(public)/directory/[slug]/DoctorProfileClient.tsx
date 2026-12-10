@@ -18,6 +18,7 @@ import Image from "next/image";
 import { getEpisodeByDoctorSlug } from "../../spotlight/spotlight-data";
 import { doctorCheckoutPrice } from "@/lib/portal/checkout-price";
 import { displayAddress, nameInitials, uniqueLabels } from "@/lib/profile-display";
+import { toGoogleReviewsLink } from "@/lib/google-reviews-link";
 import { credentialedName, doctorFormalName, isPracticeListing, listingCardCopy, listingDisplayName, listingPhotos, parseCoOwners, sameListingPerson, type CoOwner } from "@/lib/listing-display";
 import { containsHealthWords, isPlausibleEmail, requiredPhoneError } from "@/lib/leads/validate";
 import { PatientSmsConsentLabel } from "@/components/sms/SmsConsentLabel";
@@ -44,24 +45,46 @@ function Section({ bg = "white", children, id, style: extra }: { bg?: "white" | 
   );
 }
 
-function CoOwnerRow({ owners }: { owners: CoOwner[] }) {
+/* A full-width banner strip that sits behind the doctor photo(s) in the header.
+   Uses the practice's banner image when there is one, otherwise a branded gradient + dot pattern. */
+function DoctorBand({ bannerUrl, children }: { bannerUrl?: string | null; children: React.ReactNode }) {
+  return (
+    <div style={{ position: "relative", width: "100%", padding: "22px 0", margin: "0 0 14px" }}>
+      <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: "50%", width: "100vw", transform: "translateX(-50%)", overflow: "hidden", borderTop: "1px solid rgba(255,255,255,0.10)", borderBottom: "1px solid rgba(255,255,255,0.10)", background: "linear-gradient(100deg, rgba(214,104,41,0.34) 0%, rgba(30,45,59,0.25) 45%, rgba(59,130,246,0.26) 100%)" }}>
+        {bannerUrl ? (
+          <>
+            <img src={bannerUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(100deg, rgba(30,45,59,0.55), rgba(30,45,59,0.35) 50%, rgba(30,45,59,0.55))" }} />
+          </>
+        ) : (
+          <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(255,255,255,0.10) 1.2px, transparent 1.2px)", backgroundSize: "20px 20px" }} />
+        )}
+      </div>
+      <div style={{ position: "relative", zIndex: 1 }}>{children}</div>
+    </div>
+  );
+}
+
+function CoOwnerRow({ owners, bannerUrl }: { owners: CoOwner[]; bannerUrl?: string | null }) {
   if (owners.length === 0) return null;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: owners.length > 1 ? "repeat(auto-fit, minmax(180px, 1fr))" : "220px", gap: 28, width: "100%", maxWidth: 760, margin: "8px auto 28px", justifyContent: "center" }}>
-      {owners.map((owner) => (
-        <div key={owner.name} style={{ textAlign: "center" }}>
-          <div style={{ width: 132, height: 132, borderRadius: "50%", border: "4px solid rgba(214,104,41,0.45)", overflow: "hidden", background: "#1E2D3B", margin: "0 auto 12px", boxShadow: "0 18px 40px rgba(0,0,0,0.35)" }}>
-            {owner.photo_url ? (
-              <img src={owner.photo_url} alt={credentialedName(owner)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            ) : (
-              <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#D66829", fontWeight: 900, fontSize: 32 }}>{nameInitials(owner.name) || "N"}</div>
-            )}
+    <DoctorBand bannerUrl={bannerUrl}>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "20px 36px", width: "100%", maxWidth: 760, margin: "0 auto" }}>
+        {owners.map((owner) => (
+          <div key={owner.name} style={{ textAlign: "center", width: 170, maxWidth: "calc(50% - 18px)", minWidth: 130 }}>
+            <div style={{ width: 108, height: 108, borderRadius: "50%", border: "4px solid rgba(214,104,41,0.6)", overflow: "hidden", background: "#1E2D3B", margin: "0 auto 10px", boxShadow: "0 14px 32px rgba(0,0,0,0.4)" }}>
+              {owner.photo_url ? (
+                <img src={owner.photo_url} alt={credentialedName(owner)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              ) : (
+                <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#D66829", fontWeight: 900, fontSize: 30 }}>{nameInitials(owner.name) || "N"}</div>
+              )}
+            </div>
+            <p style={{ margin: 0, color: "white", fontWeight: 800, fontSize: 16, lineHeight: 1.25, fontFamily: "Lato, sans-serif" }}>{owner.name}</p>
+            {owner.credentials ? <p style={{ margin: "3px 0 0", color: "#F0A070", fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>{owner.credentials}</p> : null}
           </div>
-          <p style={{ margin: 0, color: "white", fontWeight: 800, fontSize: 18, fontFamily: "Lato, sans-serif" }}>{owner.name}</p>
-          {owner.credentials ? <p style={{ margin: "4px 0 0", color: "#D66829", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>{owner.credentials}</p> : null}
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </DoctorBand>
   );
 }
 
@@ -327,7 +350,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
       {/* ═══════════════════════════════════════════
           1. CINEMATIC HERO
       ═══════════════════════════════════════════ */}
-      <section style={{ position: "relative", overflow: "hidden", paddingTop: 80, paddingBottom: 80 }}>
+      <section style={{ position: "relative", overflow: "hidden", paddingTop: 76, paddingBottom: 32 }}>
         {/* Background */}
         {bannerUrl ? (
           <>
@@ -343,130 +366,132 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
 
         <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px", position: "relative", zIndex: 10 }}>
           {/* Back link */}
-          <Link href="/directory" style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 40, textDecoration: "none" }}>
+          <Link href="/directory" style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 10, textDecoration: "none" }}>
             <ArrowLeft style={{ width: 14, height: 14 }} /> Back to Directory
           </Link>
 
           {/* Centered content */}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
             {!practiceFacing && (
+            <DoctorBand bannerUrl={bannerUrl}>
             <div style={{
-              width: isPracticeProfile ? 280 : 140,
-              height: isPracticeProfile ? 180 : 140,
+              width: isPracticeProfile ? 240 : 116,
+              height: isPracticeProfile ? 150 : 116,
               borderRadius: isPracticeProfile ? 24 : "50%",
-              border: "4px solid rgba(214,104,41,0.4)",
-              overflow: "hidden", background: "#1E2D3B", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", boxShadow: "0 25px 60px rgba(0,0,0,0.4)", marginBottom: 24
+              border: "4px solid rgba(214,104,41,0.6)",
+              overflow: "hidden", background: "#1E2D3B", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", boxShadow: "0 14px 32px rgba(0,0,0,0.4)", margin: "0 auto"
             }}>
               {doctor.photo_url && !photoError ? (
                 <img src={doctor.photo_url} alt={name} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={() => setPhotoError(true)} />
               ) : (
-                <span style={{ fontSize: 48, fontWeight: 900, color: "#D66829" }}>{(doctor.first_name?.[0] || 'N').toUpperCase()}</span>
+                <span style={{ fontSize: 40, fontWeight: 900, color: "#D66829" }}>{(doctor.first_name?.[0] || 'N').toUpperCase()}</span>
               )}
             </div>
+            </DoctorBand>
             )}
 
             {/* Name */}
-            <h1 style={{ fontSize: practiceFacing ? 40 : 42, fontWeight: 900, color: "white", fontFamily: "Lato, sans-serif", lineHeight: 1.1, letterSpacing: "-0.02em", marginBottom: 8 }}>{name}</h1>
+            <h1 style={{ fontSize: practiceFacing ? 36 : 36, fontWeight: 900, color: "white", fontFamily: "Lato, sans-serif", lineHeight: 1.1, letterSpacing: "-0.02em", marginBottom: 6 }}>{name}</h1>
             {seminars.length > 0 && <p style={{ display: "inline-block", marginBottom: 10, background: "rgba(214,104,41,0.15)", color: "#D66829", borderRadius: 999, padding: "6px 12px", fontSize: 12, fontWeight: 800 }}>Hosting</p>}
 
             {!practiceFacing && (
-            <p style={{ fontSize: 14, fontWeight: 800, color: "#D66829", textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 6 }}>
+            <p style={{ fontSize: 13, fontWeight: 800, color: "#D66829", textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 4 }}>
               {isPracticeProfile ? `Led by ${doctorName}` : (doctor.clinic_name || 'Private Practice')}
             </p>
             )}
 
             {/* Location */}
             {location && (
-              <p style={{ fontSize: 15, color: "rgba(255,255,255,0.55)", fontWeight: 500, display: "flex", alignItems: "center", gap: 5, marginBottom: 16 }}>
+              <p style={{ fontSize: 15, color: "rgba(255,255,255,0.55)", fontWeight: 500, display: "flex", alignItems: "center", gap: 5, marginBottom: 10 }}>
                 <MapPin style={{ width: 14, height: 14, color: "#D66829" }} /> {location}
               </p>
             )}
-            {practiceFacing && <CoOwnerRow owners={coOwners} />}
+            {practiceFacing && <CoOwnerRow owners={coOwners} bannerUrl={bannerUrl} />}
 
             {/* Badges row */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", marginBottom: 24 }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 14px", borderRadius: 20, background: "rgba(59,130,246,0.12)", border: "1px solid rgba(59,130,246,0.25)", fontSize: 11, fontWeight: 800, color: "#60a5fa" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", marginBottom: 12 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 5, padding: "4px 11px", borderRadius: 20, background: "rgba(59,130,246,0.12)", border: "1px solid rgba(59,130,246,0.25)", fontSize: 11, fontWeight: 800, color: "#60a5fa" }}>
                 <ShieldCheck style={{ width: 13, height: 13 }} /> Verified
               </span>
               {doctor.is_founding_member && (
-                <span style={{ display: "flex", alignItems: "center", gap: 4, padding: "5px 14px", borderRadius: 20, background: "rgba(214,104,41,0.12)", border: "1px solid rgba(214,104,41,0.25)", fontSize: 11, fontWeight: 800, color: "#D66829" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 11px", borderRadius: 20, background: "rgba(214,104,41,0.12)", border: "1px solid rgba(214,104,41,0.25)", fontSize: 11, fontWeight: 800, color: "#D66829" }}>
                   <Star style={{ width: 12, height: 12 }} /> Founding Member
                 </span>
               )}
               {acceptingNewPatients && (
-                <span style={{ display: "flex", alignItems: "center", gap: 4, padding: "5px 14px", borderRadius: 20, background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.25)", fontSize: 11, fontWeight: 800, color: "#4ade80" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 11px", borderRadius: 20, background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.25)", fontSize: 11, fontWeight: 800, color: "#4ade80" }}>
                   <Heart style={{ width: 12, height: 12 }} /> Accepting Patients
                 </span>
               )}
               {offersTelehealth && (
-                <span style={{ padding: "5px 14px", borderRadius: 20, background: "rgba(59,130,246,0.08)", border: "1px solid rgba(59,130,246,0.2)", fontSize: 11, fontWeight: 800, color: "#60a5fa" }}>Telehealth</span>
+                <span style={{ padding: "4px 11px", borderRadius: 20, background: "rgba(59,130,246,0.08)", border: "1px solid rgba(59,130,246,0.2)", fontSize: 11, fontWeight: 800, color: "#60a5fa" }}>Telehealth</span>
               )}
               {acceptsWalkins && (
-                <span style={{ padding: "5px 14px", borderRadius: 20, background: "rgba(168,85,247,0.08)", border: "1px solid rgba(168,85,247,0.2)", fontSize: 11, fontWeight: 800, color: "#c084fc" }}>Walk-Ins</span>
+                <span style={{ padding: "4px 11px", borderRadius: 20, background: "rgba(168,85,247,0.08)", border: "1px solid rgba(168,85,247,0.2)", fontSize: 11, fontWeight: 800, color: "#c084fc" }}>Walk-Ins</span>
               )}
               {d.accepts_student_messages && (
-                <span style={{ display: "flex", alignItems: "center", gap: 4, padding: "5px 14px", borderRadius: 20, background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.25)", fontSize: 11, fontWeight: 800, color: "#34d399" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 11px", borderRadius: 20, background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.25)", fontSize: 11, fontWeight: 800, color: "#34d399" }}>
                   <GraduationCap style={{ width: 12, height: 12 }} /> Open to Students
                 </span>
               )}
               {spotlightEpisode && (
-                <Link href="#spotlight" style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 14px", borderRadius: 20, background: "rgba(214,104,41,0.16)", border: "1px solid rgba(214,104,41,0.4)", fontSize: 11, fontWeight: 800, color: "#fdba74", textDecoration: "none" }}>
+                <Link href="#spotlight" style={{ display: "flex", alignItems: "center", gap: 5, padding: "4px 11px", borderRadius: 20, background: "rgba(214,104,41,0.16)", border: "1px solid rgba(214,104,41,0.4)", fontSize: 11, fontWeight: 800, color: "#fdba74", textDecoration: "none" }}>
                   <Play style={{ width: 12, height: 12 }} /> Featured on NeuroChiro Spotlight
                 </Link>
               )}
             </div>
 
             {/* Social links */}
-            <div style={{ display: "flex", gap: 8, marginBottom: 28, justifyContent: "center" }}>
+            <div style={{ display: "flex", gap: 8, marginBottom: 14, justifyContent: "center" }}>
               {!gated && instagramUrl && (
-                <a href={instagramUrl} target="_blank" rel="noopener noreferrer" style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)" }}>
+                <a href={instagramUrl} target="_blank" rel="noopener noreferrer" style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)" }}>
                   <Instagram style={{ width: 16, height: 16 }} />
                 </a>
               )}
               {!gated && facebookUrl && (
-                <a href={facebookUrl} target="_blank" rel="noopener noreferrer" style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)" }}>
+                <a href={facebookUrl} target="_blank" rel="noopener noreferrer" style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)" }}>
                   <Facebook style={{ width: 16, height: 16 }} />
                 </a>
               )}
               {!gated && tiktokUrl && (
-                <a href={tiktokUrl} target="_blank" rel="noopener noreferrer" style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)" }}>
+                <a href={tiktokUrl} target="_blank" rel="noopener noreferrer" style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)" }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V9.48a8.2 8.2 0 0 0 4.8 1.54V7.58a4.84 4.84 0 0 1-1.04-.89z"/></svg>
                 </a>
               )}
               {!gated && formatUrl(doctor.website_url) && (
-                <a href={formatUrl(doctor.website_url)!} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('website_click')} style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)" }}>
+                <a href={formatUrl(doctor.website_url)!} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('website_click')} style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)" }}>
                   <Globe style={{ width: 16, height: 16 }} />
                 </a>
               )}
-              <button onClick={handleShare} style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)", cursor: "pointer" }}>
+              <button onClick={handleShare} style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)", cursor: "pointer" }}>
                 {copied ? <CheckCircle2 style={{ width: 16, height: 16, color: "#4ade80" }} /> : <Share2 style={{ width: 16, height: 16 }} />}
               </button>
-              <button onClick={() => toggleSave('doctors', doctor.id?.toString())} style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: saved ? "#f87171" : "rgba(255,255,255,0.6)" }}>
+              <button onClick={() => toggleSave('doctors', doctor.id?.toString())} style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: saved ? "#f87171" : "rgba(255,255,255,0.6)" }}>
                 <Heart style={{ width: 16, height: 16, fill: saved ? "#f87171" : "none" }} />
               </button>
             </div>
 
             {/* CTA Buttons */}
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
               {gated ? (
                 <ContactGateCTA variant="hero" doctorId={doctor.id} doctorName={name} doctorSlug={slug} isClaimed={!!doctor.user_id} phone={doctor.phone} website={doctor.website_url} />
               ) : (
                 <>
-                  <a href="#appointment-form" onClick={() => trackConversion('inquiry')} style={{ padding: "14px 28px", background: "#B4501A", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 14, display: "flex", alignItems: "center", gap: 8, textDecoration: "none", minHeight: 44 }}>
+                  <a href="#appointment-form" onClick={() => trackConversion('inquiry')} style={{ padding: "10px 20px", background: "#B4501A", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 14, display: "flex", alignItems: "center", gap: 8, textDecoration: "none", minHeight: 44 }}>
                     <Calendar style={{ width: 16, height: 16 }} /> Request appointment
                   </a>
                   {bookingUrl ? (
-                    <a href={bookingUrl} target="_blank" rel="noopener noreferrer" onClick={() => { trackEvent('booking_click'); trackConversion('book'); }} style={{ padding: "14px 28px", background: "transparent", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 14, display: "flex", alignItems: "center", gap: 8, textDecoration: "none", border: "1px solid rgba(255,255,255,0.35)", minHeight: 44 }}>
+                    <a href={bookingUrl} target="_blank" rel="noopener noreferrer" onClick={() => { trackEvent('booking_click'); trackConversion('book'); }} style={{ padding: "10px 20px", background: "transparent", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 14, display: "flex", alignItems: "center", gap: 8, textDecoration: "none", border: "1px solid rgba(255,255,255,0.35)", minHeight: 44 }}>
                       <Calendar style={{ width: 16, height: 16 }} /> Book on their website
                     </a>
                   ) : null}
                   {doctor.phone && (
-                    <a href={`tel:${doctor.phone}`} onClick={() => { trackEvent('phone_tap'); trackConversion('call'); }} style={{ padding: "14px 28px", background: "rgba(255,255,255,0.1)", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 14, display: "flex", alignItems: "center", gap: 8, textDecoration: "none", border: "1px solid rgba(255,255,255,0.15)" }}>
+                    <a href={`tel:${doctor.phone}`} onClick={() => { trackEvent('phone_tap'); trackConversion('call'); }} style={{ padding: "10px 20px", background: "rgba(255,255,255,0.1)", color: "white", borderRadius: 14, fontWeight: 800, fontSize: 14, display: "flex", alignItems: "center", gap: 8, textDecoration: "none", border: "1px solid rgba(255,255,255,0.15)" }}>
                       <Phone style={{ width: 16, height: 16 }} /> Call
                     </a>
                   )}
                   {doctor.email && (
-                    <a href={`mailto:${doctor.email}`} onClick={() => trackEvent('contact_click')} style={{ padding: "14px 28px", background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.7)", borderRadius: 14, fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", gap: 8, textDecoration: "none", border: "1px solid rgba(255,255,255,0.08)" }}>
+                    <a href={`mailto:${doctor.email}`} onClick={() => trackEvent('contact_click')} style={{ padding: "10px 20px", background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.7)", borderRadius: 14, fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", gap: 8, textDecoration: "none", border: "1px solid rgba(255,255,255,0.08)" }}>
                       <Mail style={{ width: 16, height: 16 }} /> Email
                     </a>
                   )}
@@ -500,6 +525,30 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
           }
         }
       `}</style>
+      {/* ═══════════════════════════════════════════
+          OUR TEAM — directly under the profile header, with the doctors
+      ═══════════════════════════════════════════ */}
+      {visibleTeam.length > 0 && (
+        <Section bg="white" style={{ paddingTop: 28, paddingBottom: 30 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", marginBottom: 20 }}>
+            <Users style={{ width: 20, height: 20, color: "#D66829" }} />
+            <h2 style={{ fontSize: 22, fontWeight: 900, color: "#1E2D3B", margin: 0 }}>Our Team</h2>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "24px 28px", maxWidth: 1000, margin: "0 auto" }}>
+            {visibleTeam.map((m, i) => (
+              <div key={i} style={{ textAlign: "center", width: 200, maxWidth: "calc(50% - 14px)", minWidth: 0 }}>
+                <div style={{ width: 128, height: 128, maxWidth: "100%", borderRadius: 24, background: "#f3f4f6", overflow: "hidden", margin: "0 auto 12px", boxShadow: "0 8px 22px rgba(30,45,59,0.12)" }}>
+                  {m.photo_url ? <img src={m.photo_url} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> :
+                    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontSize: 28, fontWeight: 800 }}>{nameInitials(m.name)}</div>}
+                </div>
+                <p style={{ fontSize: 16, fontWeight: 800, color: "#1E2D3B", margin: 0, lineHeight: 1.25, overflowWrap: "anywhere" }}>{m.name}</p>
+                {m.role ? <p style={{ fontSize: 13, color: "#718096", margin: "3px 0 0", lineHeight: 1.4, overflowWrap: "anywhere", textWrap: "balance" } as React.CSSProperties}>{m.role}</p> : null}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
       <div className="nc-profile-shell">
         <aside className="nc-profile-aside">
           <div id="appointment-form" style={{ background: "white", borderRadius: 20, padding: 20, border: "1px solid rgba(30,45,59,0.08)", boxShadow: "0 16px 40px rgba(30,45,59,0.08)" }}>
@@ -643,7 +692,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
           {d.google_reviews_url && (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: stories.length > 0 ? 24 : 0 }}>
               <Star style={{ width: 16, height: 16, color: "#facc15", fill: "#facc15" }} />
-              <a href={d.google_reviews_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, fontWeight: 700, color: "#1E2D3B", textDecoration: "none" }}>
+              <a href={toGoogleReviewsLink(d.google_reviews_url) || d.google_reviews_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, fontWeight: 700, color: "#1E2D3B", textDecoration: "none" }}>
                 Read patient reviews on Google &rarr;
               </a>
             </div>
@@ -1053,29 +1102,8 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
       )}
 
       {/* ═══════════════════════════════════════════
-          12. TEAM MEMBERS + GALLERY
+          12. GALLERY
       ═══════════════════════════════════════════ */}
-      {visibleTeam.length > 0 && (
-        <Section bg="white" style={{ paddingTop: 72, paddingBottom: 72 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", marginBottom: 32 }}>
-            <Users style={{ width: 18, height: 18, color: "#D66829" }} />
-            <h2 style={{ fontSize: 18, fontWeight: 900, color: "#1E2D3B" }}>Our Team</h2>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 20 }}>
-            {visibleTeam.map((m, i) => (
-              <div key={i} style={{ textAlign: "center" }}>
-                <div style={{ width: 80, height: 80, borderRadius: 16, background: "#f3f4f6", overflow: "hidden", margin: "0 auto 10px" }}>
-                  {m.photo_url ? <img src={m.photo_url} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> :
-                    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontSize: 18, fontWeight: 800 }}>{nameInitials(m.name)}</div>}
-                </div>
-                <p style={{ fontSize: 14, fontWeight: 800, color: "#1E2D3B" }}>{m.name}</p>
-                <p style={{ fontSize: 12, color: "#718096" }}>{m.role}</p>
-              </div>
-            ))}
-          </div>
-        </Section>
-      )}
-
       {galleryImages && galleryImages.length > 0 && (
         <Section bg="cream" style={{ paddingTop: 72, paddingBottom: 72 }}>
           <h2 style={{ fontSize: 13, fontWeight: 800, color: "#1E2D3B", textTransform: "uppercase", letterSpacing: "0.15em", textAlign: "center", marginBottom: 32 }}>Photos</h2>
