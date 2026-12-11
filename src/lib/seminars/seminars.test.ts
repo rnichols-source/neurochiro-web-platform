@@ -10,6 +10,9 @@ import { appendUtm, memberTicketPrice, seatsAvailable } from "./utm.ts";
 import { fulfillSeminarSession, releaseSeminarHold, refundSeminarCharge, type SeminarStore } from "./fulfill.ts";
 import { buildTicketCheckoutSession } from "./checkout-params.ts";
 import { buildIcs } from "./ics.ts";
+import { isPublicSeminar } from "./visibility.ts";
+import { seminarGalleryUrls, seminarHostLogoUrl } from "./media.ts";
+import { adminPreviewBanner, isSeminarPreviewPath } from "./admin-preview.ts";
 
 describe("seminar dates", () => {
   it("parses the live date strings", () => {
@@ -199,6 +202,36 @@ describe("host attribution", () => {
     assert.equal(credit.name, "Waldo Amadeo");
     assert.equal(credit.verified, true);
     assert.equal(credit.profileSlug, "waldo-amadeo-dc");
+  });
+});
+
+describe("admin draft preview", () => {
+  it("keeps drafts off the public catalog", () => {
+    assert.equal(isPublicSeminar({ approved: false, status: "draft" }), false);
+    assert.equal(isPublicSeminar({ approved: false, status: "submitted" }), false);
+    assert.equal(isPublicSeminar({ approved: true, status: "draft" }), false);
+    assert.equal(isPublicSeminar({ approved: true, status: "published" }), true);
+    assert.equal(isPublicSeminar({ approved: true, status: "completed" }), true);
+  });
+
+  it("recognizes only the admin preview path", () => {
+    assert.equal(isSeminarPreviewPath("/admin/seminars/balance-2027-jacksonville/preview"), true);
+    assert.equal(isSeminarPreviewPath("/admin/seminars/5c0fb430-cb03-4702-b754-97a568a62b8b/preview"), true);
+    assert.equal(isSeminarPreviewPath("/admin/seminars/balance-2027-jacksonville/preview/"), true);
+    assert.equal(isSeminarPreviewPath("/admin/seminars"), false);
+    assert.equal(isSeminarPreviewPath("/admin/seminars/new"), false);
+    assert.equal(isSeminarPreviewPath("/seminars/balance-2027-jacksonville"), false);
+    assert.equal(isSeminarPreviewPath("/admin/seminars/preview/balance-2027-jacksonville"), false);
+  });
+
+  it("labels an unpublished preview and keeps https media only", () => {
+    const banner = adminPreviewBanner({ published: false, status: "draft", approved: false });
+    assert.equal(banner.message, "Admin Draft Preview — This seminar is not published publicly yet.");
+    assert.equal(banner.status, "Draft");
+    assert.equal(adminPreviewBanner({ published: true, status: "published", approved: true }).status, "Published");
+    assert.deepEqual(seminarGalleryUrls({ raw: { gallery_images: ["https://cdn.example/a.jpg", "http://insecure.example/b.jpg", "javascript:alert(1)"] } }), ["https://cdn.example/a.jpg"]);
+    assert.equal(seminarHostLogoUrl({ hosts: [{ name: "NeuroInfiniti", logo_url: "https://cdn.example/logo.png" }] }), "https://cdn.example/logo.png");
+    assert.equal(seminarHostLogoUrl({ hosts: [{ name: "NeuroInfiniti", slug: "" }] }), null);
   });
 });
 

@@ -1,8 +1,11 @@
 import "server-only";
+import { cache } from "react";
+import { checkAdminAuth } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { parseSeminarDates, timezoneForCity, isUpcoming } from "./dates";
 import { countryCode, currencyForCountry, withoutDashes } from "./format";
 import { dedupeSlugs, isUuid, seminarSlug } from "./slug";
+import { isPublicSeminar } from "./visibility";
 import type { SeminarFilters, SeminarRecord } from "./types";
 
 export type { SeminarFilters, SeminarRecord };
@@ -125,7 +128,7 @@ async function attachHosts(rows: SeminarRecord[]): Promise<SeminarRecord[]> {
 }
 
 function visible(row: SeminarRecord): boolean {
-  return row.approved && (row.status === "published" || row.status === "completed" || row.status === "approved");
+  return isPublicSeminar(row);
 }
 
 export async function listSeminars(filters: SeminarFilters = {}, now = Date.now()): Promise<SeminarRecord[]> {
@@ -184,6 +187,43 @@ export async function getHostSummary(hostId: string | null) {
     .maybeSingle();
   return data;
 }
+
+type OneRowQuery = {
+  select: (columns: string) => {
+    eq: (column: string, value: string) => {
+      maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: { message: string } | null }>;
+    };
+  };
+};
+
+async function loadSeminarRow(param: string): Promise<Record<string, unknown> | null> {
+  const admin = createAdminClient() as unknown as { from: (table: string) => OneRowQuery };
+  const column = isUuid(param) ? "id" : "slug";
+  const extended = await admin.from("seminars").select(`${BASE_COLUMNS}, ${EXTRA_COLUMNS}`).eq(column, param).maybeSingle();
+  if (!extended.error) return extended.data;
+  const basic = await admin.from("seminars").select(BASE_COLUMNS).eq(column, param).maybeSingle();
+  if (basic.error || !basic.data) {
+    console.error("[seminars] admin lookup failed", basic.error?.message || extended.error?.message || "missing");
+    return null;
+  }
+  return basic.data;
+}
+
+/**
+ * Any seminar, including drafts, for a verified admin preview.
+ * Callers must already be inside an admin page. This checks again so a public
+ * route cannot import it and skip the role check. Not used by /seminars or the sitemap.
+ */
+export const getSeminarForAdmin = cache(async (param: string): Promise<SeminarRecord | null> => {
+  await checkAdminAuth();
+  const trimmed = param.trim();
+  if (!trimmed || trimmed.length > 180) return null;
+  const row = await loadSeminarRow(trimmed);
+  if (!row) return null;
+  const seminar = { ...normalize(row, Date.now()), hostDoctor: null };
+  const [withHost] = await attachHosts([seminar]);
+  return withHost;
+});
 
 /** A host's own seminar in any status (draft, in review, published). Null if it is not theirs. */
 export async function getSeminarForHost(id: string, hostUserId: string, now = Date.now()): Promise<SeminarRecord | null> {

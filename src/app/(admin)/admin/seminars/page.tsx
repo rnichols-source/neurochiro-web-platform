@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Calendar, Trash2, CheckCircle2, XCircle, Search, MapPin, Globe } from "lucide-react";
+import Link from "next/link";
+import { Calendar, Trash2, CheckCircle2, XCircle, Search, MapPin, Eye } from "lucide-react";
 import { getAdminSeminars, toggleSeminarApproval, deleteSeminar } from "./actions";
 import { cn } from "@/lib/utils";
 import { SeminarSectionTabs } from "@/components/admin/SeminarSectionTabs";
@@ -140,6 +141,13 @@ export default function AdminSeminarsPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                <Link
+                  href={`/admin/seminars/${encodeURIComponent(sem.slug || sem.id)}/preview`}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-black uppercase tracking-widest text-neuro-navy hover:bg-neuro-cream"
+                >
+                  <Eye className="h-4 w-4" aria-hidden />
+                  Preview
+                </Link>
                 {!sem.is_approved ? (
                   <button
                     onClick={() => handleApproval(sem.id, true)}
