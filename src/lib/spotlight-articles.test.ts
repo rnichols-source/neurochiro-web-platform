@@ -7,6 +7,7 @@ import {
   getSpotlightArticle,
   spotlightArticleUrl,
   spotlightArticles,
+  subjectForArticle,
   youTubeId,
 } from './spotlight-articles.ts'
 
@@ -26,20 +27,86 @@ function allCopy(): string[] {
   return out
 }
 
-test('every article points at a real Spotlight episode with a profile', () => {
+test('every article has a doctor profile, and a video only when the episode is published', () => {
+  let unpublished = 0
   for (const article of spotlightArticles) {
-    const episode = episodeForArticle(article)
-    assert.ok(episode.doctorSlug, `${article.slug} has a doctor slug`)
-    assert.match(youTubeId(episode.videoUrl), /^[A-Za-z0-9_-]{11}$/)
+    const subject = subjectForArticle(article)
+    assert.ok(subject.doctorSlug, `${article.slug} has a doctor slug`)
     assert.equal(getSpotlightArticle(article.slug), article)
     assert.equal(spotlightArticleUrl(article.slug), `https://www.neurochiro.co/spotlight/${article.slug}`)
+    if (article.episodeId) {
+      const episode = episodeForArticle(article)
+      assert.ok(episode)
+      assert.equal(episode.doctorSlug, subject.doctorSlug)
+      assert.match(youTubeId(episode.videoUrl), /^[A-Za-z0-9_-]{11}$/)
+      assert.equal(subject.videoUrl, episode.videoUrl)
+      assert.equal(subject.publishedAt, episode.publishedAt)
+    } else {
+      unpublished += 1
+      assert.equal(episodeForArticle(article), undefined)
+      assert.equal(subject.videoUrl, null)
+      assert.equal(subject.publishedAt, null)
+      assert.equal(subject.episodeNumber, null)
+      assert.ok(article.guest)
+      assert.equal(article.guest.doctorSlug, subject.doctorSlug)
+    }
   }
-  assert.ok(spotlightEpisodes.length >= spotlightArticles.length)
+  assert.equal(unpublished, 3)
+  assert.ok(spotlightEpisodes.length >= spotlightArticles.length - unpublished)
+})
+
+test('Kramer, Rouskas, and Lykens are profile interviews without a published episode', () => {
+  const expected = [
+    {
+      slug: 'jason-kramer-dallas-tx',
+      citySlug: 'dallas-tx',
+      cityLabel: 'Dallas, TX',
+      clinicName: 'Revolution Chiropractic',
+      doctorName: 'Dr. Jason Kramer',
+      doctorSlug: 'jason-kramer-mwefqqs9',
+      city: 'Dallas',
+      state: 'TX',
+    },
+    {
+      slug: 'michael-rouskas-fairfield-nj',
+      citySlug: 'fairfield-nj',
+      cityLabel: 'Fairfield, NJ',
+      clinicName: 'Rouskas Family Chiropractic',
+      doctorName: 'Dr. Michael Rouskas',
+      doctorSlug: 'michael-rouskas',
+      city: 'Fairfield',
+      state: 'NJ',
+    },
+    {
+      slug: 'nichole-lykens-winchester-va',
+      citySlug: 'winchester-va',
+      cityLabel: 'Winchester, VA',
+      clinicName: 'Lykens Chiropractic',
+      doctorName: 'Dr. Nichole Lykens',
+      doctorSlug: 'dr-nichole-lykens',
+      city: 'Winchester',
+      state: 'VA',
+    },
+  ]
+  for (const row of expected) {
+    const article = getSpotlightArticle(row.slug)
+    assert.ok(article, row.slug)
+    assert.equal(article.episodeId, undefined)
+    assert.equal(article.citySlug, row.citySlug)
+    assert.equal(article.cityLabel, row.cityLabel)
+    assert.ok(article.takeaways.length >= 4 && article.takeaways.length <= 6, row.slug)
+    assert.equal(article.guest?.clinicName, row.clinicName)
+    assert.equal(article.guest?.doctorName, row.doctorName)
+    assert.equal(article.guest?.doctorSlug, row.doctorSlug)
+    assert.equal(article.guest?.city, row.city)
+    assert.equal(article.guest?.state, row.state)
+  }
 })
 
 test('slugs and episodes are unique', () => {
   assert.equal(new Set(spotlightArticles.map((a) => a.slug)).size, spotlightArticles.length)
-  assert.equal(new Set(spotlightArticles.map((a) => a.episodeId)).size, spotlightArticles.length)
+  const episodeIds = spotlightArticles.flatMap((a) => (a.episodeId ? [a.episodeId] : []))
+  assert.equal(new Set(episodeIds).size, episodeIds.length)
   assert.equal(new Set(ARTICLES.map((a) => a.slug)).size, ARTICLES.length)
 })
 
@@ -78,6 +145,7 @@ test('copy follows the house rules', () => {
     [/align\s?life/i, 'AlignLife branding'],
     [/neurochirodirectory/i, 'old domain'],
     [/\bclients?\b/i, 'say patients'],
+    [/community members/i, 'say patients'],
     [/\bguarantee/i, 'guarantee'],
   ]
   for (const text of allCopy()) {

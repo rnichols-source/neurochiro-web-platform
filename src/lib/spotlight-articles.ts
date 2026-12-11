@@ -3,9 +3,12 @@ import { spotlightEpisodes, type SpotlightEpisode } from '../app/(public)/spotli
 /**
  * Article pages for NeuroChiro Spotlight interviews, at /spotlight/<slug>.
  *
- * Each page is written from the published episode and its Riverside transcript.
+ * Each page is written from the interview and its Riverside transcript.
+ * A published episode supplies the video. When the episode is not on YouTube yet,
+ * omit episodeId and set guest. The page then skips the video embed and VideoObject.
+ *
  * Rules for this file:
- * - A quote is a short, word-for-word span of what the guest said in the episode.
+ * - A quote is a short, word-for-word span of what the guest said in the interview.
  * - Facts come from the interview or from the doctor's own NeuroChiro profile.
  * - No outcome promises. Quotes about conditions or medication are left out.
  */
@@ -17,9 +20,20 @@ export type SpotlightTakeaway = {
   quote: string
 }
 
+export type SpotlightGuest = {
+  doctorName: string
+  doctorSlug: string
+  clinicName: string
+  city: string
+  state: string
+  /** Share image when the interview has no episode thumbnail. */
+  image?: string
+}
+
 export type SpotlightArticle = {
   slug: string
-  episodeId: string
+  /** Set when the episode is published. Omit when there is no YouTube video yet. */
+  episodeId?: string
   /** City page slug on neurochiro.co, e.g. raleigh-nc */
   citySlug: string
   /** City name as shown in the call to action */
@@ -31,6 +45,8 @@ export type SpotlightArticle = {
   covers: string[]
   takeaways: SpotlightTakeaway[]
   about: string[]
+  /** Doctor details used when episodeId is omitted. */
+  guest?: SpotlightGuest
 }
 
 export const SPOTLIGHT_ARTICLE_DATE = '2026-12-03'
@@ -355,6 +371,174 @@ export const spotlightArticles: SpotlightArticle[] = [
       'If you are in Nashville and have been looking for an upper cervical chiropractor, watch the interview and compare it with your own questions.',
     ],
   },
+  {
+    slug: 'jason-kramer-dallas-tx',
+    citySlug: 'dallas-tx',
+    cityLabel: 'Dallas, TX',
+    title: 'Dr. Jason Kramer: Chiropractor in Dallas, TX',
+    description:
+      'Dr. Jason Kramer of Revolution Chiropractic in Dallas, TX shares how he found chiropractic and why a first visit starts by getting to know patients.',
+    intro: [
+      'Dr. Jason Kramer opened Revolution Chiropractic in Dallas, Texas in 2011. A car accident in undergrad is what first sent him to a chiropractor, at a time when he thought the work was only for aches and pains.',
+      'In this NeuroChiro Spotlight interview he explains the conversation that changed his plans, what it took to open in a city where he knew almost no one, and why a visit starts with a tour and a full history.',
+    ],
+    covers: [
+      'A fifth grade teacher who told him helping people did not have to mean teaching',
+      'The chiropractor who asked him to shadow for a couple of hours',
+      'Opening a practice by getting out and meeting people',
+      'Why the first visit starts with a tour, the team, and a full history',
+    ],
+    takeaways: [
+      {
+        heading: 'A teacher pointed him toward helping people',
+        quote: 'if the reason you wanna be a teacher is to help people, then there are other things you can do.',
+      },
+      {
+        heading: 'The sentence that changed his plans',
+        quote: 'if you really wanna make a difference, you gotta be a chiropractor.',
+      },
+      {
+        heading: 'How he understands the work',
+        quote: "the chiropractor's job is to remove the interference and get out of the way.",
+      },
+      {
+        heading: 'Starting where he did not know anyone',
+        quote: 'you gotta get out there and start meeting people.',
+      },
+      {
+        heading: 'An office that feels like home',
+        quote: 'we want you to feel at home.',
+      },
+      {
+        heading: 'The nervous system comes first',
+        quote: 'the nervous system controls and coordinates every single part of your body',
+      },
+    ],
+    about: [
+      'Dr. Kramer practices at Revolution Chiropractic in Dallas, Texas. He comes from a large family, with five siblings, and he talks about connection as part of how the office serves patients.',
+      'His NeuroChiro profile lists the office and how to request a visit. If you are in or near Dallas, start with his profile and read this interview.',
+    ],
+    guest: {
+      doctorName: 'Dr. Jason Kramer',
+      doctorSlug: 'jason-kramer-mwefqqs9',
+      clinicName: 'Revolution Chiropractic',
+      city: 'Dallas',
+      state: 'TX',
+      image: 'https://www.neurochiro.co/api/og/profile?slug=jason-kramer-mwefqqs9&format=landscape',
+    },
+  },
+  {
+    slug: 'michael-rouskas-fairfield-nj',
+    citySlug: 'fairfield-nj',
+    cityLabel: 'Fairfield, NJ',
+    title: 'Dr. Michael Rouskas: Chiropractor in Fairfield, NJ',
+    description:
+      'Dr. Michael Rouskas of Rouskas Family Chiropractic in Fairfield, NJ shares how lacrosse led him to chiropractic and how he explains the nervous system.',
+    intro: [
+      'Dr. Michael Rouskas practices at Rouskas Family Chiropractic in Fairfield, New Jersey. Lacrosse is what first brought him to a chiropractor. He describes the sport as physical, and injuries in high school and college are how he walked in the door.',
+      'In this NeuroChiro Spotlight interview he explains how that experience widened his view of the body, how he describes the nervous system as input, processing, and output, and what it means to practice a few minutes from where he grew up.',
+    ],
+    covers: [
+      'How lacrosse injuries introduced him to chiropractic',
+      'Looking for a small edge outside the gym',
+      'How he explains the nervous system to new patients',
+      'Opening a practice close to where he grew up',
+    ],
+    takeaways: [
+      {
+        heading: 'How he first found chiropractic',
+        quote: 'that kind of led me to chiropractic.',
+      },
+      {
+        heading: 'Looking for a small edge',
+        quote: 'if it was even a 1% increase chance, I was gonna do it.',
+      },
+      {
+        heading: 'How he explains the nervous system',
+        quote: "there's an input, then there's your brain processing, and then that creates the output.",
+      },
+      {
+        heading: 'Changing the input',
+        quote: 'we can feed a different input to the body.',
+      },
+      {
+        heading: 'The practice he wanted',
+        quote: 'the goal was to have my own practice.',
+      },
+      {
+        heading: 'Five minutes from home',
+        quote: "it's literally five minutes down from where I grew up",
+      },
+    ],
+    about: [
+      'Rouskas Family Chiropractic is in Fairfield, New Jersey. Dr. Rouskas describes the office as about five minutes from where he grew up, close to his family and the people he knew from sports and school.',
+      'His NeuroChiro profile lists the office and how to request a visit. If you are in or near Fairfield, start with his profile and read this interview.',
+    ],
+    guest: {
+      doctorName: 'Dr. Michael Rouskas',
+      doctorSlug: 'michael-rouskas',
+      clinicName: 'Rouskas Family Chiropractic',
+      city: 'Fairfield',
+      state: 'NJ',
+      image: 'https://www.neurochiro.co/api/og/profile?slug=michael-rouskas&format=landscape',
+    },
+  },
+  {
+    slug: 'nichole-lykens-winchester-va',
+    citySlug: 'winchester-va',
+    cityLabel: 'Winchester, VA',
+    title: 'Dr. Nichole Lykens: Chiropractor in Winchester, VA',
+    description:
+      'Dr. Nichole Lykens of Lykens Chiropractic in Winchester, VA talks about growing up around chiropractic and giving patients one step at a time.',
+    intro: [
+      'Dr. Nichole Lykens practices at Lykens Chiropractic in Winchester, Virginia. Her NeuroChiro profile also calls her Dr. Nicki. She grew up going to a chiropractor the way other kids went to the dentist, and she spent time in chiropractic offices long before school.',
+      'In this NeuroChiro Spotlight interview she explains the conversation that made chiropractic the path, what 25 years in Virginia has looked like, and why she gives patients one change at a time. She has been out of school for 27 years. Her first two years were in Pennsylvania, and then she moved to Virginia.',
+    ],
+    covers: [
+      'Growing up around chiropractic',
+      'The conversation with Dr. Gary Castile that set her path',
+      'Patients who have stayed for decades, including families now in a third and fourth generation',
+      'Giving patients one step at a time, and why she keeps learning',
+    ],
+    takeaways: [
+      {
+        heading: 'Chiropractic was familiar from childhood',
+        quote: 'I was blessed to be around chiropractic my entire life.',
+      },
+      {
+        heading: 'The moment the path was clear',
+        quote: 'this is exactly what I want to do.',
+      },
+      {
+        heading: 'One step at a time',
+        quote: 'I give them one thing at a time and not overwhelm them.',
+      },
+      {
+        heading: 'She says so when she does not know',
+        quote: "if I don't have the answer I'm straight honest",
+      },
+      {
+        heading: 'She has to be well to keep serving',
+        quote: "if I don't take care of myself, I can't be here to serve.",
+      },
+      {
+        heading: 'Still learning after decades in practice',
+        quote: "to leave school assuming you've already learned everything you can learn is so narrow-minded.",
+      },
+    ],
+    about: [
+      'Dr. Lykens has practiced in Winchester for 25 years, after two years in Pennsylvania, and she has been out of school for 27 years. She is now adjusting third and fourth generation family members, and she still sees patients from her first year in practice.',
+      'Her NeuroChiro profile lists the office and how to request a visit. If you are in or near Winchester, start with her profile and read this interview.',
+    ],
+    guest: {
+      doctorName: 'Dr. Nichole Lykens',
+      doctorSlug: 'dr-nichole-lykens',
+      clinicName: 'Lykens Chiropractic',
+      city: 'Winchester',
+      state: 'VA',
+      image: 'https://www.neurochiro.co/api/og/profile?slug=dr-nichole-lykens&format=landscape',
+    },
+  },
 ]
 
 export function getSpotlightArticle(slug: string): SpotlightArticle | undefined {
@@ -365,10 +549,54 @@ export function getSpotlightArticleByEpisodeId(episodeId: string): SpotlightArti
   return spotlightArticles.find((article) => article.episodeId === episodeId)
 }
 
-export function episodeForArticle(article: SpotlightArticle): SpotlightEpisode {
+export type SpotlightSubject = {
+  doctorName: string
+  doctorSlug: string
+  clinicName: string
+  city: string
+  state: string
+  episodeNumber: number | null
+  videoUrl: string | null
+  image: string | null
+  publishedAt: string | null
+}
+
+/** The published episode, or undefined when the interview is not on YouTube yet. */
+export function episodeForArticle(article: SpotlightArticle): SpotlightEpisode | undefined {
+  if (!article.episodeId) return undefined
   const episode = spotlightEpisodes.find((ep) => ep.id === article.episodeId)
   if (!episode) throw new Error(`No Spotlight episode ${article.episodeId} for article ${article.slug}`)
   return episode
+}
+
+/** Doctor, clinic, and video fields for a page. Video fields are null when there is no episode. */
+export function subjectForArticle(article: SpotlightArticle): SpotlightSubject {
+  const episode = episodeForArticle(article)
+  if (episode) {
+    return {
+      doctorName: episode.doctorName,
+      doctorSlug: episode.doctorSlug,
+      clinicName: episode.clinicName,
+      city: episode.city,
+      state: episode.state,
+      episodeNumber: episode.episodeNumber,
+      videoUrl: episode.videoUrl,
+      image: episode.thumbnail,
+      publishedAt: episode.publishedAt,
+    }
+  }
+  if (!article.guest) throw new Error(`Article ${article.slug} needs an episodeId or a guest`)
+  return {
+    doctorName: article.guest.doctorName,
+    doctorSlug: article.guest.doctorSlug,
+    clinicName: article.guest.clinicName,
+    city: article.guest.city,
+    state: article.guest.state,
+    episodeNumber: null,
+    videoUrl: null,
+    image: article.guest.image ?? null,
+    publishedAt: null,
+  }
 }
 
 /** https://www.youtube.com/embed/<id>?rel=0 to the bare id. */
