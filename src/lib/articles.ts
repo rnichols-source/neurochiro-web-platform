@@ -3,6 +3,11 @@ export interface ArticleSection {
   body: string;
 }
 
+export interface ArticleLink {
+  label: string;
+  href: string;
+}
+
 export interface Article {
   slug: string;
   title: string;
@@ -12,6 +17,7 @@ export interface Article {
   img: string;
   sections: ArticleSection[];
   takeaways: string[];
+  links?: ArticleLink[];
 }
 
 export const ARTICLES: Article[] = [
@@ -230,6 +236,49 @@ export const ARTICLES: Article[] = [
       "Dysregulation means losing the ability to recover from stress.",
       "Symptoms include chronic fatigue, brain fog, and digestive distress.",
       "Physical signs include poor posture, shallow breathing, and teeth grinding."
+    ]
+  },
+  {
+    slug: "chiropractic-care-during-pregnancy",
+    title: "Chiropractic Care During Pregnancy: What Patients Should Know",
+    category: "Basics",
+    readTime: "7 min",
+    img: "https://images.unsplash.com/photo-1493894473891-10fc1e5dbd22?auto=format&fit=crop&q=80&w=800",
+    intro: "How pregnancy changes load on the body, what a nervous system focused visit is like, and which questions to ask before you book.",
+    sections: [
+      {
+        heading: "How Pregnancy Changes the Load on Your Body",
+        body: "As the uterus grows, your center of gravity shifts forward. Many patients notice a deeper curve in the low back, a wider stance, and more work for the muscles that keep them upright. The hormone relaxin, along with other pregnancy hormones, softens ligaments so the pelvis can adapt for birth. That extra give can also make the low back, pelvis, and hips feel less steady.\n\nYour nervous system is coordinating balance, blood pressure, digestion, and sleep while this is happening. Patients often look for a chiropractor because of back or pelvic discomfort, trouble getting comfortable at night, or a sense that the body is braced. Those are common reasons to ask questions. They are not a diagnosis, and chiropractic care does not treat the pregnancy itself."
+      },
+      {
+        heading: "What a Visit Usually Involves",
+        body: "Tell the chiropractor you are pregnant before any exam or adjustment. Share how far along you are, who is providing your prenatal care, and whether that clinician has flagged anything. Bring a short list of the medications and supplements you take, and keep following the plan from the clinician who prescribed them.\n\nThe exam usually covers posture, how you move, and how the spine and pelvis are working. Some nervous system focused offices also use non-invasive scans, such as heart rate variability or surface temperature readings, as a baseline to compare later. Those scans are not a diagnosis, and they do not measure the baby.\n\nAdjustments during pregnancy are typically lighter than a standard visit. Later in pregnancy, a careful doctor avoids having you lie face down. They may use side-lying positions, pillows, or a table built so your abdomen is supported. You can ask the doctor to explain each step before it happens, and you can stop a visit at any time."
+      },
+      {
+        heading: "The Webster Technique, in Plain Language",
+        body: "Some doctors who see pregnant patients hold a Webster certification from the International Chiropractic Pediatric Association. That training covers a specific way of checking the sacrum and adjusting it. The aim is to ease restriction around the sacroiliac joints so the pelvis can move more freely.\n\nThat is a description of a technique, not a promise. Webster certification does not mean a doctor can change how the baby is lying, start labor, or decide how birth will go. If someone tells you an adjustment will turn a baby, or that it replaces your midwife or obstetric clinician, look for a different office. Ask whether the doctor is Webster certified, what they actually do in a pregnancy visit, and what they will not claim."
+      },
+      {
+        heading: "When to Talk With Your Prenatal Clinician First",
+        body: "Chiropractic care does not replace prenatal visits. Published research on chiropractic care during pregnancy is limited, so the decision belongs with you, your prenatal clinician, and a chiropractor who regularly sees pregnant patients.\n\nCall your midwife, obstetrician, or other prenatal clinician before you book if they have called the pregnancy high risk, or if you have vaginal bleeding, leaking fluid, regular contractions before term, placenta concerns, a severe headache with vision changes, or sudden swelling. Those are medical questions first. If a symptom worries you during or after a chiropractic visit, contact that same clinician.\n\nAlso tell the chiropractor if lying flat on your back makes you dizzy or short of breath. Later in pregnancy the uterus can press on large blood vessels when you are flat on your back, so a careful doctor keeps you tilted or on your side."
+      },
+      {
+        heading: "How to Find a Doctor and What It Costs",
+        body: "NeuroChiro does not set visit prices, and it does not charge patients to search the directory or to request an appointment. Open a doctor's profile and read who they see. If the profile lists a price, that number comes from the office. If it does not, ask what a pregnancy visit costs, how often they suggest being seen, and why.\n\nThere is no single visit schedule for pregnancy. A plan that fits one patient can be wrong for another, and it often changes by trimester. Ask how the doctor decides to adjust or to wait, and how you will know whether care is helping.\n\nSome offices bill insurance. Many nervous system focused offices are cash pay. Some of those offices give you a receipt or a superbill you can submit yourself, and many accept HSA or FSA cards. Confirm that with the office before you book. Coverage rules belong to your plan.\n\nStart with the doctor directory. If you want to compare a few cities, the local pages for Austin, Nashville, and San Diego list nervous system chiropractors in those areas."
+      }
+    ],
+    takeaways: [
+      "Pregnancy shifts your center of gravity and softens pelvic ligaments, which can change how your back and pelvis feel.",
+      "Tell the chiropractor you are pregnant, and keep following the medication plan from your prescribing clinician.",
+      "Webster certification describes a pelvic technique. It is not a promise about the baby's position or about labor.",
+      "Talk with your prenatal clinician first if the pregnancy is high risk or if you have bleeding, leaking fluid, or other warning signs.",
+      "Prices, insurance, and how often you are seen vary by office. Ask before you book."
+    ],
+    links: [
+      { label: "Search the doctor directory", href: "/directory" },
+      { label: "Nervous system chiropractors in Austin, TX", href: "/chiropractor/austin-tx" },
+      { label: "Nervous system chiropractors in Nashville, TN", href: "/chiropractor/nashville-tn" },
+      { label: "Nervous system chiropractors in San Diego, CA", href: "/chiropractor/san-diego-ca" }
     ]
   },
   {
