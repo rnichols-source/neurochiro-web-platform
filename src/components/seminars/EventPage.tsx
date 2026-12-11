@@ -8,6 +8,7 @@ import { normalizeAgenda } from "@/lib/seminars/agenda";
 import { resolveSeminarCoordinates } from "@/lib/seminars/geo";
 import { googleCalendarUrl } from "@/lib/seminars/ics";
 import { tierBadge } from "@/lib/seminars/promotion";
+import { seminarGalleryUrls, seminarHostLogoUrl } from "@/lib/seminars/media";
 import { SeminarCard } from "@/components/seminars/SeminarCard";
 import { SeminarImage } from "@/components/seminars/SeminarImage";
 import { TierBadge } from "@/components/seminars/TierBadge";
@@ -44,6 +45,8 @@ export type EventPageProps = {
   canceled?: boolean;
   /** Sample listing: no registering, an "Example listing" badge, and CTAs point to the host page. */
   example?: boolean;
+  /** Admin draft preview: same layout, but Register does not navigate and is not tracked. */
+  preview?: boolean;
 };
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -80,12 +83,17 @@ export function EventPage(props: EventPageProps) {
   const calendar = googleCalendarUrl(seminar);
   const badge = tierBadge(props.tierId, { upcoming: seminar.upcoming });
   const example = Boolean(props.example);
-  const canRegister = !example && seminar.upcoming && Boolean(seminar.registrationLink);
+  const preview = Boolean(props.preview);
+  const gallery = seminarGalleryUrls(seminar);
+  const hostLogoUrl = seminarHostLogoUrl(seminar);
+  const canRegister = !example && !preview && seminar.upcoming && Boolean(seminar.registrationLink);
+  const showPreviewRegister = preview && seminar.upcoming && Boolean(seminar.registrationLink);
   const startIso = seminar.startDate ? `${seminar.startDate}T09:00:00` : null;
   const showInterest = typeof props.interestCount === "number" && props.interestCount >= 5;
 
   const nav = [
     seminar.description ? ["about", "About"] : null,
+    gallery.length ? ["gallery", "Gallery"] : null,
     props.outcomes.length ? ["learn", "What you'll learn"] : null,
     agenda.length || props.agendaNote ? ["agenda", "Agenda"] : null,
     props.speakers.length ? ["speakers", "Speakers"] : null,
@@ -118,6 +126,14 @@ export function EventPage(props: EventPageProps) {
         </a>
       ) : null}
       {canRegister ? <p className="mt-2 text-center text-xs text-gray-500">Opens the host&apos;s registration page. NeuroChiro tracks the click for the host&apos;s report.</p> : null}
+      {showPreviewRegister ? (
+        <>
+          <button type="button" disabled aria-disabled="true" data-preview-register className="mt-5 flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-2xl bg-neuro-orange-ink/70 px-5 text-base font-black text-white">
+            <Ticket className="h-5 w-5" aria-hidden /> Register
+          </button>
+          <p className="mt-2 text-center text-xs text-gray-500">Admin preview. This button does not open registration and is not counted.</p>
+        </>
+      ) : null}
       {example ? (
         <>
           <button type="button" disabled aria-disabled="true" data-example-register className="mt-5 flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-2xl bg-neuro-orange-ink/40 px-5 text-base font-black text-white">
@@ -143,7 +159,7 @@ export function EventPage(props: EventPageProps) {
     <main data-nc-seminars="ready" data-event-page className="min-h-dvh bg-neuro-cream pb-28">
       <section className="relative overflow-hidden bg-neuro-navy text-white">
         <div className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-neuro-orange-ink/20 blur-3xl" aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl gap-8 px-5 pb-10 pt-24 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:pt-28">
+        <div className={`relative mx-auto grid max-w-6xl gap-8 px-5 pb-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center ${preview ? "pt-48 lg:pt-44" : "pt-24 lg:pt-28"}`}>
           <div>
             {props.banner}
             <p className="text-sm font-bold text-white/70"><Link href="/seminars" className="hover:text-white">Seminars</Link>{place ? ` / ${place}` : ""}</p>
@@ -177,7 +193,12 @@ export function EventPage(props: EventPageProps) {
                   Host a seminar like this
                 </Link>
               ) : null}
-              {example ? null : <ShareBar title={seminar.title} url={props.shareUrl} />}
+              {showPreviewRegister ? (
+                <button type="button" id="hero-register" disabled aria-disabled="true" data-preview-register className="inline-flex min-h-12 cursor-not-allowed items-center gap-2 rounded-2xl bg-neuro-orange-ink/70 px-6 text-base font-black text-white">
+                  <Ticket className="h-5 w-5" aria-hidden /> Register · {price}
+                </button>
+              ) : null}
+              {example || preview ? null : <ShareBar title={seminar.title} url={props.shareUrl} />}
               {seminar.upcoming && startIso && !example ? <CountdownChip target={startIso} label="Starts in" /> : null}
             </div>
             {props.canceled ? <p className="mt-4 text-sm text-white/80">Checkout was canceled. Your seat was not reserved.</p> : null}
@@ -211,6 +232,19 @@ export function EventPage(props: EventPageProps) {
                   {props.audiences.map((item) => <li key={item} className="rounded-full bg-white px-3 py-2 text-sm font-bold text-neuro-navy ring-1 ring-black/5">{item}</li>)}
                 </ul>
               ) : null}
+            </Section>
+          ) : null}
+
+          {gallery.length > 0 ? (
+            <Section id="gallery" title="Gallery">
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {gallery.map((src) => (
+                  <li key={src} className="overflow-hidden rounded-2xl bg-white ring-1 ring-black/5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt="" className="aspect-[4/3] w-full object-cover" />
+                  </li>
+                ))}
+              </ul>
             </Section>
           ) : null}
 
@@ -290,7 +324,13 @@ export function EventPage(props: EventPageProps) {
           {props.hostName ? (
             <Section id="host" title="Your host">
               <div className="rounded-3xl bg-white p-6 ring-1 ring-black/5">
-                <p className="text-xl font-black text-neuro-navy">{props.hostName}</p>
+                <div className="flex items-center gap-4">
+                  {hostLogoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={hostLogoUrl} alt="" className="h-16 w-16 shrink-0 rounded-2xl bg-neuro-cream object-contain p-1" />
+                  ) : null}
+                  <p className="text-xl font-black text-neuro-navy">{props.hostName}</p>
+                </div>
                 {props.hostMeta ? <p className="text-sm font-semibold text-gray-500">{props.hostMeta}</p> : null}
                 {props.hostBio ? <p className="mt-3 leading-relaxed text-gray-700">{props.hostBio}</p> : null}
                 {props.hostHref ? <Link href={props.hostHref} className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange-ink">View profile</Link> : null}
@@ -346,6 +386,7 @@ export function EventPage(props: EventPageProps) {
       </div>
 
       {canRegister ? <StickyRegister href={props.registerHref} price={price} label="Register" /> : null}
+      {showPreviewRegister ? <StickyRegister href="#tickets" price={price} label="Preview" /> : null}
       {example ? <StickyRegister href="/seminars/host" price="Example listing" label="Host yours" /> : null}
     </main>
   );
