@@ -25,7 +25,9 @@ import {
   adminGoLiveSummary,
   minimumProfileGaps,
   blocksNewDoctor,
+  FIRST_SIGNUP_SUBSCRIPTION_MAX_AGE_SECONDS,
   listingNeverGoneLive,
+  planStaleClaimAdopt,
   planCheckoutIntake,
   planDuplicateGuard,
   planFoundInvoiceReconcile,
@@ -719,6 +721,129 @@ describe('duplicate doctors from go-live', () => {
     assert.equal((letter?.html || '').toLowerCase().includes('patient'), false)
     assert.match(letter?.html || '', /https:\/\/neurochiro\.co\/admin\/go-live/)
     assert.equal(letter?.html.includes('create'), false)
+  })
+
+  it('does not adopt a renewal claim into a bare doctor, and still adopts a stalled first checkout', () => {
+    const year = 365 * 24 * 60 * 60
+    assert.equal(FIRST_SIGNUP_SUBSCRIPTION_MAX_AGE_SECONDS < year, true)
+    for (const status of ['needs_review', 'duplicate', 'link_live', 'go_live', 'create_pending']) {
+      assert.equal(planStaleClaimAdopt({ status, hasSubscription: true, billingReason: 'subscription_create', known: true }), 'review')
+    }
+    assert.equal(planStaleClaimAdopt({ status: 'pending', hasSubscription: true }), 'create')
+    for (const billingReason of ['subscription_cycle', 'subscription_update', 'subscription_threshold', 'upcoming']) {
+      assert.equal(planStaleClaimAdopt({
+        status: 'pending',
+        hasSubscription: true,
+        billingReason,
+        earlierPaidInvoice: true,
+        subscriptionAgeSeconds: year,
+        known: true,
+      }), 'review')
+      assert.equal(blocksNewDoctor({ billingReason, earlierPaidInvoice: false, subscriptionAgeSeconds: year }), true)
+    }
+    assert.equal(planStaleClaimAdopt({
+      status: 'creating',
+      hasSubscription: true,
+      billingReason: null,
+      earlierPaidInvoice: false,
+      subscriptionAgeSeconds: year,
+      known: true,
+    }), 'review')
+    assert.equal(planStaleClaimAdopt({
+      status: 'pending',
+      hasSubscription: true,
+      known: false,
+    }), 'review')
+    assert.equal(planStaleClaimAdopt({
+      status: 'pending',
+      hasSubscription: true,
+      billingReason: 'subscription_create',
+      earlierPaidInvoice: false,
+      subscriptionAgeSeconds: 90,
+      known: true,
+    }), 'create')
+    assert.equal(planStaleClaimAdopt({
+      status: 'pending',
+      hasSubscription: false,
+      billingReason: 'manual',
+      earlierPaidInvoice: false,
+      subscriptionAgeSeconds: null,
+      known: true,
+    }), 'create')
+    const renewalStop = planExistingMemberStop({
+      target: { id: 'bare', firstName: 'drbailey.reclaimedchiro@gmail.com', lastName: '', welcomeOk: false },
+      others: [],
+      renewal: blocksNewDoctor({ billingReason: 'subscription_cycle', earlierPaidInvoice: true, subscriptionAgeSeconds: year }),
+    })
+    assert.equal(renewalStop.stop, true)
+    if (renewalStop.stop) assert.equal(renewalStop.reason, 'renewal')
+    const firstSignup = planExistingMemberStop({
+      target: { id: 'new', firstName: 'Ada', lastName: 'Lovelace', welcomeOk: false },
+      others: [],
+      renewal: blocksNewDoctor({ billingReason: 'subscription_create', earlierPaidInvoice: false, subscriptionAgeSeconds: 90 }),
+    })
+    assert.deepEqual(firstSignup, { stop: false })
+    const delayedFirst = planExistingMemberStop({
+      target: { id: 'new', firstName: 'Ada', lastName: 'Lovelace', welcomeOk: false },
+      others: [],
+      renewal: blocksNewDoctor({ billingReason: 'subscription_create', earlierPaidInvoice: false, subscriptionAgeSeconds: year }),
+    })
+    assert.deepEqual(delayedFirst, { stop: false })
+  })
+
+  it('reviews an unmatched renewal even when the billing reason is missing, and still creates a fresh signup', () => {
+    const year = 365 * 24 * 60 * 60
+    const aged = planInvoiceIntake({
+      billingReason: null,
+      amountPaid: 99000,
+      membership: true,
+      hasSubscription: true,
+      earlierPaidInvoice: true,
+      subscriptionAgeSeconds: year,
+      applications: [],
+      listings: [],
+    })
+    assert.deepEqual(aged, { action: 'needs_review', reason: 'matched_no_listing' })
+    assert.notEqual(aged.action, 'create_and_go_live')
+    const blankOld = planInvoiceIntake({
+      billingReason: '',
+      amountPaid: 99000,
+      membership: true,
+      hasSubscription: true,
+      earlierPaidInvoice: false,
+      subscriptionAgeSeconds: year,
+      applications: [],
+      listings: [],
+    })
+    assert.deepEqual(blankOld, { action: 'needs_review', reason: 'matched_no_listing' })
+    const fresh = planInvoiceIntake({
+      billingReason: null,
+      amountPaid: 9900,
+      membership: true,
+      hasSubscription: true,
+      earlierPaidInvoice: false,
+      subscriptionAgeSeconds: 45,
+      applications: [],
+      listings: [],
+    })
+    assert.deepEqual(fresh, { action: 'create_and_go_live' })
+    assert.deepEqual(planInvoiceIntake({
+      billingReason: 'subscription_create',
+      amountPaid: 9900,
+      membership: true,
+      hasSubscription: true,
+      earlierPaidInvoice: false,
+      subscriptionAgeSeconds: year,
+      applications: [],
+      listings: [],
+    }), { action: 'create_and_go_live' })
+    assert.equal(planFoundInvoiceReconcile({
+      billingReason: null,
+      coverage: 'missing',
+      subscriptionAgeSeconds: year,
+      earlierPaidInvoice: true,
+    }), 'skip')
+    assert.equal(planFoundInvoiceReconcile({ billingReason: 'subscription_create', coverage: 'missing', subscriptionAgeSeconds: 60 }), 'finish')
   })
 
   it('links or flags a re-signup with a different billing email and the same last name and city', () => {

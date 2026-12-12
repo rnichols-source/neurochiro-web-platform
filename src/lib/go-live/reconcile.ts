@@ -132,9 +132,11 @@ export async function reconcileDoctorGoLive(): Promise<{ checked: number; missin
   const failed: string[] = []
   const review: string[] = []
   let checked = 0
-  await adoptStaleCheckoutClaims().catch((error) => {
+  const stale = await adoptStaleCheckoutClaims().catch((error) => {
     console.error('[go-live] stale claim adopt failed', error instanceof Error ? error.name : 'error')
+    return null
   })
+  if (stale) review.push(...stale.reviewLines)
 
   const sessions = await stripe.checkout.sessions.list({ limit: 100, created: { gte: since } })
   for (const session of sessions.data) {
@@ -215,11 +217,20 @@ export async function reconcileDoctorGoLive(): Promise<{ checked: number; missin
           stripe_subscription_id: subscriptionIdFromInvoice(invoice) || null,
         }).eq('id', doctor.id)
       }
-      const billingReason = typeof invoice.billing_reason === 'string' ? invoice.billing_reason : null
+      let billingReason: string | null = typeof invoice.billing_reason === 'string' ? invoice.billing_reason : null
+      let subscriptionAgeSeconds: number | null = null
+      let earlierPaidInvoice = false
+      if (!billingReason) {
+        const { subscriptionRenewalFacts } = await import('./checkout')
+        const facts = await subscriptionRenewalFacts(subscriptionIdFromInvoice(invoice), invoice.id || undefined)
+        billingReason = facts.billingReason
+        subscriptionAgeSeconds = facts.subscriptionAgeSeconds
+        earlierPaidInvoice = facts.earlierPaidInvoice
+      }
       // A normal renewal on a doctor we already know is not a first go-live.
       // Long-time members often have no ok welcome step on file, so this used to
       // be recorded as a stopped go-live and emailed as a payment to review.
-      if (planFoundInvoiceReconcile({ billingReason, coverage: state }) === 'skip') continue
+      if (planFoundInvoiceReconcile({ billingReason, coverage: state, subscriptionAgeSeconds, earlierPaidInvoice }) === 'skip') continue
       const { existingMemberStop } = await import('./same-member-lookup')
       const guard = await existingMemberStop(doctor.id, { renewal: invoiceIsRenewalReason(billingReason) })
       if (guard.stop) {
