@@ -23,6 +23,7 @@ import {
   planDuplicateGuard,
   planInvoiceIntake,
   planLoggedInCheckout,
+  planStaleClaimAdopt,
   promotionPlan,
   resumeClaimPlan,
   readCheckoutContact,
@@ -472,18 +473,55 @@ async function reviewInsteadOfCreate(identity: CheckoutIdentity): Promise<Member
   return intake('review', null, line)
 }
 
-async function hasEarlierPaidInvoice(subscriptionId: string, invoiceId: string): Promise<boolean> {
-  if (!subscriptionId) return false
-  try {
-    const list = await stripe.invoices.list({ subscription: subscriptionId, limit: 24 })
-    return list.data.some((row) => {
-      if (invoiceId && row.id === invoiceId) return false
-      return row.status === 'paid' && Number(row.amount_paid || 0) > 0
-    })
-  } catch (error) {
-    console.error('[go-live] earlier invoice lookup failed', error instanceof Error ? error.name : 'error')
-    return false
+export type SubscriptionRenewalFacts = {
+  billingReason: string | null
+  earlierPaidInvoice: boolean
+  subscriptionAgeSeconds: number | null
+  /** False when Stripe could not be read. Callers that create doctors must not guess. */
+  known: boolean
+}
+
+/** What this subscription's paid invoices say. Used to keep a renewal from becoming a new doctor. */
+export async function subscriptionRenewalFacts(subscriptionId: string | null, exceptInvoiceId?: string): Promise<SubscriptionRenewalFacts> {
+  if (!subscriptionId) {
+    return { billingReason: null, earlierPaidInvoice: false, subscriptionAgeSeconds: null, known: true }
   }
+  let known = false
+  let subscriptionAgeSeconds: number | null = null
+  let billingReason: string | null = null
+  let earlierPaidInvoice = false
+  try {
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+    known = true
+    if (typeof subscription.created === 'number') {
+      subscriptionAgeSeconds = Math.max(0, Math.floor(Date.now() / 1000) - subscription.created)
+    }
+  } catch (error) {
+    console.error('[go-live] subscription age lookup failed', error instanceof Error ? error.name : 'error')
+  }
+  try {
+    const list = await stripe.invoices.list({ subscription: subscriptionId, status: 'paid', limit: 24 })
+    known = true
+    const paid = list.data.filter((row) => Number(row.amount_paid || 0) > 0)
+    const current = (exceptInvoiceId && paid.find((row) => row.id === exceptInvoiceId)) || paid[0]
+    billingReason = typeof current?.billing_reason === 'string' ? current.billing_reason : null
+    earlierPaidInvoice = paid.some((row) => row !== current)
+  } catch (error) {
+    console.error('[go-live] subscription invoice lookup failed', error instanceof Error ? error.name : 'error')
+  }
+  return { billingReason, earlierPaidInvoice, subscriptionAgeSeconds, known }
+}
+
+/** True only when Stripe shows this subscription is already a member's, not a checkout that just happened. */
+async function renewalForbidsCreate(subscriptionId: string | null): Promise<boolean> {
+  if (!subscriptionId) return false
+  const facts = await subscriptionRenewalFacts(subscriptionId)
+  if (!facts.known) return false
+  return blocksNewDoctor({
+    billingReason: facts.billingReason,
+    earlierPaidInvoice: facts.earlierPaidInvoice,
+    subscriptionAgeSeconds: facts.subscriptionAgeSeconds,
+  })
 }
 
 export async function ingestMembershipCheckout(session: Record<string, any>): Promise<MembershipIntakeResult> {
@@ -542,6 +580,7 @@ export async function ingestMembershipCheckout(session: Record<string, any>): Pr
       await startPaidGoLive(before.doctorId, paid)
       return intake('go_live', before.doctorId)
     }
+    if (await renewalForbidsCreate(identity.subscriptionId)) return reviewInsteadOfCreate(identity)
     const doctorId = await createPendingDoctor(identity)
     if (!doctorId) return intake('ignored')
     await db().from('doctor_checkout_claims').update({ status: 'create_pending', doctor_id: doctorId }).eq('stripe_customer_id', identity.customerId)
@@ -596,6 +635,7 @@ async function ingestLoggedIn(identity: CheckoutIdentity, paid: boolean): Promis
     await startPaidGoLive(before.doctorId, paid)
     return intake('go_live', before.doctorId)
   }
+  if (await renewalForbidsCreate(identity.subscriptionId)) return reviewInsteadOfCreate(identity)
   const target = await createPendingDoctor({ ...identity, userId })
   if (!target) return intake('ignored')
   await linkStripeOnly(target, identity)
@@ -813,13 +853,23 @@ export async function noteMembershipInvoicePaid(invoice: {
 }): Promise<MembershipIntakeResult> {
   const customerId = typeof invoice.customer === 'string' ? invoice.customer : ''
   try {
-    const subscriptionId = subscriptionIdFromInvoice(invoice) || ''
+    let subscriptionId = subscriptionIdFromInvoice(invoice) || ''
     const amountPaid = Number(invoice.amount_paid || 0)
     if (!customerId || amountPaid <= 0) return intake('ignored')
     const product = await invoiceProduct(invoice)
     if (isStudentProduct(product)) return intake('ignored')
     const customer = await stripe.customers.retrieve(customerId)
     if (customer.deleted) return intake('ignored')
+    let billingReason = typeof invoice.billing_reason === 'string' ? invoice.billing_reason : null
+    if (text(invoice.id) && (!billingReason || !subscriptionId)) {
+      try {
+        const full = await stripe.invoices.retrieve(text(invoice.id))
+        if (!billingReason && typeof full.billing_reason === 'string') billingReason = full.billing_reason
+        subscriptionId = subscriptionId || subscriptionIdFromInvoice(full) || ''
+      } catch (error) {
+        console.error('[go-live] invoice lookup failed', error instanceof Error ? error.name : 'error')
+      }
+    }
     const session = {
       id: `invoice-${text(invoice.id) || customerId}`,
       customer: customerId,
@@ -844,8 +894,14 @@ export async function noteMembershipInvoicePaid(invoice: {
       studentPriceIds: studentPriceIds(),
     }, product)
     if (!membership) return intake('ignored')
-    const earlierPaidInvoice = await hasEarlierPaidInvoice(subscriptionId, text(invoice.id))
-    const blocked = blocksNewDoctor({ billingReason: invoice.billing_reason || null, earlierPaidInvoice })
+    const facts = await subscriptionRenewalFacts(subscriptionId, text(invoice.id))
+    billingReason = billingReason || facts.billingReason
+    const earlierPaidInvoice = facts.earlierPaidInvoice
+    const blocked = blocksNewDoctor({
+      billingReason,
+      earlierPaidInvoice,
+      subscriptionAgeSeconds: facts.subscriptionAgeSeconds,
+    })
     const listings = await existingListings(text(customer.email), customerId)
     const guard = await protectListings(listings)
     const { data: applicationRows } = await db()
@@ -861,7 +917,7 @@ export async function noteMembershipInvoicePaid(invoice: {
       createdAt: text(row.created_at),
     }))
     const decision = planInvoiceIntake({
-      billingReason: invoice.billing_reason || null,
+      billingReason,
       amountPaid,
       membership: true,
       hasSubscription: Boolean(subscriptionId),
@@ -869,6 +925,7 @@ export async function noteMembershipInvoicePaid(invoice: {
       preAutomation: guard.preAutomation,
       neverGoneLive: guard.neverGoneLive,
       earlierPaidInvoice,
+      subscriptionAgeSeconds: facts.subscriptionAgeSeconds,
       applications,
       listings,
     })
@@ -918,18 +975,24 @@ async function recordInvoiceFailure(customerId: string, error: unknown): Promise
   }
 }
 
-export async function adoptStaleCheckoutClaims(): Promise<number> {
+export async function adoptStaleCheckoutClaims(): Promise<{ adopted: number; reviewLines: string[] }> {
   const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString()
   const { data } = await db()
     .from('doctor_checkout_claims')
-    .select('id, stripe_customer_id, stripe_subscription_id, email, doctor_id, created_at')
+    .select('id, status, stripe_customer_id, stripe_subscription_id, email, doctor_id, created_at')
     .is('doctor_id', null)
     .lt('created_at', cutoff)
     .limit(20)
   let adopted = 0
+  const reviewLines: string[] = []
   for (const row of data || []) {
     const email = text(row.email)
     if (!email.includes('@')) continue
+    const status = text(row.status)
+    const subscriptionId = text(row.stripe_subscription_id) || null
+    // A renewal that matched no listing is stored as needs_review. Adopting it used to insert a bare
+    // doctor whose first name was the billing email, publish that listing, and send the new-member welcome.
+    if (planStaleClaimAdopt({ status, hasSubscription: Boolean(subscriptionId) }) === 'review') continue
     const taken = await db()
       .from('doctor_checkout_claims')
       .update({ status: 'creating' })
@@ -937,6 +1000,23 @@ export async function adoptStaleCheckoutClaims(): Promise<number> {
       .is('doctor_id', null)
       .select('id')
     if (!taken.data?.length) continue
+    const facts = await subscriptionRenewalFacts(subscriptionId)
+    if (planStaleClaimAdopt({
+      status,
+      hasSubscription: Boolean(subscriptionId),
+      billingReason: facts.billingReason,
+      earlierPaidInvoice: facts.earlierPaidInvoice,
+      subscriptionAgeSeconds: facts.subscriptionAgeSeconds,
+      known: facts.known,
+    }) === 'review') {
+      const line = unmatchedPaymentLine(null, email)
+      await db().from('doctor_checkout_claims').update({
+        status: 'needs_review',
+        detail: line.slice(0, 500),
+      }).eq('id', row.id)
+      reviewLines.push(line)
+      continue
+    }
     const listings = await existingListings(email, text(row.stripe_customer_id) || null)
     const guard = await protectListings(listings)
     if ((guard.welcomeOk || guard.preAutomation) && guard.doctorId) {
@@ -946,7 +1026,7 @@ export async function adoptStaleCheckoutClaims(): Promise<number> {
     const identity: CheckoutIdentity = {
       sessionId: '',
       customerId: text(row.stripe_customer_id) || null,
-      subscriptionId: text(row.stripe_subscription_id) || null,
+      subscriptionId,
       email,
       name: email,
       phone: null,
@@ -985,5 +1065,5 @@ export async function adoptStaleCheckoutClaims(): Promise<number> {
     await startPaidGoLive(doctorId, true)
     adopted += 1
   }
-  return adopted
+  return { adopted, reviewLines }
 }

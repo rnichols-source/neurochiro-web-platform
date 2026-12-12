@@ -16,7 +16,7 @@ import { readSmsConfig } from '@/lib/sms/config'
 import { quoSend } from '@/lib/sms/quo'
 import { stripe } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { adminGoLiveSummary, minimumProfileGaps, PORTAL_LOGIN_URL, PROFILE_WELCOME_ATTEMPTS, portalRecoveryLinkWanted, profileTierForDoctor, smsPromptRequired, welcomeSendDecision } from './plan.ts'
+import { adminGoLiveSummary, blocksNewDoctor, minimumProfileGaps, PORTAL_LOGIN_URL, PROFILE_WELCOME_ATTEMPTS, portalRecoveryLinkWanted, profileTierForDoctor, smsPromptRequired, welcomeSendDecision } from './plan.ts'
 import {
   acquireGoLiveLock,
   claimWelcomeStep,
@@ -214,11 +214,20 @@ export async function runDoctorGoLive(input: {
 }): Promise<GoLiveStepResult[]> {
   let doctor = await loadDoctor(input.doctorId)
   if (!doctor) return [{ step: 'checkout', status: 'failed', reason: 'Doctor listing was not found.' }]
-  // Automatic runs (Stripe and reconciliation) never start a new-member go-live for someone who is already a member
-  // under another row. Nothing is written or sent; reconciliation lists the stop in its email to Raymond.
-  if (!input.force && (input.source === 'stripe' || input.source === 'reconcile')) {
+  // Automatic runs never start a new-member go-live for an existing member or for a renewal.
+  // The retry cron is included: a renewal that slipped through and failed the profile step
+  // was welcomed on the third try ("Welcome was sent even though the profile step is still failing.").
+  // Admin retries pass force, so a person can still finish a listing by hand.
+  if (!input.force && (input.source === 'stripe' || input.source === 'reconcile' || input.source === 'retry')) {
     const { existingMemberStop } = await import('./same-member-lookup')
-    const guard = await existingMemberStop(input.doctorId)
+    const { subscriptionRenewalFacts } = await import('./checkout')
+    const facts = await subscriptionRenewalFacts(text(doctor.stripe_subscription_id))
+    const renewal = facts.known && blocksNewDoctor({
+      billingReason: facts.billingReason,
+      earlierPaidInvoice: facts.earlierPaidInvoice,
+      subscriptionAgeSeconds: facts.subscriptionAgeSeconds,
+    })
+    const guard = await existingMemberStop(input.doctorId, { renewal })
     if (guard.stop) {
       console.warn('[go-live] stopped for existing member', guard.reason)
       return [{ step: 'checkout', status: 'skipped', reason: guard.line, detail: { existingMember: guard.reason, liveDoctorId: guard.liveDoctorId } }]

@@ -387,16 +387,71 @@ export function invoiceIsRenewal(billingReason: string | null, hasSubscription: 
 }
 
 /**
+ * A checkout that just succeeded is only seconds or minutes old.
+ * Anything older is an existing subscription, including a renewal whose billing reason was missing.
+ */
+export const FIRST_SIGNUP_SUBSCRIPTION_MAX_AGE_SECONDS = 36 * 60 * 60
+
+/**
  * These payments belong to a subscription that already exists.
- * They must not create a doctor or start go-live.
+ * They must not create a doctor or start a first go-live.
+ * subscription_create stays allowed even if the subscription is no longer brand new,
+ * so a first signup whose profile retry runs the next day can still finish.
  */
 export function blocksNewDoctor(input: {
   billingReason: string | null
   earlierPaidInvoice?: boolean
+  subscriptionAgeSeconds?: number | null
 }): boolean {
   if (input.earlierPaidInvoice === true) return true
   const reason = (input.billingReason || '').trim()
-  return reason === 'subscription_cycle' || reason === 'subscription_update' || reason === 'subscription_threshold'
+  if (reason === 'subscription_create') return false
+  if (
+    reason === 'subscription_cycle'
+    || reason === 'subscription_update'
+    || reason === 'subscription_threshold'
+    || reason === 'upcoming'
+  ) return true
+  const age = input.subscriptionAgeSeconds
+  return typeof age === 'number' && age > FIRST_SIGNUP_SUBSCRIPTION_MAX_AGE_SECONDS
+}
+
+const STALE_CLAIM_KEEP_STATUSES = new Set(['needs_review', 'duplicate', 'link_live', 'go_live', 'create_pending'])
+
+/**
+ * A checkout claim with no doctor yet. The daily reconciliation cron used to treat every such row
+ * as a stalled first signup, including a renewal that had already been recorded for review.
+ * That inserted a bare doctor named with the billing email and started the new-member welcome.
+ * needs_review (and the other finished statuses) never create. A pending claim creates only when
+ * the subscription is a real first checkout.
+ */
+export function planStaleClaimAdopt(input: {
+  status: string | null
+  hasSubscription?: boolean
+  billingReason?: string | null
+  earlierPaidInvoice?: boolean
+  subscriptionAgeSeconds?: number | null
+  /** False when Stripe could not be read. A subscription we cannot prove is new stays a review. */
+  known?: boolean
+}): 'create' | 'review' {
+  const status = (input.status || '').trim()
+  if (STALE_CLAIM_KEEP_STATUSES.has(status)) return 'review'
+  const factsProvided = input.known !== undefined
+    || input.billingReason !== undefined
+    || input.subscriptionAgeSeconds !== undefined
+    || input.earlierPaidInvoice !== undefined
+  // Status-only call: a pending claim may still be a first checkout. The caller looks up Stripe next.
+  if (!factsProvided) return 'create'
+  if (input.hasSubscription && input.known === false) return 'review'
+  if (blocksNewDoctor({
+    billingReason: input.billingReason ?? null,
+    earlierPaidInvoice: input.earlierPaidInvoice,
+    subscriptionAgeSeconds: input.subscriptionAgeSeconds,
+  })) return 'review'
+  const reason = (input.billingReason || '').trim()
+  const ageKnown = typeof input.subscriptionAgeSeconds === 'number'
+  if (input.hasSubscription && !reason && !ageKnown && input.earlierPaidInvoice !== false) return 'review'
+  return 'create'
 }
 
 export type FoundInvoiceCoverage = 'ok' | 'legacy' | 'missing'
@@ -411,9 +466,15 @@ export type FoundInvoiceCoverage = 'ok' | 'legacy' | 'missing'
 export function planFoundInvoiceReconcile(input: {
   billingReason: string | null | undefined
   coverage: FoundInvoiceCoverage
+  subscriptionAgeSeconds?: number | null
+  earlierPaidInvoice?: boolean
 }): 'skip' | 'finish' {
   if (input.coverage === 'ok' || input.coverage === 'legacy') return 'skip'
-  if (blocksNewDoctor({ billingReason: input.billingReason ?? null })) return 'skip'
+  if (blocksNewDoctor({
+    billingReason: input.billingReason ?? null,
+    earlierPaidInvoice: input.earlierPaidInvoice,
+    subscriptionAgeSeconds: input.subscriptionAgeSeconds,
+  })) return 'skip'
   return 'finish'
 }
 
@@ -437,6 +498,8 @@ export function planInvoiceIntake(input: {
   neverGoneLive?: boolean
   /** Another paid invoice already exists on this subscription. */
   earlierPaidInvoice?: boolean
+  /** Seconds since the Stripe subscription was created. Null when it could not be read. */
+  subscriptionAgeSeconds?: number | null
   applications: InvoiceApplication[]
   listings: Array<{ id?: string; verificationStatus?: string | null; isApproved?: boolean | null }>
 }): InvoiceIntake {
@@ -453,13 +516,28 @@ export function planInvoiceIntake(input: {
     || reason === 'subscription_update'
     || reason === 'subscription_threshold'
   )
-  if (blocksNewDoctor({ billingReason: input.billingReason, earlierPaidInvoice: input.earlierPaidInvoice })) {
+  if (blocksNewDoctor({
+    billingReason: input.billingReason,
+    earlierPaidInvoice: input.earlierPaidInvoice,
+    subscriptionAgeSeconds: input.subscriptionAgeSeconds,
+  })) {
     if (!doctorId) return { action: 'needs_review', reason: 'matched_no_listing' }
     if (input.neverGoneLive === true) return { action: 'link_live', doctorId }
     return { action: 'ignore', reason: 'renewal' }
   }
   if (invoiceIsRenewal(input.billingReason, hasSubscription) && input.neverGoneLive !== true) {
-    return { action: 'ignore', reason: 'renewal' }
+    const blank = !(input.billingReason || '').trim()
+    const age = input.subscriptionAgeSeconds
+    // A first invoice can arrive without a billing reason. A young subscription with no earlier payment is that signup.
+    const freshFirst = blank
+      && input.earlierPaidInvoice !== true
+      && typeof age === 'number'
+      && age >= 0
+      && age <= FIRST_SIGNUP_SUBSCRIPTION_MAX_AGE_SECONDS
+    if (!freshFirst) {
+      if (!doctorId) return { action: 'needs_review', reason: 'matched_no_listing' }
+      return { action: 'ignore', reason: 'renewal' }
+    }
   }
   const bank = [...input.applications]
     .filter((row) => row.status === 'needs_action' && row.reviewedAt)
