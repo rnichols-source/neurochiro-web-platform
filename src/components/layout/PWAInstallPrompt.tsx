@@ -98,7 +98,7 @@ export default function PWAInstallPrompt() {
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
-          className="fixed bottom-6 left-6 right-6 z-[1000] md:left-auto md:right-10 md:w-96"
+          className="nc-pwa-prompt fixed z-[1000]"
         >
           <div className="bg-neuro-navy text-white p-6 rounded-[2rem] shadow-2xl border border-white/10 relative overflow-hidden group">
             

@@ -49,7 +49,8 @@ export default function CountryPicker({
         role="dialog"
         aria-modal="true"
         aria-label="Where are you looking?"
-        className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-[#1c1c1e] p-4 pb-[calc(16px+env(safe-area-inset-bottom))]"
+        className="nc-sheet absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-[#1c1c1e] p-4"
+        style={{ paddingBottom: "max(1rem, var(--nc-sab, 0px))" }}
         onClick={(event) => event.stopPropagation()}
       >
         <h2 className="text-lg font-bold text-white mb-3">Where are you looking?</h2>

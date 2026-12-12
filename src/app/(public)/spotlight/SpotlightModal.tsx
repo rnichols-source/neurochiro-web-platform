@@ -26,7 +26,7 @@ export default function SpotlightModal({ episode, children }: SpotlightModalProp
           />
 
           {/* Modal */}
-          <div className="fixed inset-4 md:inset-8 lg:inset-16 z-[501] flex items-center justify-center">
+          <div className="nc-safe-modal fixed inset-4 z-[501] flex items-center justify-center md:inset-8 lg:inset-16">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-full overflow-y-auto">
               {/* Close */}
               <div className="flex justify-end p-4 pb-0">

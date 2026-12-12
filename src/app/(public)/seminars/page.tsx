@@ -176,9 +176,9 @@ export default async function SeminarsPage({ searchParams }: { searchParams: Pro
 
   return (
     <main data-nc-seminars="ready" className="min-h-dvh bg-neuro-cream pb-28">
-      <section data-seminars-hero className="relative overflow-hidden bg-neuro-navy px-5 pb-10 pt-28 text-white md:pb-14">
+      <section data-seminars-hero className="nc-seminars-hero relative overflow-hidden bg-neuro-navy px-5 pb-10 pt-28 text-white md:pb-14">
         <div className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-neuro-orange-ink/20 blur-3xl" aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
+        <div className="nc-seminars-hero-grid relative mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
           <div>
             <p className="text-xs font-black uppercase tracking-widest text-neuro-orange">NeuroChiro Seminars</p>
             <h1 className="mt-3 text-4xl font-black leading-[1.05] tracking-tight text-white md:text-6xl">The seminar calendar for nervous system chiropractors</h1>
@@ -262,8 +262,8 @@ export default async function SeminarsPage({ searchParams }: { searchParams: Pro
         </section>
       )}
 
-      {emptyDefault ? null : <div className="sticky top-16 z-30 border-b border-black/5 bg-neuro-cream/95 px-5 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto">
+      {emptyDefault ? null : <div className="nc-bleed-bar nc-seminars-sticky sticky top-16 z-30 border-b border-black/5 bg-neuro-cream/95 py-3 backdrop-blur">
+        <div className="nc-safe-inline nc-pad-5 mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto">
           <FilterSheet>{filterLinks}</FilterSheet>
           <form action="/seminars" className="min-w-48 flex-1">
             {Object.entries(preserved).filter(([key]) => key !== "q").map(([key, value]) => (
@@ -286,7 +286,7 @@ export default async function SeminarsPage({ searchParams }: { searchParams: Pro
               <div>
                 <p className="mb-2 text-sm font-bold text-neuro-navy">{pins.length} {pins.length === 1 ? "seminar" : "seminars"} on map</p>
                 {unmapped > 0 ? <p className="mb-2 text-sm text-gray-600">{unmapped} {unmapped === 1 ? "event" : "events"} without a mapped location</p> : null}
-                <div className="h-[70vh] overflow-hidden rounded-3xl border border-black/5 bg-white">
+                <div className="nc-seminar-map h-[70vh] overflow-hidden rounded-3xl border border-black/5 bg-white">
                   <SeminarMap pins={pins} />
                 </div>
               </div>

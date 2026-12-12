@@ -28,7 +28,8 @@ export default function MobileBottomNav({ items, onMenuClick }: MobileBottomNavP
   const pathname = usePathname();
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-[150] bg-[#0F1A24] border-t border-white/[0.06] px-2" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+    <nav className="nc-bleed-bar md:hidden fixed bottom-0 left-0 right-0 z-[150] border-t border-white/[0.06] bg-[#0F1A24]">
+      <div className="nc-safe-inline nc-pad-2 nc-safe-bottom nc-pad-b-0">
       <div className="flex items-center justify-around h-16">
         {items.map((item) => {
           const isActive = pathname === item.href || (item.href !== "/" && item.href !== "#" && pathname.startsWith(item.href));
@@ -83,6 +84,7 @@ export default function MobileBottomNav({ items, onMenuClick }: MobileBottomNavP
             </Link>
           );
         })}
+      </div>
       </div>
     </nav>
   );

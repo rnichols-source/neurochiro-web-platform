@@ -3,13 +3,15 @@
 <head>
     <meta charset="utf-8">
     <title>NeuroChiro Network Map</title>
-    <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous" />
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif; }
-        #map { position: absolute; top: 0; bottom: 0; width: 100%; height: 100%; }
+        #map { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
+        .maplibregl-ctrl-top-right { margin-top: max(10px, env(safe-area-inset-top, 0px)) !important; margin-right: max(10px, env(safe-area-inset-right, 0px)) !important; }
+        .maplibregl-ctrl-top-left { margin-top: max(10px, env(safe-area-inset-top, 0px)) !important; margin-left: max(10px, env(safe-area-inset-left, 0px)) !important; }
 
         /* Apple Maps style popups */
         .maplibregl-popup { max-width: 280px !important; z-index: 10; }

@@ -30,7 +30,7 @@ function UnsubscribeContent() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#F0EBDD", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+    <div style={{ minHeight: "100dvh", background: "#F0EBDD", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
       <div style={{ maxWidth: 480, width: "100%", background: "#fff", borderRadius: 24, padding: 48, boxShadow: "0 10px 40px rgba(0,0,0,0.06)", border: "1px solid #E5E7EB", textAlign: "center" }}>
         <img src="/logo.png" alt="NeuroChiro" width={100} style={{ margin: "0 auto 24px", display: "block" }} />
 
@@ -75,7 +75,7 @@ function UnsubscribeContent() {
 export default function UnsubscribePage() {
   return (
     <Suspense fallback={
-      <div style={{ minHeight: "100vh", background: "#F0EBDD", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ minHeight: "100dvh", background: "#F0EBDD", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <p style={{ color: "#4B5563" }}>Loading...</p>
       </div>
     }>

@@ -123,7 +123,7 @@ export default function PortalShell({ children, banner }: { children: React.Reac
   ];
 
   return (
-    <div className="flex flex-col md:flex-row h-dvh bg-portal-canvas overflow-hidden text-portal-ink">
+    <div className="nc-safe-screen flex h-dvh flex-col overflow-hidden bg-portal-canvas text-portal-ink md:flex-row">
       <aside className="hidden md:flex w-60 shrink-0 h-dvh">{sidebar}</aside>
       {open ? (
         <div className="fixed inset-0 z-[200] md:hidden">
@@ -132,7 +132,8 @@ export default function PortalShell({ children, banner }: { children: React.Reac
         </div>
       ) : null}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="h-14 bg-white border-b border-portal-border flex items-center justify-between px-4 shrink-0">
+        <header className="nc-bleed-bar h-14 shrink-0 border-b border-portal-border bg-white">
+          <div className="nc-safe-inline nc-pad-4 flex h-14 items-center justify-between">
           <button type="button" onClick={() => setOpen(true)} className="md:hidden min-h-11 min-w-11 inline-flex items-center justify-center" aria-label="Open menu" title="Open menu">
             <Menu className="w-5 h-5" />
           </button>
@@ -143,12 +144,13 @@ export default function PortalShell({ children, banner }: { children: React.Reac
               {ctx.initials}
             </Link>
           </div>
+          </div>
         </header>
         <main
           className={fullHeight
             ? 'flex-1 min-h-0 flex flex-col overflow-hidden bg-portal-canvas md:!pb-0'
             : 'flex-1 overflow-y-auto bg-portal-canvas pb-24 md:pb-0'}
-          style={fullHeight ? { paddingBottom: `calc(${MOBILE_NAV_H}px + env(safe-area-inset-bottom, 0px))` } : undefined}
+          style={fullHeight ? { paddingBottom: `calc(${MOBILE_NAV_H}px + var(--nc-sab, 0px))` } : undefined}
         >
           {banner}
           {ctx.membership.tier === 'free' ? (
@@ -160,7 +162,8 @@ export default function PortalShell({ children, banner }: { children: React.Reac
           <div className={fullHeight ? 'flex-1 min-h-0 flex flex-col p-0 md:p-6 max-w-6xl mx-auto w-full' : 'p-4 md:p-8 max-w-6xl mx-auto w-full'}>{children}</div>
         </main>
       </div>
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-[150] bg-portal-sidebar border-t border-white/10 flex" style={{ height: `calc(${MOBILE_NAV_H}px + env(safe-area-inset-bottom, 0px))`, paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      <nav className="nc-bleed-bar fixed bottom-0 inset-x-0 z-[150] border-t border-white/10 bg-portal-sidebar md:hidden">
+        <div className="nc-safe-inline nc-pad-2 nc-safe-bottom nc-pad-b-0 flex" style={{ minHeight: MOBILE_NAV_H }}>
         {mobile.map((item) => {
           const active = itemActive(item.href);
           const badge = badgeText(item.badge);
@@ -178,6 +181,7 @@ export default function PortalShell({ children, banner }: { children: React.Reac
           <Menu className="w-5 h-5" />
           Menu
         </button>
+        </div>
       </nav>
       {locked ? (
         <div className="fixed inset-0 z-[300] bg-black/40 flex items-end md:items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="locked-title">

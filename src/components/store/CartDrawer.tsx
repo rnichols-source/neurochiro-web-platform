@@ -68,7 +68,7 @@ export function CartDrawer() {
         aria-labelledby="cart-title"
         className="absolute inset-y-0 right-0 flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-black/10 px-5 py-4">
+        <div className="nc-safe-inline nc-safe-top nc-pad-5 nc-py-4 flex items-center justify-between border-b border-black/10">
           <h2 id="cart-title" className="font-heading text-xl font-black text-neuro-navy">
             Your cart
           </h2>
@@ -82,7 +82,7 @@ export function CartDrawer() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="nc-safe-inline nc-pad-5 flex-1 overflow-y-auto py-4">
           {lines.length === 0 ? (
             <div className="py-16 text-center">
               <p className="text-base text-neuro-gray">Your cart is empty.</p>
@@ -158,7 +158,7 @@ export function CartDrawer() {
           ) : null}
         </div>
 
-        <div className="border-t border-black/10 px-5 py-5">
+        <div className="nc-safe-inline nc-safe-bottom nc-pad-5 nc-pad-b-4 border-t border-black/10 py-5">
           <div className="flex items-center justify-between text-base">
             <span className="font-bold text-neuro-navy">Subtotal</span>
             <span className="font-bold text-neuro-black">{subtotal}</span>

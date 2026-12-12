@@ -202,15 +202,21 @@ export default function GlobalNetworkMap({
 
   useEffect(() => {
     if (!mapReady || !iframeRef.current?.contentWindow) return;
-    iframeRef.current.contentWindow.postMessage({
+    const frame = iframeRef.current.contentWindow;
+    frame.postMessage({
       type: "set-user-location",
       lat: userLocation?.lat ?? null,
       lng: userLocation?.lng ?? null,
     }, window.location.origin);
-    iframeRef.current.contentWindow.postMessage({
-      type: "set-mobile",
-      mobile: patientMode && window.innerWidth < 1024,
-    }, window.location.origin);
+    const postMobile = () => {
+      iframeRef.current?.contentWindow?.postMessage({
+        type: "set-mobile",
+        mobile: patientMode && window.innerWidth < 1024,
+      }, window.location.origin);
+    };
+    postMobile();
+    window.addEventListener("resize", postMobile);
+    return () => window.removeEventListener("resize", postMobile);
   }, [mapReady, userLocation, patientMode]);
 
   // Handle iframe messages

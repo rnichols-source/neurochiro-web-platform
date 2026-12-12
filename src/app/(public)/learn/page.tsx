@@ -54,7 +54,7 @@ export default function EducationHub() {
   return (
     <div className="min-h-dvh bg-neuro-cream pb-32">
       {/* Immersive Header */}
-      <header className="bg-neuro-navy text-white pt-32 pb-48 px-8 relative overflow-hidden">
+      <header className="nc-learn-hero relative overflow-hidden bg-neuro-navy px-8 pb-48 pt-32 text-white">
         <div className="max-w-7xl mx-auto relative z-10 text-center space-y-6">
           <span className="text-neuro-orange-light font-black uppercase tracking-[0.4em] text-xs">Patient Education Hub</span>
           <h1 className="text-6xl md:text-5xl font-heading font-black leading-[0.9] text-white">
@@ -65,7 +65,7 @@ export default function EducationHub() {
             The most trusted resource for understanding how chiropractic care supports your body's master control system.
           </p>
           
-          <div className="max-w-2xl mx-auto relative pt-8">
+          <div className="nc-learn-search relative mx-auto max-w-2xl pt-8">
             <Search className="absolute left-6 top-[68%] -translate-y-1/2 w-5 h-5 text-gray-400" />
             <input
               type="text"
@@ -79,7 +79,7 @@ export default function EducationHub() {
       <main className="max-w-7xl mx-auto px-8 -mt-24 relative z-20">
         
         {/* Featured Learning Paths */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-24">
+        <section className="nc-learn-paths mb-24 grid grid-cols-1 gap-8 md:grid-cols-3">
           {learningPaths.map((path, i) => (
             <motion.div
               initial={{ opacity: 0, y: 20 }}

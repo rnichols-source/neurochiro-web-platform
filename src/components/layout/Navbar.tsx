@@ -123,11 +123,11 @@ export default function Navbar({
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-300 ${
+        className={`nc-bleed-bar nc-site-header fixed top-0 left-0 right-0 z-[100] transition-all duration-300 ${
           isDirectoryPage ? "hidden lg:block" : ""
-        } ${isScrolled ? "border-b border-white/10 bg-neuro-navy/95 py-3 shadow-xl backdrop-blur-md" : "bg-neuro-navy py-4"}`}
+        } ${isScrolled ? "border-b border-white/10 bg-neuro-navy/95 shadow-xl backdrop-blur-md" : "bg-neuro-navy"}`}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
+        <div className={`nc-safe-inline nc-safe-top mx-auto flex max-w-7xl items-center justify-between gap-3 md:nc-pad-8 ${isScrolled ? "nc-py-3" : "nc-py-4"}`}>
           <Link href="/" className="flex min-h-11 items-center gap-3">
             <Image src="/logo-white.png" alt="" width={40} height={40} className="object-contain" priority />
             <span className="font-heading text-xl font-black tracking-tight text-white">
@@ -230,9 +230,9 @@ export default function Navbar({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed inset-0 z-[300] flex flex-col bg-neuro-navy text-white"
+            className="nc-mobile-drawer fixed inset-0 z-[300] flex flex-col bg-neuro-navy text-white"
           >
-            <div className="flex items-center justify-between border-b border-white/10 p-4">
+            <div className="nc-safe-inline nc-safe-top nc-py-4 flex items-center justify-between border-b border-white/10">
               <Link href="/" className="flex items-center gap-3">
                 <Image src="/logo-white.png" alt="" width={32} height={32} className="object-contain" />
                 <span className="font-heading text-xl font-black tracking-tight">
@@ -249,7 +249,7 @@ export default function Navbar({
               </button>
             </div>
 
-            <div className="flex-1 space-y-5 overflow-y-auto px-6 pb-2 pt-5">
+            <div className="nc-safe-inline nc-pad-6 flex-1 space-y-5 overflow-y-auto pb-2 pt-5">
               {menus.map((menu, menuIndex) => (
                 <div key={menu.id}>
                   <p className="text-xs font-bold uppercase tracking-widest text-gray-300">{menu.mobileHeading}</p>
@@ -286,7 +286,8 @@ export default function Navbar({
               <div aria-hidden className="pointer-events-none sticky bottom-0 -mt-4 h-8 bg-gradient-to-t from-neuro-navy to-transparent" />
             </div>
 
-            <div className="space-y-2 border-t border-white/10 p-4">
+            <div className="space-y-2 border-t border-white/10">
+              <div className="nc-safe-inline nc-safe-bottom nc-pad-b-4 space-y-2 py-4">
               <div className="flex items-center gap-2">
                 <RegionSwitcher labeled />
                 {user ? (
@@ -314,6 +315,7 @@ export default function Navbar({
                 <Link href="/directory" className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-neuro-orange-ink px-2 text-sm font-bold text-white">
                   Find a doctor
                 </Link>
+              </div>
               </div>
             </div>
           </motion.div>

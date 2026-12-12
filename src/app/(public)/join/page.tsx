@@ -20,7 +20,7 @@ export default async function JoinReferralPage({ searchParams }: Props) {
 
   return (
     <div className="min-h-dvh bg-neuro-cream">
-      <section className="bg-neuro-navy text-white pt-40 pb-20 px-6">
+      <section className="nc-join-hero bg-neuro-navy px-6 pb-20 pt-40 text-white">
         <div className="max-w-2xl mx-auto text-center">
           <div className="w-16 h-16 rounded-2xl bg-neuro-orange/20 flex items-center justify-center mx-auto mb-6">
             <Gift className="w-8 h-8 text-neuro-orange" />

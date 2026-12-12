@@ -278,7 +278,7 @@ export function ProductInteractive({
         ) : null}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white px-4 py-3 md:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="nc-bleed-bar nc-store-bar fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white py-3 md:hidden">
         <div className="mx-auto flex max-w-7xl items-center gap-3">
           <p className="min-w-20 text-base font-bold text-neuro-black">{price}</p>
           <div className="flex-1">{addButton}</div>

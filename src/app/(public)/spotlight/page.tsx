@@ -17,8 +17,8 @@ export default function SpotlightPage() {
   return (
     <div className="min-h-dvh bg-neuro-cream">
       {/* Hero — Dark Cinematic */}
-      <section className="bg-neuro-navy pt-32 pb-16 px-6">
-        <div className="max-w-5xl mx-auto text-center mb-10">
+      <section className="nc-spotlight-hero bg-neuro-navy px-6 pb-16 pt-32">
+        <div className="nc-spotlight-copy mx-auto mb-10 max-w-5xl text-center">
           <p className="text-neuro-orange text-sm font-black uppercase tracking-[0.2em] mb-3">
             Live Interviews
           </p>
@@ -33,7 +33,7 @@ export default function SpotlightPage() {
         </div>
 
         {/* Featured Episode — Large Embed */}
-        <div className="max-w-4xl mx-auto">
+        <div className="nc-spotlight-feature mx-auto max-w-4xl">
           <div className="rounded-2xl overflow-hidden shadow-2xl shadow-black/40">
             <div className="aspect-video bg-black">
               <iframe

@@ -76,11 +76,11 @@ export default function DirectoryContent({
     <div
       ref={search.bindList}
       onScroll={(event) => search.setHeaderCollapsed(event.currentTarget.scrollTop > 48)}
-      className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain p-4 pb-32 space-y-3 lg:pb-4"
+      className="nc-directory-list min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain space-y-3 p-4 pb-32 lg:pb-4"
     >
       {search.showHero ? (
-        <div className="rounded-3xl bg-[#1c1c1e] p-5 text-white">
-          <h1 className="text-2xl font-bold">Find a nervous-system chiropractor near you</h1>
+        <div className="nc-directory-hero rounded-3xl bg-[#1c1c1e] p-5 text-white">
+          <h1 className="text-2xl font-bold text-white">Find a nervous-system chiropractor near you</h1>
           <button type="button" onClick={search.useMyLocation} className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-neuro-orange text-base font-bold">
             📍 {search.locating ? "Finding you..." : "Use my location"}
           </button>
@@ -116,7 +116,7 @@ export default function DirectoryContent({
   );
 
   const map = (
-    <div className="relative h-full min-h-[240px]">
+    <div className="relative h-full min-h-[240px] w-full">
       <GlobalNetworkMap
         patientMode
         initialDoctors={search.doctors}
@@ -146,7 +146,8 @@ export default function DirectoryContent({
         <button
           type="button"
           onClick={() => { search.searchThisArea(searchArea); setShowArea(false); }}
-          className="absolute left-1/2 top-4 z-20 min-h-11 -translate-x-1/2 rounded-full bg-white px-4 text-sm font-bold text-neuro-navy"
+          className="absolute left-1/2 z-20 min-h-11 -translate-x-1/2 rounded-full bg-white px-4 text-sm font-bold text-neuro-navy"
+          style={{ top: "max(1rem, var(--nc-sat, 0px))" }}
         >
           Search this area
         </button>
@@ -157,23 +158,23 @@ export default function DirectoryContent({
 
   return (
     <>
-      <div className="fixed inset-0 z-[101] flex flex-col bg-black lg:hidden">
-        <div className="shrink-0 space-y-2 px-3 pb-2 pt-[env(safe-area-inset-top)]">{header}</div>
-        <div className="relative min-h-0 flex-1">
+      <div className="nc-directory-mobile nc-bleed-bar fixed inset-0 z-[101] flex flex-col bg-black lg:hidden">
+        <div className="nc-safe-inline nc-safe-top nc-pad-3 nc-py-3 shrink-0 space-y-2">{header}</div>
+        <div className="nc-directory-stage relative min-h-0 flex-1">
           <div
-            className={search.view === "map" ? "absolute inset-0" : "pointer-events-none invisible absolute inset-0 [&_*]:pointer-events-none"}
+            className={search.view === "map" ? "nc-map-layer absolute inset-0" : "nc-map-layer pointer-events-none invisible absolute inset-0 [&_*]:pointer-events-none"}
             aria-hidden={search.view !== "map"}
           >
             {map}
           </div>
-          {search.view === "list" ? <div className="absolute inset-0 z-10 flex min-h-0 flex-col">{list}</div> : null}
+          <div className={`nc-list-layer absolute inset-0 z-10 min-h-0 flex-col ${search.view === "list" ? "flex" : "hidden"}`}>{list}</div>
         </div>
         <ViewTogglePill view={search.view} onChange={search.setView} />
       </div>
 
-      <div className="fixed inset-0 hidden pt-[72px] lg:block">
+      <div className="nc-directory-desktop fixed inset-0 left-0 right-0 hidden lg:block">
         <div className="absolute inset-0 pt-[72px]">{map}</div>
-        <div className="absolute bottom-4 left-4 top-[88px] z-20 flex w-[420px] flex-col overflow-hidden rounded-2xl bg-[rgba(28,28,30,0.92)] shadow-2xl">
+        <div className="absolute bottom-4 top-[88px] z-20 flex w-[420px] flex-col overflow-hidden rounded-2xl bg-[rgba(28,28,30,0.92)] shadow-2xl" style={{ left: "max(1rem, var(--nc-sal, 0px))" }}>
           <div className="shrink-0 border-b border-white/10 p-4">{header}</div>
           {list}
         </div>
