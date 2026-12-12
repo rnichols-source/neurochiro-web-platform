@@ -7,6 +7,7 @@ import { isDoctorMembershipProduct, isStudentProduct, type ProductHint } from '.
 import {
   invoiceLineProduct,
   isDoctorMembershipCheckout,
+  planFoundInvoiceReconcile,
   reconcileIntakeReport,
   reconciliationLetter,
   subscriptionIdFromInvoice,
@@ -14,7 +15,7 @@ import {
 } from './plan.ts'
 import { goLiveStepAlreadyOk } from './log.ts'
 import { adoptStaleCheckoutClaims } from './checkout.ts'
-import { invoiceIsRenewalReason } from './same-member.ts'
+import { invoiceIsRenewalReason, stopNeedsReview } from './same-member.ts'
 
 const ADMIN_EMAIL = process.env.ADMIN_ALERT_EMAIL || 'drray@neurochirodirectory.com'
 const WINDOW_SECONDS = 48 * 60 * 60
@@ -167,7 +168,7 @@ export async function reconcileDoctorGoLive(): Promise<{ checked: number; missin
       const { existingMemberStop } = await import('./same-member-lookup')
       const guard = await existingMemberStop(doctor.id)
       if (guard.stop) {
-        review.push(guard.line)
+        if (stopNeedsReview(guard)) review.push(guard.line)
         continue
       }
       missing.push(label)
@@ -208,20 +209,21 @@ export async function reconcileDoctorGoLive(): Promise<{ checked: number; missin
         continue
       }
       const state = await coverage(doctor.id)
-      if (state === 'ok' || state === 'legacy') {
-        if (state === 'legacy' && customerId) {
-          await db().from('doctors').update({
-            stripe_customer_id: customerId,
-            stripe_subscription_id: subscriptionIdFromInvoice(invoice) || null,
-          }).eq('id', doctor.id)
-        }
-        continue
+      if (state === 'legacy' && customerId) {
+        await db().from('doctors').update({
+          stripe_customer_id: customerId,
+          stripe_subscription_id: subscriptionIdFromInvoice(invoice) || null,
+        }).eq('id', doctor.id)
       }
-      // A renewal, or a row whose member is already live under another row, never gets a new-member go-live here.
+      const billingReason = typeof invoice.billing_reason === 'string' ? invoice.billing_reason : null
+      // A normal renewal on a doctor we already know is not a first go-live.
+      // Long-time members often have no ok welcome step on file, so this used to
+      // be recorded as a stopped go-live and emailed as a payment to review.
+      if (planFoundInvoiceReconcile({ billingReason, coverage: state }) === 'skip') continue
       const { existingMemberStop } = await import('./same-member-lookup')
-      const guard = await existingMemberStop(doctor.id, { renewal: invoiceIsRenewalReason(invoice.billing_reason) })
+      const guard = await existingMemberStop(doctor.id, { renewal: invoiceIsRenewalReason(billingReason) })
       if (guard.stop) {
-        review.push(guard.line)
+        if (stopNeedsReview(guard)) review.push(guard.line)
         continue
       }
       missing.push(label)
