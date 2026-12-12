@@ -42,7 +42,8 @@ export function FilterSheet({ children }: { children: React.ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+            className="nc-sheet absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5"
+            style={{ paddingBottom: "max(1.25rem, var(--nc-sab, 0px))" }}
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 id={titleId} className="text-lg font-black text-neuro-navy">Filters</h2>

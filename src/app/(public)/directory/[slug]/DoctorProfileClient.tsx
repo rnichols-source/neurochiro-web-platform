@@ -350,7 +350,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
       {/* ═══════════════════════════════════════════
           1. CINEMATIC HERO
       ═══════════════════════════════════════════ */}
-      <section style={{ position: "relative", overflow: "hidden", paddingTop: 76, paddingBottom: 32 }}>
+      <section className="nc-profile-hero" style={{ position: "relative", overflow: "hidden", paddingTop: 76, paddingBottom: 32 }}>
         {/* Background */}
         {bannerUrl ? (
           <>
@@ -374,7 +374,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
             {!practiceFacing && (
             <DoctorBand bannerUrl={bannerUrl}>
-            <div style={{
+            <div className="nc-profile-photo" style={{
               width: isPracticeProfile ? 240 : 116,
               height: isPracticeProfile ? 150 : 116,
               borderRadius: isPracticeProfile ? 24 : "50%",
@@ -520,7 +520,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
             position: sticky;
             top: 88px;
             padding: 28px 0 24px;
-            max-height: calc(100vh - 104px);
+            max-height: calc(100dvh - 104px);
             overflow: auto;
           }
         }
@@ -1246,8 +1246,8 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
       {/* ═══════════════════════════════════════════
           STICKY BOOKING BAR
       ═══════════════════════════════════════════ */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden" style={{ background: 'rgba(30,45,59,0.95)', backdropFilter: 'blur(20px)', padding: '12px 16px', paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
-        <div className="flex gap-3 max-w-lg mx-auto">
+      <div className="nc-bleed-bar nc-profile-sticky fixed bottom-0 left-0 right-0 z-50 lg:hidden" style={{ background: 'rgba(30,45,59,0.95)', backdropFilter: 'blur(20px)', paddingTop: 12 }}>
+        <div className="mx-auto flex max-w-lg gap-3">
           {gated ? (
             <button onClick={() => document.getElementById('appointment-form')?.scrollIntoView({ behavior: 'smooth' })} className="flex-1 py-3 bg-neuro-orange text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 min-h-[44px]" aria-label="Request appointment">
               <Calendar className="w-4 h-4" /> Request Appointment
@@ -1272,7 +1272,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
         </div>
       </div>
       {/* Bottom spacer for sticky bar */}
-      <div style={{ height: 76 }} className="lg:hidden" />
+      <div style={{ height: "calc(76px + var(--nc-sab, 0px))" }} className="nc-profile-spacer lg:hidden" />
     </div>
   );
 }

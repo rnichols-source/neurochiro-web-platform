@@ -373,12 +373,14 @@ function GetStartedInner({
             </Link>
           ) : null}
 
-          <div className="nc-flow-cta fixed inset-x-0 bottom-0 z-30 !mb-0 border-t border-black/10 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="nc-bleed-bar nc-flow-cta fixed inset-x-0 bottom-0 z-30 !mb-0 border-t border-black/10 bg-white py-3">
+          <div>
           <button type="submit" disabled={loading}
             className="mx-auto flex min-h-11 w-full max-w-md py-4 bg-neuro-orange text-white text-base font-bold rounded-xl items-center justify-center gap-2 hover:bg-neuro-orange/90 transition-colors disabled:opacity-50">
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
             {loading ? "Saving…" : doctorFlow ? "Continue" : role === "doctor" ? `Join, ${monthlyLabel}` : "Join Free"}
           </button>
+          </div>
           </div>
 
           <p className="text-center text-xs text-gray-400">

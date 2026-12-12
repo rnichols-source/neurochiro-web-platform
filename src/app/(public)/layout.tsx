@@ -14,7 +14,7 @@ export default function PublicLayout({
   return (
     <ShopifyCartProvider configured={isShopifyConfigured()}>
       <Navbar joinCtaLabel={doctorJoinCtaLabel()} joinMenuLabel={doctorJoinMenuLabel()} />
-      <div className="min-h-dvh">
+      <div className="nc-public-shell min-h-dvh">
         {children}
       </div>
       <CartDrawer />

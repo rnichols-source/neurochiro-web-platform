@@ -55,7 +55,8 @@ export default function FiltersSheet({
         role="dialog"
         aria-modal="true"
         aria-label="Filters"
-        className="absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto rounded-t-3xl bg-[#1c1c1e] p-4 text-white pb-[calc(16px+env(safe-area-inset-bottom))] lg:inset-auto lg:left-4 lg:top-28 lg:w-[380px] lg:rounded-2xl"
+        className="nc-sheet absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto rounded-t-3xl bg-[#1c1c1e] p-4 text-white lg:inset-auto lg:left-4 lg:top-28 lg:w-[380px] lg:rounded-2xl"
+        style={{ paddingBottom: "max(1rem, var(--nc-sab, 0px))" }}
         onClick={(event) => event.stopPropagation()}
       >
         <h2 className="text-lg font-bold mb-4">Filters</h2>

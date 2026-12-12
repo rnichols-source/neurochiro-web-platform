@@ -64,8 +64,8 @@ function Column({ title, links }: { title: string; links: { name: string; href: 
 export default function Footer() {
   const year = new Date().getFullYear();
   return (
-    <footer className="border-t border-white/10 bg-neuro-black px-4 py-12 text-white sm:px-6">
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="nc-bleed-bar border-t border-white/10 bg-neuro-black py-12 text-white">
+      <div className="nc-safe-inline nc-pad-4 sm:nc-pad-6 mx-auto grid max-w-6xl grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Link href="/" className="inline-flex min-h-11 items-center gap-3">
             <Image src="/logo-white.png" alt="" width={40} height={40} className="object-contain" />
@@ -116,14 +116,16 @@ export default function Footer() {
           <NewsletterForm />
         </div>
       </div>
-      <div className="mx-auto mt-10 flex max-w-6xl flex-col gap-3 border-t border-white/10 pt-6 text-sm text-gray-400 sm:flex-row sm:items-center sm:justify-between">
-        <p>© {year} NeuroChiro</p>
-        <div className="flex gap-4">
-          <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-white">Privacy</Link>
-          <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-white">Terms</Link>
+      <div className="mt-10 border-t border-white/10">
+        <div className="nc-safe-inline nc-pad-4 sm:nc-pad-6 mx-auto flex max-w-6xl flex-col gap-3 pt-6 text-sm text-gray-400 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {year} NeuroChiro</p>
+          <div className="flex gap-4">
+            <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-white">Privacy</Link>
+            <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-white">Terms</Link>
+          </div>
         </div>
       </div>
-      <p className="mx-auto mt-2 max-w-6xl text-xs text-gray-300">
+      <p className="nc-safe-inline nc-pad-4 sm:nc-pad-6 mx-auto mt-2 max-w-6xl text-xs text-gray-300">
         Postal code data from{" "}
         <a href="https://www.geonames.org" className="underline hover:text-white" target="_blank" rel="noopener noreferrer">
           GeoNames

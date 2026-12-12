@@ -62,7 +62,7 @@ export default function HeroSearch({
   };
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-xl text-center lg:mx-0 lg:max-w-none lg:text-left">
+    <div className="nc-hero-search mx-auto w-full min-w-0 max-w-xl text-center lg:mx-0 lg:max-w-none lg:text-left">
       {eyebrow && (
         <p className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-left text-xs font-bold leading-snug text-gray-300">
           <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden />
@@ -72,7 +72,7 @@ export default function HeroSearch({
 
       {children}
 
-      <form action="/directory" method="get" onSubmit={submit} className="mt-4 rounded-2xl bg-white p-3 text-left shadow-xl shadow-black/20">
+      <form action="/directory" method="get" onSubmit={submit} className="nc-hero-form mt-4 rounded-2xl bg-white p-3 text-left shadow-xl shadow-black/20">
         <label htmlFor="hero-location" className="sr-only">
           {placeholder}
         </label>
@@ -106,13 +106,13 @@ export default function HeroSearch({
         )}
         <button
           type="submit"
-          className="mt-2 flex h-[52px] w-full items-center justify-center rounded-xl bg-neuro-orange-ink px-4 text-base font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neuro-navy"
+          className="nc-hero-submit mt-2 flex h-[52px] w-full items-center justify-center rounded-xl bg-neuro-orange-ink px-4 text-base font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neuro-navy"
         >
           Find doctors near me
         </button>
         <Link
           href={`/directory?near=1&country=${region.code}`}
-          className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-neuro-cream px-4 text-base font-bold text-neuro-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neuro-orange-ink"
+          className="nc-hero-locate mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-neuro-cream px-4 text-base font-bold text-neuro-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neuro-orange-ink"
         >
           <Crosshair className="h-5 w-5 shrink-0" aria-hidden />
           Use my current location
@@ -120,7 +120,7 @@ export default function HeroSearch({
         {/* TODO: directory search does not support focus=name. Send people to /directory until that exists. */}
         <Link
           href="/directory"
-          className="mt-1 flex min-h-11 items-center justify-center text-sm font-bold text-neuro-orange-ink lg:justify-start"
+          className="nc-hero-name mt-1 flex min-h-11 items-center justify-center text-sm font-bold text-neuro-orange-ink lg:justify-start"
         >
           Search by doctor or clinic name →
         </Link>
@@ -148,7 +148,7 @@ export default function HeroSearch({
         </nav>
       </div>
 
-      <p className="mt-4 flex items-center justify-center gap-3 text-left text-sm leading-snug text-gray-300 lg:justify-start">
+      <p className="nc-hero-trust mt-4 flex items-center justify-center gap-3 text-left text-sm leading-snug text-gray-300 lg:justify-start">
           {faces.length > 0 && (
             <span className="flex shrink-0 -space-x-2">
               {faces.map((face) => (

@@ -512,7 +512,8 @@ export default async function VendorProfilePage({ params, searchParams }: { para
 
       {/* Sticky Mobile CTA */}
       {vendor.website_url && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-white/95 backdrop-blur border-t border-gray-200 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="nc-bleed-bar nc-vendor-bar fixed bottom-0 left-0 right-0 z-50 border-t border-gray-200 bg-white/95 py-3 backdrop-blur lg:hidden">
+          <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-[10px] text-gray-400 font-bold uppercase">Member perk</p>
           </div>
@@ -520,6 +521,7 @@ export default async function VendorProfilePage({ params, searchParams }: { para
             className="flex-1 max-w-[200px] py-3.5 bg-neuro-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 hover:bg-neuro-orange/90 transition-colors">
             Visit Site <ExternalLink className="w-4 h-4" />
           </a>
+          </div>
         </div>
       )}
     </div>

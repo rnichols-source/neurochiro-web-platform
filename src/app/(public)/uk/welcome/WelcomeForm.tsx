@@ -249,7 +249,7 @@ export default function WelcomeForm({ prefillName, prefillEmail, sessionId, coun
 }
 
 const pageStyle: React.CSSProperties = {
-  minHeight: '100vh',
+  minHeight: '100dvh',
   background: 'radial-gradient(ellipse at 50% 15%, #1E2D3B 0%, #131313 55%)',
   color: '#F5F3EF',
   display: 'flex',

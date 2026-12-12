@@ -153,7 +153,7 @@ export default function StudentShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="doctor-portal flex h-dvh min-h-0 bg-[#F5F3EF] text-[#15202B]">
+    <div className="doctor-portal nc-safe-screen flex h-dvh min-h-0 bg-[#F5F3EF] text-[#15202B]">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-hidden border-r border-[#ECE8E1] bg-white px-4 py-6 lg:flex">
         <Link prefetch href="/student/dashboard" className="mb-3 flex items-center gap-2.5 px-2">
           <span className="grid h-[38px] w-[38px] place-items-center rounded-xl bg-[#F5F3EF]">
@@ -170,7 +170,7 @@ export default function StudentShell({ children }: { children: ReactNode }) {
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" className="absolute inset-0 bg-[#15202B]/40" aria-label="Close menu" onClick={() => setMenuFor(null)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col overflow-hidden bg-white px-4 py-6 shadow-xl">
+          <aside className="nc-safe-start nc-safe-top nc-pad-4 nc-py-5 absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col overflow-hidden bg-white shadow-xl">
             <div className="mb-3 flex items-center justify-between px-2">
               <p className="dp-ui text-[14px] font-extrabold tracking-[0.08em]">NEUROCHIRO</p>
               <button type="button" className="min-h-11 min-w-11 dp-ui text-[14px] font-bold" onClick={() => setMenuFor(null)}>Close</button>
@@ -202,10 +202,10 @@ export default function StudentShell({ children }: { children: ReactNode }) {
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e3e0da] bg-white px-1.5 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(21,32,43,0.06)] lg:hidden"
+        className="nc-bleed-bar fixed inset-x-0 bottom-0 z-30 border-t border-[#e3e0da] bg-white shadow-[0_-8px_24px_rgba(21,32,43,0.06)] lg:hidden"
         aria-label="Student portal"
       >
-        <div className="mx-auto flex max-w-[720px]">
+        <div className="nc-safe-inline nc-pad-2 nc-safe-bottom nc-pad-b-3 mx-auto flex max-w-[720px] pt-2">
           {STUDENT_PLACE_LIST.map((item) => {
             const on = nav === item.id;
             return (

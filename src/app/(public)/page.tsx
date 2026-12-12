@@ -141,12 +141,12 @@ export default async function HomePage() {
     <div className="min-h-dvh bg-neuro-cream">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <main>
-        <section className="bg-neuro-navy px-4 pb-8 pt-20 sm:px-6 lg:pt-24 lg:pb-14">
-          <div className="mx-auto grid w-full min-w-0 max-w-6xl grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,420px)]">
+        <section className="nc-home-hero bg-neuro-navy px-4 pb-8 pt-20 sm:px-6 lg:pt-24 lg:pb-14">
+          <div className="nc-home-grid mx-auto grid w-full min-w-0 max-w-6xl grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,420px)]">
             <HeroSearch counts={counts} faces={faces}>
               <HeroHeading />
             </HeroSearch>
-            <aside id="home-nearby-preview" className="hidden lg:block" aria-label="Doctors near you">
+            <aside id="home-nearby-preview" className="nc-home-nearby hidden lg:block" aria-label="Doctors near you">
               <div id="home-nearby-fallback" className="rounded-2xl border border-white/10 bg-white/5 p-6 text-white">
                 <p className="text-lg font-heading font-black text-white">Doctors near you</p>
                 <p className="mt-2 text-sm leading-relaxed text-gray-300">

@@ -1,0 +1,503 @@
+/*
+  iPhone Duo (foldable, iOS 27).
+
+  Unfolded landscape draws the system status bar down the trailing edge.
+  safe-area-inset-right is about 84px there. Fixed and sticky bars must keep
+  left: 0 and right: 0 so their background and borders run under that bar.
+  Only .nc-safe-inline is padded, so controls clear the clock and battery
+  and the page does not show a vertical gap beside the bar.
+
+  --nc-sat/sab/sal/sar mirror env(safe-area-inset-*) so a test can override
+  them. On a device they are the real insets.
+*/
+
+:root {
+  --nc-sat: env(safe-area-inset-top, 0px);
+  --nc-sab: env(safe-area-inset-bottom, 0px);
+  --nc-sal: env(safe-area-inset-left, 0px);
+  --nc-sar: env(safe-area-inset-right, 0px);
+  --nc-pad-x: 1rem;
+  --nc-pad-y: 0px;
+  --nc-pad-b: 0px;
+}
+
+html {
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
+  min-height: 100dvh;
+}
+
+/* Dynamic viewport height, with 100vh as the fallback for older browsers. */
+.h-screen { height: 100vh; height: 100dvh; }
+.min-h-screen { min-height: 100vh; min-height: 100dvh; }
+.max-h-screen { max-height: 100vh; max-height: 100dvh; }
+.max-h-\[85vh\] { max-height: 85vh; max-height: 85dvh; }
+.max-h-\[88vh\] { max-height: 88vh; max-height: 88dvh; }
+.max-h-\[90vh\] { max-height: 90vh; max-height: 90dvh; }
+.h-\[70vh\] { height: 70vh; height: 70dvh; }
+
+/* Public pages clear a fixed header that grew by the top inset. */
+.nc-public-shell {
+  padding-top: var(--nc-sat);
+}
+
+/* Pro hides the site header and paints its own full-bleed hero. */
+.pro-page {
+  margin-top: calc(-1 * var(--nc-sat));
+}
+.pro-page > header {
+  padding-top: calc(58px + var(--nc-sat)) !important;
+}
+
+/*
+  Full-bleed chrome. Horizontal insets stay 0 so borders and backgrounds
+  reach the physical edges. Do not set right/left to a safe-area value.
+*/
+.nc-bleed-bar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+.fixed.nc-bleed-bar,
+.sticky.nc-bleed-bar {
+  left: 0;
+  right: 0;
+}
+
+/* Inner row only. Design padding and the side insets share one edge. */
+.nc-safe-inline {
+  padding-left: max(var(--nc-pad-x, 1rem), var(--nc-sal));
+  padding-right: max(var(--nc-pad-x, 1rem), var(--nc-sar));
+}
+.nc-pad-2 { --nc-pad-x: 0.5rem; }
+.nc-pad-3 { --nc-pad-x: 0.75rem; }
+.nc-pad-4 { --nc-pad-x: 1rem; }
+.nc-pad-5 { --nc-pad-x: 1.25rem; }
+.nc-pad-6 { --nc-pad-x: 1.5rem; }
+.nc-pad-8 { --nc-pad-x: 2rem; }
+@media (min-width: 640px) {
+  .sm\:nc-pad-6 { --nc-pad-x: 1.5rem; }
+}
+@media (min-width: 768px) {
+  .md\:nc-pad-8 { --nc-pad-x: 2rem; }
+}
+
+/* Top inset is added to the design padding so the island does not eat the logo. */
+.nc-safe-top {
+  padding-top: calc(var(--nc-pad-y, 0px) + var(--nc-sat));
+}
+.nc-py-3 { --nc-pad-y: 0.75rem; padding-bottom: 0.75rem; }
+.nc-py-4 { --nc-pad-y: 1rem; padding-bottom: 1rem; }
+.nc-py-5 { --nc-pad-y: 1.25rem; padding-bottom: 1.25rem; }
+
+.nc-safe-bottom {
+  padding-bottom: max(var(--nc-pad-b, 0px), var(--nc-sab));
+}
+.nc-pad-b-0 { --nc-pad-b: 0px; }
+.nc-pad-b-3 { --nc-pad-b: 0.75rem; }
+.nc-pad-b-4 { --nc-pad-b: 1rem; }
+
+.nc-safe-screen {
+  padding-top: var(--nc-sat);
+  box-sizing: border-box;
+}
+
+.nc-safe-modal {
+  top: max(1rem, var(--nc-sat));
+  right: max(1rem, var(--nc-sar));
+  bottom: max(1rem, var(--nc-sab));
+  left: max(1rem, var(--nc-sal));
+}
+@media (min-width: 768px) {
+  .nc-safe-modal {
+    top: max(2rem, var(--nc-sat));
+    right: max(2rem, var(--nc-sar));
+    bottom: max(2rem, var(--nc-sab));
+    left: max(2rem, var(--nc-sal));
+  }
+}
+@media (min-width: 1024px) {
+  .nc-safe-modal {
+    top: max(4rem, var(--nc-sat));
+    right: max(4rem, var(--nc-sar));
+    bottom: max(4rem, var(--nc-sab));
+    left: max(4rem, var(--nc-sal));
+  }
+}
+
+.nc-pwa-prompt {
+  bottom: max(1.5rem, var(--nc-sab, 0px));
+  left: max(1.5rem, var(--nc-sal, 0px));
+  right: max(1.5rem, var(--nc-sar, 0px));
+}
+@media (min-width: 768px) {
+  .nc-pwa-prompt {
+    left: auto;
+    width: 24rem;
+    right: max(2.5rem, var(--nc-sar, 0px));
+  }
+}
+
+[data-demo-bar] {
+  left: 0;
+  right: 0;
+  width: 100%;
+  padding-left: max(1rem, var(--nc-sal, 0px));
+  padding-right: max(1rem, var(--nc-sar, 0px));
+  padding-bottom: max(0.75rem, var(--nc-sab, 0px));
+}
+
+/* Mobile menu and other full-screen drawers: the panel is the bleed surface. */
+.nc-mobile-drawer {
+  left: 0;
+  right: 0;
+}
+
+/* Bottom sheets stay on the physical edges below the desktop breakpoint. */
+.nc-sheet {
+  padding-left: max(1rem, var(--nc-sal));
+  padding-right: max(1rem, var(--nc-sar));
+}
+@media (max-width: 1023px) {
+  .nc-sheet {
+    left: 0;
+    right: 0;
+  }
+}
+
+.nc-safe-start {
+  padding-left: max(var(--nc-pad-x, 1rem), var(--nc-sal));
+}
+
+@media (max-height: 720px) and (max-width: 700px) {
+  .nc-profile-photo {
+    width: 88px !important;
+    height: 88px !important;
+  }
+}
+
+/* Sticky / fixed action bars that already wrap their controls. */
+.nc-flow-cta,
+.nc-seminar-cta,
+.nc-store-bar,
+.nc-vendor-bar,
+.nc-profile-sticky {
+  left: 0;
+  right: 0;
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+}
+.nc-flow-cta > *,
+.nc-seminar-cta > *,
+.nc-store-bar > *,
+.nc-vendor-bar > *,
+.nc-profile-sticky > * {
+  padding-left: max(1rem, var(--nc-sal));
+  padding-right: max(1rem, var(--nc-sar));
+  padding-bottom: max(0.75rem, var(--nc-sab));
+}
+
+/* Cookie bar is a full-width bar below the md breakpoint and a card above it. */
+@media (max-width: 767px) {
+  .nc-cookie-bar {
+    left: 0;
+    right: 0;
+    width: 100%;
+    padding-left: max(0.75rem, var(--nc-sal));
+    padding-right: max(0.75rem, var(--nc-sar));
+  }
+}
+
+/* Portal shells: page background stays full-bleed; text clears the side bar. */
+@media (max-width: 1023px) {
+  .doctor-portal main {
+    padding-left: max(18px, var(--nc-sal));
+    padding-right: max(18px, var(--nc-sar));
+  }
+}
+
+/* Home, seminars, learn, spotlight, pricing, join: section paint stays full-bleed. */
+.nc-home-hero {
+  padding-left: max(1rem, var(--nc-sal));
+  padding-right: max(1rem, var(--nc-sar));
+}
+@media (min-width: 640px) {
+  .nc-home-hero {
+    padding-left: max(1.5rem, var(--nc-sal));
+    padding-right: max(1.5rem, var(--nc-sar));
+  }
+}
+.nc-seminars-hero,
+.nc-join-hero {
+  padding-left: max(1.25rem, var(--nc-sal));
+  padding-right: max(1.25rem, var(--nc-sar));
+}
+.nc-learn-hero {
+  padding-left: max(2rem, var(--nc-sal));
+  padding-right: max(2rem, var(--nc-sar));
+}
+.nc-spotlight-hero {
+  padding-left: max(1.5rem, var(--nc-sal));
+  padding-right: max(1.5rem, var(--nc-sar));
+}
+.nc-profile-hero {
+  padding-top: calc(76px + var(--nc-sat)) !important;
+  padding-left: var(--nc-sal) !important;
+  padding-right: var(--nc-sar) !important;
+}
+.nc-seminars-sticky {
+  top: calc(4.25rem + var(--nc-sat));
+}
+
+/* Directory search header and list copy clear the side bar; the map canvas does not. */
+.nc-directory-mobile,
+.nc-directory-desktop {
+  left: 0;
+  right: 0;
+}
+.nc-directory-list {
+  padding-left: max(1rem, var(--nc-sal));
+  padding-right: max(1rem, var(--nc-sar));
+}
+
+/*
+  Folded outer display and any short viewport: pull heroes up so the search
+  and primary CTA sit above a ~678px fold.
+*/
+@media (max-height: 720px) {
+  .nc-site-header .nc-py-4,
+  .nc-site-header .nc-py-3 {
+    --nc-pad-y: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  .nc-home-hero {
+    padding-top: 4.25rem !important;
+    padding-bottom: 1.25rem !important;
+  }
+  .nc-home-hero h1 {
+    font-size: 1.65rem;
+    line-height: 1.12;
+  }
+  .nc-hero-search .nc-hero-form {
+    margin-top: 0.75rem;
+    padding: 0.625rem;
+  }
+  .nc-hero-search .nc-hero-form input[type="search"] {
+    height: 44px;
+  }
+  .nc-hero-search .nc-hero-submit,
+  .nc-hero-search .nc-hero-locate {
+    height: 44px;
+    margin-top: 0.375rem;
+  }
+  .nc-hero-trust {
+    margin-top: 0.75rem;
+  }
+  .nc-seminars-hero {
+    padding-top: 4.5rem !important;
+    padding-bottom: 1.25rem !important;
+  }
+  .nc-seminars-hero h1 {
+    font-size: 1.75rem !important;
+    line-height: 1.08;
+    margin-top: 0.5rem;
+  }
+  .nc-learn-hero {
+    padding-top: 4.75rem !important;
+    padding-bottom: 2.5rem !important;
+  }
+  .nc-learn-hero h1 {
+    font-size: 2rem !important;
+    line-height: 1.05 !important;
+  }
+  .nc-learn-hero .nc-learn-search {
+    padding-top: 1rem;
+  }
+  .nc-learn-paths {
+    margin-top: -2.5rem;
+  }
+  .nc-spotlight-hero {
+    padding-top: 4.75rem !important;
+    padding-bottom: 1.5rem !important;
+  }
+  .nc-spotlight-hero h1 {
+    font-size: 1.85rem;
+  }
+  .nc-pricing-shell {
+    padding-top: 5.5rem !important;
+  }
+  .nc-pricing-shell .nc-pricing-intro {
+    margin-bottom: 1.5rem;
+  }
+  .nc-pricing-shell .nc-pricing-intro h1 {
+    font-size: 2rem;
+  }
+  .nc-pricing-tabs {
+    margin-bottom: 1.5rem;
+  }
+  .nc-pricing-tabs a {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+    letter-spacing: 0.08em;
+  }
+  .nc-join-hero {
+    padding-top: 5.5rem !important;
+    padding-bottom: 2rem !important;
+  }
+  .nc-join-hero h1 {
+    font-size: 2rem;
+  }
+  .nc-flow-page {
+    padding-top: 4.25rem !important;
+  }
+  .nc-profile-hero {
+    padding-top: calc(4.25rem + var(--nc-sat)) !important;
+    padding-bottom: 16px !important;
+  }
+  .nc-directory-hero {
+    padding: 0.875rem;
+  }
+  .nc-directory-hero h1 {
+    font-size: 1.25rem;
+  }
+}
+
+/*
+  Unfolded 7.6" landscape (~890–951 × 560–740). Wider than the md breakpoint,
+  shorter than a tablet, and taller than a standard iPhone turned sideways.
+*/
+@media (min-width: 840px) and (max-width: 1023px) and (min-height: 560px) and (max-height: 740px) {
+  .nc-home-hero {
+    padding-top: 4.5rem !important;
+    padding-bottom: 1rem !important;
+  }
+  .nc-home-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(220px, 0.85fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .nc-home-nearby {
+    display: block !important;
+  }
+  .nc-hero-search {
+    margin-left: 0;
+    margin-right: 0;
+    max-width: none;
+    text-align: left;
+  }
+  .nc-hero-name,
+  .nc-hero-trust {
+    justify-content: flex-start;
+  }
+
+  .nc-directory-stage {
+    display: grid !important;
+    grid-template-columns: minmax(240px, 38%) minmax(0, 1fr);
+    min-height: 0;
+  }
+  .nc-map-layer {
+    position: relative !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    grid-column: 2;
+    grid-row: 1;
+    height: 100%;
+    min-height: 0;
+  }
+  .nc-map-layer.pointer-events-none,
+  .nc-map-layer.invisible {
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .nc-list-layer {
+    display: flex !important;
+    position: relative !important;
+    grid-column: 1;
+    grid-row: 1;
+    height: 100%;
+    min-height: 0;
+    background: #1c1c1e;
+  }
+  .nc-directory-list {
+    padding-bottom: 1rem !important;
+  }
+  .nc-view-toggle {
+    display: none !important;
+  }
+
+  .nc-seminars-hero-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center;
+    gap: 1.25rem;
+  }
+  .nc-seminars-hero h1 {
+    font-size: 2.25rem !important;
+  }
+  .nc-seminar-map {
+    height: min(70dvh, calc(100dvh - 9rem));
+  }
+
+  .nc-spotlight-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: 1.25rem;
+  }
+  .nc-spotlight-copy,
+  .nc-spotlight-feature {
+    max-width: none;
+    margin-bottom: 0;
+    text-align: left;
+  }
+
+  .nc-learn-paths {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .nc-profile-shell {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px) !important;
+    align-items: start;
+    max-width: 1240px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-right: max(16px, var(--nc-sar));
+    padding-left: var(--nc-sal);
+  }
+  .nc-profile-aside {
+    order: 0 !important;
+    position: sticky;
+    top: calc(4.5rem + var(--nc-sat));
+    max-height: calc(100dvh - 5.5rem - var(--nc-sat) - var(--nc-sab));
+    overflow: auto;
+    padding-top: 16px !important;
+  }
+  .nc-profile-sticky,
+  .nc-profile-spacer {
+    display: none !important;
+  }
+
+  .nc-pricing-tabs {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nc-home-grid,
+  .nc-directory-stage,
+  .nc-profile-shell,
+  .nc-seminars-hero-grid,
+  .nc-spotlight-hero {
+    transition: grid-template-columns 180ms ease, padding 180ms ease;
+  }
+}

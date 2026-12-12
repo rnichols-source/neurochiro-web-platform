@@ -75,7 +75,7 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
     <>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Lato:wght@700;900&family=Montserrat:wght@400;500;600&display=swap');`}</style>
 
-      <div style={{ background: cream, color: navy, minHeight: '100vh' }}>
+      <div style={{ background: cream, color: navy, minHeight: '100dvh' }}>
 
         {/* ── 1. THE NUMBER — dark navy full-bleed ── */}
         <section style={{
