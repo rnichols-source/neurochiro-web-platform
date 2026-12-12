@@ -6,6 +6,7 @@ import { decideWebhookHealth, signatureFailureIsActionable, webhookHealthEmailHt
 import { APPROVAL_GO_LIVE_STEPS } from './steps.ts'
 import { welcomeInputFromListing, WELCOME_REPLY_TO } from './welcome-email.ts'
 import { isDoctorMembershipProduct } from './products.ts'
+import { planExistingMemberStop, stopNeedsReview, type MemberRow } from './same-member.ts'
 import { isStopMessage, waitlistTextGate } from '../sms/waitlist-text.ts'
 import {
   canTextNumber,
@@ -27,6 +28,7 @@ import {
   listingNeverGoneLive,
   planCheckoutIntake,
   planDuplicateGuard,
+  planFoundInvoiceReconcile,
   planInvoiceIntake,
   planLoggedInCheckout,
   nextBookingNudge,
@@ -913,6 +915,44 @@ describe('go-live concurrency and retries', () => {
     assert.equal(letter?.subject, 'Go-live reconciliation')
     assert.match(letter?.html || '', /https:\/\/neurochiro\.co\/admin\/go-live/)
     assert.equal((letter?.html || '').toLowerCase().includes('patient'), false)
+  })
+
+  it('skips a normal renewal for a known doctor and does not email it as a payment to review', () => {
+    for (const billingReason of ['subscription_cycle', 'subscription_update', 'subscription_threshold']) {
+      assert.equal(planFoundInvoiceReconcile({ billingReason, coverage: 'missing' }), 'skip')
+      assert.equal(planFoundInvoiceReconcile({ billingReason, coverage: 'ok' }), 'skip')
+      assert.equal(planFoundInvoiceReconcile({ billingReason, coverage: 'legacy' }), 'skip')
+    }
+    const member: MemberRow = {
+      id: 'doc-renewal',
+      email: 'member@example.com',
+      firstName: 'Bailey',
+      lastName: 'Nguyen',
+      verificationStatus: 'verified',
+      isApproved: true,
+      welcomeOk: false,
+    }
+    const stop = planExistingMemberStop({ target: member, others: [], renewal: true })
+    assert.equal(stop.stop, true)
+    if (stop.stop) assert.equal(stop.reason, 'renewal')
+    const review = stopNeedsReview(stop) && stop.stop ? [stop.line] : []
+    assert.deepEqual(review, [])
+    assert.equal(reconciliationLetter({ missing: [], failed: [], review }), null)
+  })
+
+  it('still finishes and emails a first payment whose go-live is missing or stopped', () => {
+    assert.equal(planFoundInvoiceReconcile({ billingReason: 'subscription_create', coverage: 'missing' }), 'finish')
+    assert.equal(planFoundInvoiceReconcile({ billingReason: 'manual', coverage: 'missing' }), 'finish')
+    assert.equal(planFoundInvoiceReconcile({ billingReason: null, coverage: 'missing' }), 'finish')
+    assert.equal(planFoundInvoiceReconcile({ billingReason: 'subscription_create', coverage: 'ok' }), 'skip')
+    assert.equal(planFoundInvoiceReconcile({ billingReason: 'subscription_create', coverage: 'legacy' }), 'skip')
+    const unfinished = reconciliationLetter({ missing: ['newdoctor@example.com'], failed: [] })
+    assert.match(unfinished?.html || '', /doctor memberships that were not finished/)
+    assert.equal(unfinished?.subject, 'Go-live reconciliation')
+    const liveTwin = 'Go-live stopped for Dr. Pat Jones (doc-new): the same member already has a live listing (doc-live). Nothing was sent. Check which row should hold the Stripe subscription.'
+    const review = reconciliationLetter({ missing: [], failed: [], review: [liveTwin] })
+    assert.match(review?.html || '', /found a payment to review/)
+    assert.match(review?.html || '', /doc-new/)
   })
 })
 

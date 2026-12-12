@@ -5,6 +5,7 @@ import {
   invoiceIsRenewalReason,
   isSameMember,
   planExistingMemberStop,
+  stopNeedsReview,
   type MemberRow,
 } from './same-member.ts'
 
@@ -97,6 +98,19 @@ describe('planExistingMemberStop', () => {
     const plan = planExistingMemberStop({ target: signupWithOtherEmail, others: [], renewal: true })
     assert.equal(plan.stop, true)
     if (plan.stop) assert.equal(plan.reason, 'renewal')
+    assert.equal(stopNeedsReview(plan), false)
+  })
+
+  it('still reviews a duplicate row or a live twin, and never a plain renewal', () => {
+    const twin = planExistingMemberStop({ target: signupWithOtherEmail, others: [liveListing], renewal: true })
+    const duplicate = planExistingMemberStop({
+      target: { ...signupWithOtherEmail, duplicateOf: 'live-oct' },
+      others: [],
+      renewal: true,
+    })
+    assert.equal(stopNeedsReview(twin), true)
+    assert.equal(stopNeedsReview(duplicate), true)
+    assert.equal(stopNeedsReview({ stop: false }), false)
   })
 
   it('lets a brand new member go live', () => {

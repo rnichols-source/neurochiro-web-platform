@@ -126,6 +126,9 @@ function label(row: MemberRow): string {
  * - the row is already marked as a duplicate of another listing,
  * - another row for the same member is publicly live or already had its welcome,
  * - the payment is a renewal and this row never had a welcome (a renewal never starts a first go-live).
+ *
+ * A renewal stop only means "do not send a first go-live". It is not a payment to review.
+ * Use stopNeedsReview before emailing. Duplicate and live-twin stops still are.
  */
 export function planExistingMemberStop(input: {
   target: MemberRow
@@ -162,6 +165,11 @@ export function planExistingMemberStop(input: {
     }
   }
   return { stop: false }
+}
+
+/** True when a stop should be emailed as a payment to review. A renewal stop never is. */
+export function stopNeedsReview(stop: ExistingMemberStop): boolean {
+  return stop.stop === true && stop.reason !== 'renewal'
 }
 
 /** Renewal invoices: never a first purchase. */

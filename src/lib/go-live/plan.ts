@@ -399,6 +399,24 @@ export function blocksNewDoctor(input: {
   return reason === 'subscription_cycle' || reason === 'subscription_update' || reason === 'subscription_threshold'
 }
 
+export type FoundInvoiceCoverage = 'ok' | 'legacy' | 'missing'
+
+/**
+ * What reconciliation should do with a paid membership invoice that already matches a doctor.
+ * A finished or pre-automation listing is left alone.
+ * A normal renewal is left alone too, even when the welcome step was never logged:
+ * it is not a first go-live, and it is not a payment to review.
+ * A first payment whose go-live is still missing goes on to be finished, so a stuck signup is still emailed.
+ */
+export function planFoundInvoiceReconcile(input: {
+  billingReason: string | null | undefined
+  coverage: FoundInvoiceCoverage
+}): 'skip' | 'finish' {
+  if (input.coverage === 'ok' || input.coverage === 'legacy') return 'skip'
+  if (blocksNewDoctor({ billingReason: input.billingReason ?? null })) return 'skip'
+  return 'finish'
+}
+
 /** True only when a listing was found and it has no ok welcome step. An empty match is never this. */
 export function listingNeverGoneLive(input: { listingCount: number; welcomeOk: boolean }): boolean {
   return input.listingCount > 0 && input.welcomeOk !== true
