@@ -12,6 +12,7 @@ import { recordPortalLogin } from '@/lib/portal/login-ping';
 import { firstName } from '@/lib/portal/greeting';
 import { SavedItemsSeed } from '@/components/portal/saved-seed';
 import { SmsPromptBanner } from '@/components/doctor/SmsPromptBanner';
+import { TvPromoGate } from '@/components/doctor/TvPromoGate';
 import type { ApplicationGate } from '@/lib/applications/gate';
 import StaffScorecardFrame from './StaffScorecardFrame';
 import '@/styles/doctor-portal.css';
@@ -88,6 +89,17 @@ export default async function DoctorLayout({ children }: { children: React.React
             <OnboardingGate needsCall={needsCall} callStatus={callStatus} doctorName={firstName(ctx.fullName) === 'there' ? ctx.fullName : ctx.fullName} applicationGate={applicationGate as ApplicationGate | null}>
               <DoctorShell waiting={ctx.waitingVisits}>
                 {ctx.doctor?.id ? <SmsPromptBanner doctorId={ctx.doctor.id} /> : null}
+                {ctx.doctor?.id ? (
+                  <TvPromoGate
+                    userId={ctx.userId}
+                    email={ctx.email}
+                    doctorId={ctx.doctor.id}
+                    approved={ctx.doctor.is_approved}
+                    applicationGate={ctx.applicationGate}
+                    tier={ctx.membership.tier}
+                    status={ctx.membership.status}
+                  />
+                ) : null}
                 {children}
               </DoctorShell>
             </OnboardingGate>
