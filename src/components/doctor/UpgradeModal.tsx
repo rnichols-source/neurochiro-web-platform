@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { DOCTOR_PRO_FEATURES_FULL } from "@/lib/membership-value";
 import { doctorCheckoutPrice } from "@/lib/portal/checkout-price";
+import { useMemberPrice } from "@/components/doctor/MemberPriceProvider";
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -17,7 +18,10 @@ interface UpgradeModalProps {
 export default function UpgradeModal({ isOpen, onClose, currentTier = "free", userId, highlightFeature }: UpgradeModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const price = doctorCheckoutPrice();
+  const memberPrice = useMemberPrice();
+  const price = memberPrice
+    ? { monthly: memberPrice.monthlyShort, monthlyWithUnit: memberPrice.monthlySlash, lockLine: memberPrice.lockLine }
+    : doctorCheckoutPrice();
 
   const handleUpgrade = async () => {
     if (!userId) return;

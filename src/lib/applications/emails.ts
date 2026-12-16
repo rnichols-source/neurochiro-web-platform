@@ -1,3 +1,4 @@
+import { planDisplayName } from '../membership-levels.ts'
 import { escapeHtml } from '../students/html.ts'
 import { PORTAL_LOGIN_URL, REFERRAL_URL, REQUESTS_URL } from '../go-live/plan.ts'
 import { safeApplicationUrl } from './apply-nav.ts'
@@ -12,6 +13,7 @@ export type ApprovedWelcome = {
   lastName: string
   profileUrl: string
   plan: 'monthly' | 'annual' | null
+  membershipPlan?: string | null
   priceLabel: string | null
   amountLabel: string | null
   receiptUrl: string | null
@@ -53,9 +55,10 @@ export function approvedWelcomeEmail(input: ApprovedWelcome): Mail {
   const activate = input.activateUrl && input.activateUrl.startsWith('https://') ? input.activateUrl : PORTAL_LOGIN_URL
   const amount = input.amountLabel || input.priceLabel || ''
   const cycle = input.plan === 'annual' ? 'annual' : input.plan === 'monthly' ? 'monthly' : ''
+  const level = planDisplayName(input.membershipPlan) || 'Member'
   const started = cycle
-    ? `Your ${cycle} membership has started${amount ? ` (${escapeHtml(amount)})` : ''}.`
-    : `Your membership has started${amount ? ` (${escapeHtml(amount)})` : ''}.`
+    ? `Your ${level} membership, ${cycle}, has started${amount ? ` (${escapeHtml(amount)})` : ''}.`
+    : `Your ${level} membership has started${amount ? ` (${escapeHtml(amount)})` : ''}.`
   const receipt = receiptLink(input.receiptUrl)
   const receiptHtml = receipt
     ? ` Your receipt from Stripe: <a href="${escapeHtml(receipt)}">view receipt</a>.`
@@ -94,19 +97,20 @@ export function newCardEmail(to: string, firstName: string, cardUrl: string): Ma
   }
 }
 
-export function unpaidEmail(to: string, firstName: string, payUrl: string, kind: 'bank' | 'failed'): Mail {
+export function unpaidEmail(to: string, firstName: string, payUrl: string, kind: 'bank' | 'failed', membershipPlan?: string | null): Mail {
   const name = escapeHtml(firstName || 'there')
   const bank = kind === 'bank'
+  const level = planDisplayName(membershipPlan) || 'Member'
   return {
     to,
     subject: 'One step left to start your NeuroChiro membership',
     html: `
       <h1>Welcome, Dr. ${name}.</h1>
       <p>${bank
-        ? 'Your bank needs one extra confirmation before the membership starts. Use this secure Stripe link. Nothing else is charged until that step is finished.'
-        : 'The card payment did not go through, so the listing is not public. Use this secure Stripe link to start the membership.'}</p>
+        ? `Your bank needs one extra confirmation before your ${level} membership starts. Use this secure Stripe link. Nothing else is charged until that step is finished.`
+        : `The card payment did not go through, so the listing is not public. Use this secure Stripe link to start your ${level} membership.`}</p>
       ${button(payUrl, bank ? 'Confirm your card' : 'Pay with Stripe')}
-      <p>Your listing stays off the directory until that payment succeeds. Reply to this email if you need help.</p>
+      <p>Your listing stays off neurochiro.co until that payment succeeds. Reply to this email if you need help.</p>
       <p>After your membership starts, watch your onboarding videos (about 9 minutes). When you finish, you automatically get both interview booking links by email and text.</p>
       ${button(ONBOARDING_VIDEOS_URL, 'Watch your onboarding videos')}
     `,
@@ -125,6 +129,7 @@ export function approvedEmail(
     lastName: welcome?.lastName || firstName,
     profileUrl: welcome?.profileUrl || 'https://neurochiro.co/directory',
     plan: welcome?.plan || null,
+    membershipPlan: welcome?.membershipPlan || null,
     priceLabel: welcome?.priceLabel || null,
     amountLabel: welcome?.amountLabel || null,
     receiptUrl: welcome?.receiptUrl || null,

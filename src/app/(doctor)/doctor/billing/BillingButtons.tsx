@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { activeUsdDoctorPlan } from '@/lib/pricing';
+import { useMemberPrice } from '@/components/doctor/MemberPriceProvider';
 
 export function ManageBillingButton() {
   const [loading, setLoading] = useState(false);
@@ -53,7 +54,10 @@ export function ActivateProButtons() {
       setLoading(false);
     }
   }
-  const newMember = activeUsdDoctorPlan();
+  const memberPrice = useMemberPrice();
+  const newMember = memberPrice
+    ? { perMonth: memberPrice.monthlySlash, perYear: memberPrice.annualSlash }
+    : { perMonth: activeUsdDoctorPlan().perMonthSlash, perYear: activeUsdDoctorPlan().perYearSlash };
   return (
     <>
       <div className="flex flex-col gap-3 max-w-xs">

@@ -4,6 +4,8 @@ import { formStepFromRequest } from '@/lib/applications/answers'
 import { rememberApplicantReferral } from '@/lib/member-referrals/db'
 import { MEMBER_REF_COOKIE, persistedRef } from '@/lib/member-referrals/logic'
 import { isApplicationFlowEnabled } from '@/lib/applications/flag'
+import { extraOfficeCopy } from '@/lib/pricing'
+import { isDoctorPlanId, publicTierOffers } from '@/lib/membership-levels'
 import { loginPathWithReturn } from '@/lib/auth/safe-return-path'
 import { loadApplyState } from './actions'
 import { ApplyForm } from './ApplyForm'
@@ -13,7 +15,7 @@ export const dynamic = 'force-dynamic'
 export default async function ApplyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ canceled?: string; ref?: string; step?: string; part?: string; resume?: string }>
+  searchParams: Promise<{ canceled?: string; ref?: string; step?: string; part?: string; resume?: string; tier?: string; cycle?: string }>
 }) {
   if (!isApplicationFlowEnabled()) redirect('/doctor/dashboard')
   const state = await loadApplyState()
@@ -72,8 +74,10 @@ export default async function ApplyPage({
       referralCode={referralCode}
       referredBy={referredBy}
       initialCountry={state.country}
-      plans={state.plans.plans}
-      currency={state.plans.currency}
+      offers={publicTierOffers()}
+      initialTier={(isDoctorPlanId(params.tier) ? params.tier : state.application?.membershipPlan) || 'member'}
+      initialCycle={(params.cycle === 'annual' || params.cycle === 'monthly' ? params.cycle : state.application?.plan) || 'monthly'}
+      extraOffice={extraOfficeCopy()}
       initialStep={formStepFromRequest({
         ...restored,
         yearsInPractice: answers?.yearsInPractice,

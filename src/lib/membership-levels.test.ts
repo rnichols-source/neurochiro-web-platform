@@ -10,9 +10,11 @@ import {
   planFromPriceId,
   planToRecord,
   publicMembershipCopy,
+  publicTierOffers,
   upgradeCheckoutFields,
   upgradeCheckoutReady,
   upgradePriceId,
+  usdMemberPriceCopy,
 } from './membership-levels.ts'
 
 test('three public prices, annual is two months free', () => {
@@ -106,6 +108,45 @@ test('webhook plan recording prefers the new prices and leaves other products al
   }, env), null)
   assert.equal(planToRecord({ metadataRole: 'student', doctorMembershipCheckout: true }, env), null)
   assert.equal(planToRecord({ metadataType: 'doctor_membership_plan' }, env), null)
+  assert.equal(planToRecord({
+    metadataType: 'doctor_membership',
+    metadataPlan: 'growth',
+    priceId: 'price_growth_month',
+  }, env), 'growth')
+  assert.equal(planToRecord({
+    metadataType: 'doctor_membership',
+    metadataPlan: 'done_for_you',
+  }, env), 'done_for_you')
+  assert.equal(planToRecord({
+    metadataType: 'doctor_membership',
+    metadataPlan: 'member',
+    priceId: 'price_member_month',
+  }, { ...env, STRIPE_DOCTOR_MEMBER_MONTHLY_PRICE_ID: 'price_member_month' }), 'member')
+})
+
+test('application picker prices come from the configured Stripe price ids', () => {
+  const env = {
+    NODE_ENV: 'test',
+    STRIPE_DOCTOR_MEMBER_MONTHLY_PRICE_ID: 'price_member_month',
+    STRIPE_DOCTOR_MEMBER_ANNUAL_PRICE_ID: 'price_member_year',
+    STRIPE_DOCTOR_GROWTH_MONTHLY_PRICE_ID: 'price_growth_month',
+    STRIPE_DOCTOR_GROWTH_ANNUAL_PRICE_ID: 'price_growth_year',
+    STRIPE_DOCTOR_DONE_FOR_YOU_MONTHLY_PRICE_ID: 'price_dfy_month',
+    STRIPE_DOCTOR_DONE_FOR_YOU_ANNUAL_PRICE_ID: 'price_dfy_year',
+  } as NodeJS.ProcessEnv
+  const offers = publicTierOffers(env)
+  assert.deepEqual(offers.map((offer) => [offer.tier, offer.monthlyLabel, offer.annualLabel, offer.monthlyAvailable, offer.annualAvailable]), [
+    ['member', '$99/mo', '$990/yr', true, true],
+    ['growth', '$249/mo', '$2,490/yr', true, true],
+    ['done_for_you', '$499/mo', '$4,990/yr', true, true],
+  ])
+  assert.equal(offers[1]?.highlights[0], 'Everything in Member')
+  assert.equal(offers[2]?.highlights[0], 'Everything in Growth')
+  const copy = offers.flatMap((offer) => [offer.name, offer.summary, ...offer.highlights]).join('\n')
+  assert.equal(copy.includes('\u2014'), false)
+  assert.equal(copy.includes('\u2013'), false)
+  assert.equal(/neurochirodirectory\.com/i.test(copy), false)
+  assert.equal(/\bdirectory\b/i.test(copy), false)
 })
 
 test('a missing membership_plan column is ignored, other column errors are not', () => {
@@ -141,6 +182,22 @@ test('portal headline keeps the existing price and adds the level', () => {
     accessTier: 'free',
     plan: null,
   }), 'Free')
+})
+
+test('member price copy stays on the configured price when the price id is set', () => {
+  const after = Date.parse('2026-12-16T12:00:00Z')
+  const unset = usdMemberPriceCopy({ NODE_ENV: 'test' }, after)
+  assert.equal(unset.monthlyLong, '$199 per month')
+  assert.equal(unset.configured, false)
+  const set = usdMemberPriceCopy({
+    NODE_ENV: 'test',
+    STRIPE_DOCTOR_MEMBER_MONTHLY_PRICE_ID: 'price_member_month',
+    STRIPE_DOCTOR_MEMBER_ANNUAL_PRICE_ID: 'price_member_year',
+  }, after)
+  assert.equal(set.monthlyLong, '$99 per month')
+  assert.equal(set.annualLong, '$990 per year')
+  assert.equal(set.monthlySlash, '$99/month')
+  assert.equal(set.configured, true)
 })
 
 test('public membership copy stays calm and on neurochiro.co', () => {

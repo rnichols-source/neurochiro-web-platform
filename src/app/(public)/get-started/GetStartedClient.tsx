@@ -4,15 +4,16 @@ import { useEffect, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Loader2, Shield, Users, BarChart3, MessageSquare, Briefcase, Calendar, Star, Zap } from "lucide-react";
+import { ApplicationPlanPicker } from "@/components/applications/ApplicationPlanPicker";
 import { FlowProgress } from "@/components/applications/FlowProgress";
+import type { BillingCycle, DoctorPlanId, PublicTierOffer } from "@/lib/membership-levels";
 import { APPLICATION_SMS_CONSENT } from "@/lib/applications/consent";
 import { APPLICATION_COUNTRIES } from "@/lib/applications/countries";
 import { LISTING_PASSWORD_EMAIL } from "@/lib/applications/existing-listing";
 import { toApplicationE164 } from "@/lib/applications/phone";
 import { currencyForCountry } from "@/lib/applications/prices";
-import { extraOfficeCopy } from "@/lib/pricing";
 import { continueAfterAccount } from "@/lib/applications/resume-path";
-import { applicationPriceLine, changeCountryLabel, countryPagePath, currencyName, nextSignupCountry } from "@/lib/applications/visitor-country";
+import { changeCountryLabel, countryPagePath, currencyName, nextSignupCountry } from "@/lib/applications/visitor-country";
 import { COUNTRY_PAGES } from "@/lib/country-pages";
 import { withReferralQuery } from "@/lib/member-referrals/logic";
 import { createFreeAccount } from "./actions";
@@ -25,28 +26,33 @@ function GetStartedInner({
   referralSlug,
   referredBy,
   initialCountry,
-  visitorCountry,
   monthlyLabel,
   annualLabel,
+  extraOffice,
+  offers,
 }: {
   applicationFlow: boolean
   referralSlug: string
   referredBy: string | null
   initialCountry: string
-  visitorCountry: string | null
   monthlyLabel: string
   annualLabel: string
+  extraOffice: string
+  offers: PublicTierOffer[]
 }) {
   const searchParams = useSearchParams();
   const paramRole = searchParams.get("role") as Role | null;
   const paramChiroscore = searchParams.get("chiroscore");
   const paramCity = searchParams.get("city");
   const paramState = searchParams.get("state");
-  const paramPlan = searchParams.get("plan") === "annual" ? "annual" : "monthly";
+  const paramPlan = searchParams.get("cycle") === "annual" || searchParams.get("plan") === "annual" ? "annual" : "monthly";
+  const paramTier = searchParams.get("tier");
+  const startingTier: DoctorPlanId = paramTier === "growth" || paramTier === "done_for_you" ? paramTier : "member";
   const referralCode = searchParams.get("ref") || referralSlug || "";
-  const continuePath = withReferralQuery("/doctor/apply?step=2", referralCode);
 
   const [role, setRole] = useState<Role>(paramRole === "student" ? "student" : "doctor");
+  const [tier, setTier] = useState<DoctorPlanId>(startingTier);
+  const [cycle, setCycle] = useState<BillingCycle>(paramPlan);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -62,6 +68,7 @@ function GetStartedInner({
   const [checkEmail, setCheckEmail] = useState(false);
   const [success, setSuccess] = useState(false);
   const doctorFlow = applicationFlow && role === "doctor";
+  const continuePath = withReferralQuery(`/doctor/apply?step=2&tier=${tier}&cycle=${cycle}`, referralCode);
   const currency = currencyForCountry(country);
 
   useEffect(() => {
@@ -76,12 +83,18 @@ function GetStartedInner({
     select.focus();
     try { select.showPicker?.(); } catch { /* picker needs a user gesture on some browsers */ }
   };
-  const priceLine = applicationPriceLine({
-    country,
-    visitorCountry,
-    touched: countryTouched,
-    extraOffice: currency === "USD" ? extraOfficeCopy() : "",
-  });
+  function chooseTier(next: DoctorPlanId) {
+    const offer = offers.find((item) => item.tier === next);
+    if (!offer) return;
+    if (cycle === "annual" ? !offer.annualAvailable : !offer.monthlyAvailable) return;
+    setTier(next);
+  }
+  function chooseCycle(next: BillingCycle) {
+    const offer = offers.find((item) => item.tier === tier);
+    const open = offer ? (next === "annual" ? offer.annualAvailable : offer.monthlyAvailable) : false;
+    setCycle(next);
+    if (!open) setTier("member");
+  }
   const countryPage = countryPagePath(country);
   const countryPageName = countryPage ? COUNTRY_PAGES[country]?.name : null;
 
@@ -216,6 +229,18 @@ function GetStartedInner({
 
   return (
     <div className="nc-flow-page min-h-dvh overflow-x-hidden bg-neuro-cream pt-24 pb-32">
+      {doctorFlow ? (
+        <div className="mx-auto mb-6 max-w-5xl px-4">
+          <ApplicationPlanPicker
+            offers={offers}
+            tier={tier}
+            cycle={cycle}
+            extraOffice={extraOffice}
+            onTier={chooseTier}
+            onCycle={chooseCycle}
+          />
+        </div>
+      ) : null}
       <div className="max-w-md mx-auto px-4 sm:px-6">
         {/* Contextual Banners */}
         {paramChiroscore && (
@@ -250,7 +275,7 @@ function GetStartedInner({
           </h1>
           <p className="text-gray-500">
             {doctorFlow
-              ? "This is step 1 of 4. Next is how you practice, then your office, then a plan and a card. The card is not charged unless you are approved."
+              ? "This is step 1 of 4. Your level is chosen above. Next is how you practice, then your office, then the card. The card is not charged unless you are approved. You can change the level before you pay."
               : role === "doctor"
               ? "Full practice growth. Personal onboarding. Weekly promotion."
               : "Career tools, mentorship, and a monthly call with Dr. Ray."}
@@ -259,10 +284,8 @@ function GetStartedInner({
 
         {doctorFlow ? (
           <>
-            <div className="mb-4" data-testid="application-price">
-              <p className="text-base text-neuro-navy/70">
-                {priceLine}
-              </p>
+            <div className="mb-4">
+              <p className="text-base text-neuro-navy/70">Prices above are in US dollars. You pay the level you select, only if you are approved.</p>
               <button
                 type="button"
                 onClick={changeCountry}
@@ -344,7 +367,7 @@ function GetStartedInner({
                   ))}
                 </select>
               </label>
-              <p className="text-sm text-neuro-navy/80">Currency: {currencyName(currency)} ({currency}). It updates as soon as you choose a country.</p>
+              <p className="text-sm text-neuro-navy/80">Office country: {currencyName(currency)} ({currency}). Membership prices on this page are in US dollars.</p>
               <label className="flex min-h-11 items-start gap-3 text-base text-neuro-navy">
                 <input
                   type="checkbox"
@@ -406,21 +429,23 @@ export default function GetStartedClient({
   referralSlug = "",
   referredBy = null,
   initialCountry = "US",
-  visitorCountry = null,
   monthlyLabel,
   annualLabel,
+  extraOffice,
+  offers,
 }: {
   applicationFlow: boolean
   referralSlug?: string
   referredBy?: string | null
   initialCountry?: string
-  visitorCountry?: string | null
   monthlyLabel: string
   annualLabel: string
+  extraOffice: string
+  offers: PublicTierOffer[]
 }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-neuro-cream flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-neuro-orange" /></div>}>
-      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} initialCountry={initialCountry} visitorCountry={visitorCountry} monthlyLabel={monthlyLabel} annualLabel={annualLabel} />
+      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} initialCountry={initialCountry} monthlyLabel={monthlyLabel} annualLabel={annualLabel} extraOffice={extraOffice} offers={offers} />
     </Suspense>
   );
 }

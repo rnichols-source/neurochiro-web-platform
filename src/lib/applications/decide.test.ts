@@ -43,11 +43,13 @@ function application(overrides: Partial<ApplicationRecord> = {}): ApplicationRec
   }
 }
 
-function billing(result: ChargeResult | Error): { port: BillingPort; calls: string[] } {
+function billing(result: ChargeResult | Error): { port: BillingPort; calls: string[]; metadata: Record<string, string>[] } {
   const calls: string[] = []
+  const metadata: Record<string, string>[] = []
   const port: BillingPort = {
     async createSubscription(input) {
       calls.push(`create:${input.idempotencyKey}:${input.priceId}`)
+      metadata.push(input.metadata)
       if (result instanceof Error) throw result
       return result
     },
@@ -55,16 +57,17 @@ function billing(result: ChargeResult | Error): { port: BillingPort; calls: stri
       calls.push(`detach:${id}`)
     },
   }
-  return { port, calls }
-}
+    return { port, calls, metadata }
+  }
 
 describe('approve a doctor application', () => {
   it('starts the membership, publishes the listing, and emails the onboarding link', async () => {
-    const { port, calls } = billing({
+    const { port, calls, metadata } = billing({
       subscriptionId: 'sub_123',
       status: 'active',
       hostedInvoiceUrl: null,
       paymentState: 'paid',
+      amountLabel: '$99.00',
     })
     const decision = await approveApplication(application(), port, NOW, 'Looks like a fit')
     assert.equal(decision.ok, true)
@@ -78,6 +81,54 @@ describe('approve a doctor application', () => {
     assert.equal(decision.email?.to, 'ada@example.com')
     assert.match(decision.email?.html || '', new RegExp(ONBOARDING_VIDEOS_URL.replace(/[.]/g, '\\.')))
     assert.deepEqual(calls, ['create:doctor-app-sub-app-1-0:price_usd_monthly'])
+    assert.equal(metadata[0]?.plan, 'member')
+    assert.equal(metadata[0]?.priceId, 'price_usd_monthly')
+    assert.equal(metadata[0]?.type, 'doctor_membership')
+    assert.equal(decision.doctor?.membership_plan, 'member')
+    assert.match(decision.email?.html || '', /Your Member membership, monthly, has started \(\$99\.00\)/)
+    assert.doesNotMatch(decision.email?.html || '', /\$199/)
+  })
+
+  it('charges the growth or done for you price saved on the application', async () => {
+    const growth = billing({
+      subscriptionId: 'sub_growth',
+      status: 'active',
+      hostedInvoiceUrl: null,
+      paymentState: 'paid',
+      amountLabel: '$2,490.00',
+    })
+    const growthDecision = await approveApplication(application({
+      plan: 'annual',
+      membershipPlan: 'growth',
+      stripePriceId: 'price_growth_year',
+      priceLabel: '$2,490 per year',
+    }), growth.port, NOW, '')
+    assert.equal(growthDecision.ok, true)
+    assert.equal(growthDecision.doctor?.membership_plan, 'growth')
+    assert.equal(growth.metadata[0]?.plan, 'growth')
+    assert.equal(growth.metadata[0]?.billing, 'annual')
+    assert.equal(growth.metadata[0]?.priceId, 'price_growth_year')
+    assert.match(growthDecision.email?.html || '', /Your Growth membership, annual, has started \(\$2,490\.00\)/)
+
+    const done = billing({
+      subscriptionId: 'sub_dfy',
+      status: 'active',
+      hostedInvoiceUrl: null,
+      paymentState: 'paid',
+      amountLabel: '$499.00',
+    })
+    const doneDecision = await approveApplication(application({
+      plan: 'monthly',
+      membershipPlan: 'done_for_you',
+      stripePriceId: 'price_dfy_month',
+      priceLabel: '$499 per month',
+    }), done.port, NOW, '')
+    assert.equal(doneDecision.doctor?.membership_plan, 'done_for_you')
+    assert.equal(done.metadata[0]?.plan, 'done_for_you')
+    assert.equal(done.metadata[0]?.priceId, 'price_dfy_month')
+    assert.match(doneDecision.email?.html || '', /Your Done For You membership, monthly, has started \(\$499\.00\)/)
+    assert.doesNotMatch(doneDecision.email?.html || '', /\$99/)
+    assert.doesNotMatch(doneDecision.email?.html || '', /\$199/)
   })
 
   it('keeps the listing hidden and emails a Stripe confirmation link when the bank needs a step', async () => {

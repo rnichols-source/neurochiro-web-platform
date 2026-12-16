@@ -11,6 +11,8 @@
  * is this ladder and does not change anyone's Stripe price.
  */
 
+import { activeUsdDoctorPlan } from './pricing.ts'
+
 export const DOCTOR_PLAN_IDS = ['member', 'growth', 'done_for_you'] as const
 export type DoctorPlanId = (typeof DOCTOR_PLAN_IDS)[number]
 export type UpgradePlanId = 'growth' | 'done_for_you'
@@ -83,6 +85,21 @@ export type PlanCard = {
   highlights: string[]
 }
 
+/** Prices and benefits for the application picker. Built on the server from the Stripe price ids. */
+export type PublicTierOffer = {
+  tier: DoctorPlanId
+  name: string
+  eyebrow: string
+  summary: string
+  highlights: string[]
+  monthlyLabel: string
+  annualLabel: string
+  monthlyLong: string
+  annualLong: string
+  monthlyAvailable: boolean
+  annualAvailable: boolean
+}
+
 export function formatPlanMoney(amount: number): string {
   return `$${amount.toLocaleString('en-US')}`
 }
@@ -95,6 +112,50 @@ export function membershipCallUrl(env: NodeJS.ProcessEnv = process.env): string 
 export function memberPriceId(cycle: BillingCycle, env: NodeJS.ProcessEnv = process.env): string {
   const value = (env[MEMBER_PRICE_ENV[cycle]] || '').trim()
   return value.startsWith('price_') ? value : ''
+}
+
+/**
+ * Words and amounts for the new Member price.
+ * Call this on the server. The price id env vars are not available in the browser,
+ * so a client that calls this falls back to the older public rate.
+ */
+export type MemberPriceCopy = {
+  monthly: number
+  annual: number
+  monthlyLong: string
+  annualLong: string
+  monthlyShort: string
+  annualShort: string
+  monthlySlash: string
+  annualSlash: string
+  lockLine: string
+  configured: boolean
+}
+
+export function usdMemberPriceCopy(env: NodeJS.ProcessEnv = process.env, now: number = Date.now()): MemberPriceCopy {
+  const monthlyOn = Boolean(memberPriceId('monthly', env))
+  const annualOn = Boolean(memberPriceId('annual', env))
+  const legacy = activeUsdDoctorPlan(now)
+  const member = DOCTOR_MEMBERSHIP_PRICES.member
+  const monthly = monthlyOn ? member.monthly : legacy.monthly
+  const annual = annualOn ? member.annual : legacy.annual
+  const monthlyLong = monthlyOn ? '$99 per month' : legacy.perMonthLong
+  const annualLong = annualOn ? '$990 per year' : legacy.perYearLong
+  const monthlyShort = monthlyOn ? '$99' : legacy.monthlyDollars
+  const monthlySlash = monthlyOn ? '$99/month' : legacy.perMonthSlash
+  const annualSlash = annualOn ? '$990/year' : legacy.perYearSlash
+  return {
+    monthly,
+    annual,
+    monthlyLong,
+    annualLong,
+    monthlyShort,
+    annualShort: annualOn ? '$990' : legacy.annualDollars,
+    monthlySlash,
+    annualSlash,
+    lockLine: `${monthlySlash} or ${annualSlash}`,
+    configured: monthlyOn || annualOn,
+  }
 }
 
 export function planPriceId(plan: DoctorPlanId, cycle: BillingCycle, env: NodeJS.ProcessEnv = process.env): string {
@@ -248,6 +309,31 @@ export function upgradeCheckoutFields(input: {
     metadata,
     subscription_data: { metadata: { ...metadata } },
   }
+}
+
+export function publicTierOffers(env: NodeJS.ProcessEnv = process.env): PublicTierOffer[] {
+  const memberCopy = usdMemberPriceCopy(env)
+  return PLAN_CARDS.map((card) => {
+    const price = DOCTOR_MEMBERSHIP_PRICES[card.id]
+    const monthlyOn = Boolean(planPriceId(card.id, 'monthly', env))
+    const annualOn = Boolean(planPriceId(card.id, 'annual', env))
+    const memberFallback = card.id === 'member'
+    const monthlyAmount = formatPlanMoney(price.monthly)
+    const annualAmount = formatPlanMoney(price.annual)
+    return {
+      tier: card.id,
+      name: card.name,
+      eyebrow: card.eyebrow,
+      summary: card.summary,
+      highlights: card.highlights.slice(0, 4),
+      monthlyLabel: monthlyOn ? `${monthlyAmount}/mo` : memberFallback ? memberCopy.monthlySlash : `${monthlyAmount}/mo`,
+      annualLabel: annualOn ? `${annualAmount}/yr` : memberFallback ? memberCopy.annualSlash : `${annualAmount}/yr`,
+      monthlyLong: monthlyOn ? `${monthlyAmount} per month` : memberFallback ? memberCopy.monthlyLong : `${monthlyAmount} per month`,
+      annualLong: annualOn ? `${annualAmount} per year` : memberFallback ? memberCopy.annualLong : `${annualAmount} per year`,
+      monthlyAvailable: monthlyOn || memberFallback,
+      annualAvailable: annualOn || memberFallback,
+    }
+  })
 }
 
 export const PLAN_CARDS: PlanCard[] = [

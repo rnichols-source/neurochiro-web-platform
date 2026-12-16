@@ -181,12 +181,19 @@ export function applicationPriceLine(input: {
   touched?: boolean
   /** extraOfficeCopy() text for USD, empty when none. */
   extraOffice?: string
+  /** Server-computed USD labels. Required for the browser, which cannot see Stripe price ids. */
+  usdMonthly?: string
+  usdAnnual?: string
   now?: number
 }): string {
   const code = normalizeApplicationCountry(input.country) || 'US'
   const currency = currencyForCountry(code)
-  const monthly = knownPlanLabel(currency, 'monthly', input.now)
-  const annual = knownPlanLabel(currency, 'annual', input.now)
+  const monthly = currency === 'USD' && input.usdMonthly
+    ? input.usdMonthly
+    : knownPlanLabel(currency, 'monthly', input.now)
+  const annual = currency === 'USD' && input.usdAnnual
+    ? input.usdAnnual
+    : knownPlanLabel(currency, 'annual', input.now)
   if (currency === 'USD') {
     const extra = (input.extraOffice || '').trim()
     const visitor = normalizeIso(input.visitorCountry)

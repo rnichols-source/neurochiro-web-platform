@@ -2,8 +2,9 @@
 
 import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ApplicationPlanPicker } from '@/components/applications/ApplicationPlanPicker'
 import { FlowProgress } from '@/components/applications/FlowProgress'
-import { extraOfficeCopy } from '@/lib/pricing'
+import type { BillingCycle, DoctorPlanId, PublicTierOffer } from '@/lib/membership-levels'
 import { applyStepPath } from '@/lib/applications/apply-nav'
 import {
   composeHeardAbout,
@@ -17,8 +18,7 @@ import { applicationSmsConsentError, APPLICATION_SMS_CONSENT } from '@/lib/appli
 import { APPLICATION_COUNTRIES } from '@/lib/applications/countries'
 import { flowStepLabel, type ApplicationFlowStep } from '@/lib/applications/flow-steps'
 import { applicationMobileHelper, toApplicationE164 } from '@/lib/applications/phone'
-import type { BillingCycle, DoctorCurrency } from '@/lib/applications/prices'
-import { plansForCountry, prepareCardSetup, saveApplyStep, type PlanChoice } from './actions'
+import { prepareCardSetup, saveApplyStep } from './actions'
 
 const CardSetup = dynamic(
   () => import('@/components/applications/CardSetup').then((mod) => mod.CardSetup),
@@ -54,8 +54,10 @@ export function ApplyForm({
   referralCode,
   referredBy,
   initialCountry,
-  plans: startingPlans,
-  currency: startingCurrency,
+  offers,
+  initialTier,
+  initialCycle,
+  extraOffice,
   initial,
   initialStep,
 }: {
@@ -66,8 +68,10 @@ export function ApplyForm({
   referralCode: string
   referredBy: string | null
   initialCountry: string
-  plans: PlanChoice[]
-  currency: DoctorCurrency
+  offers: PublicTierOffer[]
+  initialTier: DoctorPlanId
+  initialCycle: BillingCycle
+  extraOffice: string
   initial: Initial
   initialStep: 1 | 2 | 3
 }) {
@@ -83,9 +87,8 @@ export function ApplyForm({
   const [referrerName, setReferrerName] = useState(initial.referrerName || '')
   const [heardChoice, setHeardChoice] = useState(heard.choice)
   const [heardOther, setHeardOther] = useState(heard.other)
-  const [plan, setPlan] = useState<BillingCycle>(startingPlans.find((choice) => choice.available)?.cycle || 'monthly')
-  const [plans, setPlans] = useState(startingPlans)
-  const [currency, setCurrency] = useState(startingCurrency)
+  const [plan, setPlan] = useState<BillingCycle>(initialCycle === 'annual' ? 'annual' : 'monthly')
+  const [tier, setTier] = useState<DoctorPlanId>(initialTier || 'member')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [clientSecret, setClientSecret] = useState('')
@@ -95,8 +98,9 @@ export function ApplyForm({
   const initialStepRef = useRef(initialStep)
   const flowStep: ApplicationFlowStep = step === 1 ? 2 : step === 2 ? 3 : 4
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || ''
-  const selectedPlan = plans.find((choice) => choice.cycle === plan) || plans[0]
-  const chargeCopy = chargeCopyFromLabel(selectedPlan?.label || '', plan)
+  const selectedOffer = offers.find((offer) => offer.tier === tier) || offers[0]
+  const tierOpen = selectedOffer ? (plan === 'annual' ? selectedOffer.annualAvailable : selectedOffer.monthlyAvailable) : false
+  const chargeCopy = chargeCopyFromLabel(plan === 'annual' ? selectedOffer?.annualLong || '' : selectedOffer?.monthlyLong || '', plan)
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -183,13 +187,25 @@ export function ApplyForm({
     })
   }
 
-  async function onCountry(country: string) {
+  function onCountry(country: string) {
     set('country', country)
     setClientSecret('')
-    const next = await plansForCountry(country)
-    setCurrency(next.currency)
-    setPlans(next.plans)
-    setPlan((current) => next.plans.some((choice) => choice.cycle === current) ? current : (next.plans[0]?.cycle || current))
+  }
+
+  function chooseTier(next: DoctorPlanId) {
+    const offer = offers.find((item) => item.tier === next)
+    if (!offer) return
+    if (plan === 'annual' ? !offer.annualAvailable : !offer.monthlyAvailable) return
+    setTier(next)
+    setClientSecret('')
+  }
+
+  function chooseCycle(next: BillingCycle) {
+    const offer = offers.find((item) => item.tier === tier)
+    const open = offer ? (next === 'annual' ? offer.annualAvailable : offer.monthlyAvailable) : false
+    setPlan(next)
+    if (!open) setTier('member')
+    setClientSecret('')
   }
 
   async function onSubmit(event: FormEvent) {
@@ -207,7 +223,7 @@ export function ApplyForm({
       return
     }
     if (step === 1 || step === 2) {
-      const saved = await saveApplyStep(step, { referralCode, referrerName, answers: answers() })
+      const saved = await saveApplyStep(step, { referralCode, referrerName, answers: answers(), membershipPlan: tier, billingCycle: plan })
       if (saved.error) {
         showError(saved.error)
         setLoading(false)
@@ -239,8 +255,14 @@ export function ApplyForm({
       setLoading(false)
       return
     }
+    if (!tierOpen) {
+      showError('That level is not open yet. Choose another level.')
+      setLoading(false)
+      return
+    }
     const result = await prepareCardSetup({
       plan,
+      membershipPlan: tier,
       referralCode,
       referrerName,
       answers: { ...answers(), mobile: mobile || values.mobile },
@@ -266,22 +288,30 @@ export function ApplyForm({
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className={`nc-flow-page mx-auto max-w-2xl space-y-5 overflow-x-hidden px-4 py-6 ${clientSecret ? 'pb-44' : 'pb-40'}`}>
+    <form noValidate onSubmit={onSubmit} className={`nc-flow-page mx-auto max-w-5xl space-y-5 overflow-x-hidden px-4 py-6 ${clientSecret ? 'pb-44' : 'pb-40'}`}>
       <div>
         <p className="text-sm font-bold text-neuro-navy">NeuroChiro</p>
         <FlowProgress step={flowStep} />
         <h1 className="mt-1 text-2xl font-bold text-neuro-navy">{flowStepLabel(flowStep)}</h1>
         <p className="mt-2 text-base text-neuro-navy/80">
           {doctorName && step === 1 ? `Your account is saved, Dr. ${doctorName}. ` : ''}
-          {step === 1 ? 'How you practice. This stays saved if you leave.' : null}
-          {step === 2 ? 'Your office. This stays saved if you leave.' : null}
-          {step === 3 ? `${chargeCopy} Currency: ${currency}.` : null}
+          {step === 1 ? 'How you practice. This stays saved if you leave. You can change your level before you pay.' : null}
+          {step === 2 ? 'Your office. This stays saved if you leave. You can change your level before you pay.' : null}
+          {step === 3 ? chargeCopy : null}
         </p>
       </div>
       {resumed ? <p className="rounded-xl bg-white px-3 py-2 text-base font-bold text-neuro-navy">Pick up where you left off</p> : null}
       {referredBy ? <p className="rounded-xl bg-white px-3 py-2 text-base text-neuro-navy">Referred by {referredBy}</p> : null}
       {canceled ? <p className="rounded-xl bg-white p-3 text-base">The card form was closed. You can try again when you are ready.</p> : null}
       {error ? <p className="text-base font-bold text-red-700">{error}</p> : null}
+      <ApplicationPlanPicker
+        offers={offers}
+        tier={tier}
+        cycle={plan}
+        extraOffice={extraOffice}
+        onTier={chooseTier}
+        onCycle={chooseCycle}
+      />
 
       {step === 1 ? (
         <>
@@ -372,7 +402,7 @@ export function ApplyForm({
           </label>
           <label className="block text-base font-bold">
             Country
-            <select required autoComplete="country" value={values.country} onChange={(event) => void onCountry(event.target.value)} className={fieldClass}>
+            <select required autoComplete="country" value={values.country} onChange={(event) => onCountry(event.target.value)} className={fieldClass}>
               {APPLICATION_COUNTRIES.map((country) => (
                 <option key={country.code} value={country.code}>{country.name}</option>
               ))}
@@ -391,27 +421,7 @@ export function ApplyForm({
 
       {step === 3 ? (
         <>
-          <fieldset>
-            <legend className="text-base font-bold">Membership in {currency}. {currency === 'USD' && extraOfficeCopy() ? `Price for your first office. ${extraOfficeCopy()}` : 'Per office.'}</legend>
-            {plans.length === 0 ? (
-              <p className="mt-2 text-base text-neuro-navy">Membership prices for {currency} are not available yet.</p>
-            ) : (
-              <div className="mt-2 space-y-2">
-                {plans.map((choice) => (
-                  <label key={choice.cycle} className="flex min-h-11 items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-base">
-                    <input
-                      type="radio"
-                      name="plan"
-                      checked={plan === choice.cycle}
-                      onChange={() => { setPlan(choice.cycle); setClientSecret('') }}
-                    />
-                    <span>{choice.cycle === 'monthly' ? `Monthly: ${choice.label}, 6-month commitment` : `Annual: ${choice.label}, 12 months up front`}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </fieldset>
-          {selectedPlan ? <p className="rounded-xl bg-white px-3 py-3 text-base font-bold text-neuro-navy">{chargeCopy}</p> : null}
+          <p className="rounded-xl bg-white px-3 py-3 text-base font-bold text-neuro-navy">{chargeCopy}</p>
           <label className="block text-base font-bold">
             Mobile number
             <input
@@ -452,7 +462,7 @@ export function ApplyForm({
             <span>
               <span className="font-bold">Required. </span>
               I agree to the{' '}
-              <a href="/membership-agreement" target="_blank" rel="noopener noreferrer" className="font-bold underline">NeuroChiro Pro Membership Agreement</a>
+              <a href="/membership-agreement" target="_blank" rel="noopener noreferrer" className="font-bold underline">NeuroChiro Membership Agreement</a>
               {plan === 'monthly' ? ', including the 6-month commitment on the monthly plan' : ''}. I will sign it from the link in my welcome email.
             </span>
           </label>
@@ -477,7 +487,7 @@ export function ApplyForm({
                 {loading ? 'Saving…' : 'Continue'}
               </button>
             ) : (
-              <button type="submit" disabled={loading || !selectedPlan?.available} className="min-h-11 w-full rounded-xl bg-neuro-orange px-4 text-base font-bold text-white disabled:opacity-60">
+              <button type="submit" disabled={loading || !tierOpen} className="min-h-11 w-full rounded-xl bg-neuro-orange px-4 text-base font-bold text-white disabled:opacity-60">
                 {loading ? 'Opening the card form…' : 'Continue to card'}
               </button>
             )}

@@ -16,7 +16,6 @@ import { isProfileGated } from "@/lib/profile-gating";
 import ContactGateCTA from "@/components/directory/ContactGateCTA";
 import Image from "next/image";
 import { getEpisodeByDoctorSlug } from "../../spotlight/spotlight-data";
-import { doctorCheckoutPrice } from "@/lib/portal/checkout-price";
 import { displayAddress, nameInitials, uniqueLabels } from "@/lib/profile-display";
 import { toGoogleReviewsLink } from "@/lib/google-reviews-link";
 import { credentialedName, doctorFormalName, isPracticeListing, listingCardCopy, listingDisplayName, listingPhotos, parseCoOwners, sameListingPerson, type CoOwner } from "@/lib/listing-display";
@@ -88,8 +87,7 @@ function CoOwnerRow({ owners, bannerUrl }: { owners: CoOwner[]; bannerUrl?: stri
   );
 }
 
-export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs = [], cityDoctorCount = 0, nearbyDoctors = [], citySearchVolume = 0, stories = [], badgeIds = [] }: { doctor: any; slug: string; seminars?: any[]; jobs?: any[]; cityDoctorCount?: number; nearbyDoctors?: any[]; citySearchVolume?: number; stories?: { id: string; patient_first_name?: string | null; condition_before?: string | null; outcome_after?: string | null; story_text?: string | null }[]; badgeIds?: string[] }) {
-  const checkoutPrice = doctorCheckoutPrice();
+export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs = [], cityDoctorCount = 0, nearbyDoctors = [], citySearchVolume = 0, stories = [], badgeIds = [], memberPriceLabel = "$99/month" }: { doctor: any; slug: string; seminars?: any[]; jobs?: any[]; cityDoctorCount?: number; nearbyDoctors?: any[]; citySearchVolume?: number; stories?: { id: string; patient_first_name?: string | null; condition_before?: string | null; outcome_after?: string | null; story_text?: string | null }[]; badgeIds?: string[]; memberPriceLabel?: string }) {
   const { toggleSave, isSaved } = useUserPreferences();
   const [copied, setCopied] = useState(false);
   const [session, setSession] = useState<any>(null);
@@ -623,7 +621,7 @@ export default function DoctorProfileClient({ doctor, slug, seminars = [], jobs 
               <p style={{ fontWeight: 900, fontSize: 14, color: "#1E2D3B" }}>This is how patients see your profile</p>
               <p style={{ fontSize: 12, color: "#718096", marginTop: 4 }}>Your phone, website, and booking link are hidden. Upgrade to Pro so patients can reach you.</p>
             </div>
-            <Link href="/doctor/billing" style={{ padding: "12px 24px", background: "#D66829", color: "white", borderRadius: 12, fontWeight: 800, fontSize: 13, textDecoration: "none", whiteSpace: "nowrap" }}>Upgrade to Pro, {checkoutPrice.monthlyWithUnit}</Link>
+            <Link href="/doctor/billing" style={{ padding: "12px 24px", background: "#D66829", color: "white", borderRadius: 12, fontWeight: 800, fontSize: 13, textDecoration: "none", whiteSpace: "nowrap" }}>Upgrade to Member, {memberPriceLabel}</Link>
           </div>
         </Section>
       )}

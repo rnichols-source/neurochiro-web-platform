@@ -41,7 +41,7 @@ export function ApplicationsClient({
     if (row.paymentReceived) {
       return window.confirm(`Publish ${row.name}'s profile? The card will not be charged again. They will get an email.`)
     }
-    return window.confirm(`Charge ${row.name} (${row.priceLabel}) and publish the profile? They will get an email.`)
+    return window.confirm(`Charge ${row.name} for ${row.plan} (${row.priceLabel}) and publish the profile? They will get an email.`)
   }
 
   async function run(id: string, kind: 'approve' | 'decline') {
@@ -90,7 +90,7 @@ export function ApplicationsClient({
             <p className="text-sm font-bold">{row.status.replaceAll('_', ' ')}</p>
           </div>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
-            <div><dt className="font-bold">Plan</dt><dd>{row.plan} · {row.priceLabel}</dd></div>
+            <div><dt className="font-bold">Plan</dt><dd>{row.plan}. {row.priceLabel}</dd></div>
             <div><dt className="font-bold">Card on file</dt><dd>{row.cardOnFile ? 'Yes' : 'No'}</dd></div>
             <div><dt className="font-bold">Step reached</dt><dd>{row.stoppedAt}</dd></div>
             <div><dt className="font-bold">Last activity</dt><dd>{activityLabel(row.lastActivity)}</dd></div>

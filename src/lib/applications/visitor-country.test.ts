@@ -137,6 +137,17 @@ test('price modes: who gets a local price, who stays on USD', () => {
   for (const code of ['US', 'IN', 'OTHER', 'ZZ']) assert.equal(hasLocalPrice(code), false)
 })
 
+test('application price line keeps the server USD labels', () => {
+  const text = applicationPriceLine({
+    country: 'US',
+    extraOffice: 'Each additional office is $99/month or $990/year.',
+    usdMonthly: '$99 per month',
+    usdAnnual: '$990 per year',
+    now: Date.UTC(2026, 11, 3),
+  })
+  assert.equal(text, 'Prices in USD. $99 per month or $990 per year for your first office. Each additional office is $99/month or $990/year.')
+})
+
 test('application price line: US unchanged, everyone else sees price, currency name and a clear note', () => {
   const line = (country: string, extra = '', more: { visitorCountry?: string | null; touched?: boolean } = {}) =>
     applicationPriceLine({ country, extraOffice: extra, ...more, now: Date.UTC(2026, 11, 3) })

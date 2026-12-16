@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { bannerDismissedAt, countGrantedReferrals, loadMemberById } from './db.ts'
+import { usdMemberPriceCopy } from '../membership-levels.ts'
 import {
   bannerCopy,
   cardExplanation,
@@ -34,13 +35,14 @@ export async function loadMemberInvite(doctorId: string): Promise<MemberInvite |
       countGrantedReferrals(member.id),
       bannerDismissedAt(member.id),
     ])
-    const banner = bannerCopy(now)
+    const memberMonthly = usdMemberPriceCopy().monthlySlash
+    const banner = bannerCopy(now, memberMonthly)
     return {
       url,
       message: inviteMessage(url, now),
       title: banner.title,
       body: banner.body,
-      explanation: cardExplanation(now),
+      explanation: cardExplanation(now, memberMonthly),
       countLabel: rewardCountLabel(granted),
       dismissed: Boolean(dismissedAt),
     }

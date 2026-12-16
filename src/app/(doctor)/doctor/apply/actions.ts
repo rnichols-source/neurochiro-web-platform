@@ -9,19 +9,14 @@ import { chargeCopyFromLabel } from '@/lib/applications/charge-copy'
 import { clientGapMessage, gapsBeforeCard } from '@/lib/applications/checklist'
 import { ensureSignupDoctor } from '@/lib/applications/signup-doctor'
 import { isApplicationFlowEnabled } from '@/lib/applications/flag'
-import { currencyForCountry, planLabel, priceIdFor, type BillingCycle, type DoctorCurrency } from '@/lib/applications/prices'
+import { currencyForCountry, type BillingCycle } from '@/lib/applications/prices'
+import { applicationChargePriceId, applicationPriceLabel } from '@/lib/applications/tier-choice'
+import { isDoctorPlanId, planDisplayName, planPriceId, type DoctorPlanId } from '@/lib/membership-levels'
 import { ensureDraftApplication, loadApplicationByDoctor, saveAnswers, saveDraftStep, savePlan } from '@/lib/applications/store'
 import { rememberApplicantReferral } from '@/lib/member-referrals/db'
 import { MEMBER_REF_COOKIE, persistedRef } from '@/lib/member-referrals/logic'
 import { cookies } from 'next/headers'
 import { AGREEMENT_VERSION } from '@/lib/membership-agreement/text'
-
-export type PlanChoice = {
-  cycle: BillingCycle
-  label: string
-  available: boolean
-  priceId: string
-}
 
 async function requireDoctor() {
   const supabase = createServerSupabase()
@@ -48,21 +43,12 @@ async function requireDoctor() {
   return { user, doctor, email: user.email || doctor.email || '' }
 }
 
-export async function plansForCountry(country: string): Promise<{ currency: DoctorCurrency; plans: PlanChoice[] }> {
-  const currency = currencyForAnswers(country || 'US')
-  const cycles: BillingCycle[] = ['monthly', 'annual']
-  const plans = await Promise.all(cycles.map(async (cycle) => {
-    const priceId = priceIdFor(currency, cycle)
-    const price = priceId ? await readPriceAmount(priceId) : null
-    const currencyMatches = !price || price.currency === currency.toLowerCase()
-    return {
-      cycle,
-      priceId,
-      available: Boolean(priceId) && currencyMatches,
-      label: planLabel(currency, cycle, currencyMatches ? price?.unitAmount : null),
-    }
-  }))
-  return { currency, plans: plans.filter((plan) => plan.available) }
+function chosenTier(value: unknown): DoctorPlanId {
+  return isDoctorPlanId(value) ? value : 'member'
+}
+
+function chosenCycle(value: unknown): BillingCycle | null {
+  return value === 'monthly' || value === 'annual' ? value : null
 }
 
 async function keptReferral(requested: string | undefined, typedName: string | null | undefined, doctorId: string): Promise<string> {
@@ -83,6 +69,8 @@ export async function saveApplyStep(step: 1 | 2, input: {
   answers: unknown
   referralCode?: string
   referrerName?: string | null
+  membershipPlan?: string
+  billingCycle?: string
 }): Promise<{ error?: string }> {
   if (!isApplicationFlowEnabled()) return { error: 'Applications are not open yet.' }
   const session = await requireDoctor()
@@ -108,6 +96,8 @@ export async function saveApplyStep(step: 1 | 2, input: {
         practice_approach: parsed.value.practiceApproach,
         heard_about: parsed.value.heardAbout,
         why_join: parsed.value.whyJoin || null,
+        membership_plan: chosenTier(input.membershipPlan),
+        ...(chosenCycle(input.billingCycle) ? { plan: chosenCycle(input.billingCycle) } : {}),
       },
     })
     if (!saved) return { error: 'We could not save your answers. Please try again.' }
@@ -122,6 +112,8 @@ export async function saveApplyStep(step: 1 | 2, input: {
     stepReached: 3,
     referralCode,
     fields: {
+      membership_plan: chosenTier(input.membershipPlan),
+      ...(chosenCycle(input.billingCycle) ? { plan: chosenCycle(input.billingCycle) } : {}),
       techniques: parsed.value.techniques,
       uses_nervous_system_scans: parsed.value.usesNervousSystemScans,
       scan_types: parsed.value.scanTypes || null,
@@ -144,6 +136,7 @@ export async function saveApplyStep(step: 1 | 2, input: {
 export async function prepareCardSetup(input: {
   answers: unknown
   plan: BillingCycle
+  membershipPlan?: string
   referralCode?: string
   referrerName?: string | null
   /** The doctor ticked "I agree to the membership agreement" (link to the public text). Signing comes later, from the welcome email. */
@@ -190,14 +183,17 @@ export async function prepareCardSetup(input: {
   const saved = await saveAnswers(session.doctor.id, session.user.id, parsed.value, referralCode)
   if (!saved) return { error: 'We could not save your answers. Please try again.' }
 
+  const tier = chosenTier(input.membershipPlan)
   const currency = currencyForAnswers(parsed.value.country)
-  const priceId = priceIdFor(currency, input.plan)
-  if (!priceId) return { error: `The ${currency} ${input.plan} price is not configured yet.` }
+  const configured = Boolean(planPriceId(tier, input.plan))
+  const priceId = applicationChargePriceId({ tier, cycle: input.plan, currency })
+  if (!priceId) return { error: `${planDisplayName(tier) || 'That level'} ${input.plan} is not open yet.` }
   const price = await readPriceAmount(priceId)
-  if (price && price.currency !== currency.toLowerCase()) {
+  if (price && !configured && price.currency !== currency.toLowerCase()) {
     return { error: 'That price does not match the country you selected.' }
   }
-  const label = planLabel(currency, input.plan, price?.unitAmount)
+  const chargeCurrency = price?.currency || (configured ? 'usd' : currency.toLowerCase())
+  const label = applicationPriceLabel(tier, input.plan, price?.unitAmount, chargeCurrency)
   const chargeCopy = chargeCopyFromLabel(label, input.plan)
   const name = `${session.doctor.first_name || ''} ${session.doctor.last_name || ''}`.trim()
 
@@ -212,24 +208,27 @@ export async function prepareCardSetup(input: {
         doctorId: session.doctor.id,
         userId: session.user.id,
         plan: input.plan,
+        membershipPlan: tier,
         termsVersion: AGREEMENT_VERSION,
       })
       : await createSetupCheckout({
         customerId: existing.stripeCustomerId,
         email: session.email,
         name,
-        currency,
+        currency: chargeCurrency,
         priceId,
         applicationId: existing.id,
         doctorId: session.doctor.id,
         userId: session.user.id,
         plan: input.plan,
+        membershipPlan: tier,
         chargeCopy,
         termsVersion: AGREEMENT_VERSION,
       })
     await savePlan(session.doctor.id, {
       plan: input.plan,
-      currency,
+      membershipPlan: tier,
+      currency: chargeCurrency.toUpperCase(),
       priceId,
       priceLabel: label,
       customerId: card.customerId,
@@ -260,7 +259,6 @@ export async function loadApplyState() {
   if ('error' in session) return { enabled: true as const, error: session.error }
   const application = await loadApplicationByDoctor(session.doctor.id)
   const country = application?.answers.country || currencyCountry(session.doctor.country)
-  const plans = await plansForCountry(country)
   return {
     enabled: true as const,
     doctorId: session.doctor.id,
@@ -268,7 +266,6 @@ export async function loadApplyState() {
     email: session.email,
     country,
     application,
-    plans,
   }
 }
 

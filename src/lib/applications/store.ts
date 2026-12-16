@@ -17,6 +17,7 @@ import {
   humanAdminNotes,
   packAdminNotes,
 } from './contact.ts'
+import { isDoctorPlanId, planDisplayName } from '../membership-levels.ts'
 import type { ApplicationRecord, ApplicationStatus, ApplicationWrite, DoctorWrite } from './decide.ts'
 import type { DiscordApplication } from './discord.ts'
 
@@ -79,6 +80,7 @@ export function mapApplication(row: Row, doctor?: Row | null, profile?: Row | nu
     userId: text(row.user_id) || null,
     status: statusOf(row.status),
     plan: row.plan === 'annual' ? 'annual' : row.plan === 'monthly' ? 'monthly' : null,
+    membershipPlan: isDoctorPlanId(row.membership_plan) ? row.membership_plan : 'member',
     stripePriceId: text(row.stripe_price_id) || null,
     stripeCustomerId: text(row.stripe_customer_id) || null,
     stripePaymentMethodId: text(row.stripe_payment_method_id) || null,
@@ -117,6 +119,7 @@ export function mapApplication(row: Row, doctor?: Row | null, profile?: Row | nu
       state: text(row.state),
       country: text(row.country),
       plan: text(row.plan) || null,
+      membershipPlan: isDoctorPlanId(row.membership_plan) ? row.membership_plan : 'member',
       currency: text(row.currency) || null,
       priceLabel: text(row.price_label) || null,
       cardOnFile: row.card_on_file === true,
@@ -385,16 +388,25 @@ export async function savePlan(doctorId: string, input: {
   priceId: string
   priceLabel: string
   customerId: string
+  membershipPlan?: 'member' | 'growth' | 'done_for_you'
 }): Promise<void> {
-  await db().from('doctor_applications').update({
+  const patch: Record<string, unknown> = {
     plan: input.plan,
     currency: input.currency,
     stripe_price_id: input.priceId,
     price_label: input.priceLabel,
     stripe_customer_id: input.customerId,
+    membership_plan: input.membershipPlan || 'member',
     updated_at: new Date().toISOString(),
-  }).eq('doctor_id', doctorId)
-  await db().from('doctors').update({ stripe_customer_id: input.customerId }).eq('id', doctorId)
+  }
+  const client = db()
+  let saved = await client.from('doctor_applications').update(patch).eq('doctor_id', doctorId)
+  if (saved.error && isMissingColumn(saved.error)) {
+    delete patch.membership_plan
+    saved = await client.from('doctor_applications').update(patch).eq('doctor_id', doctorId)
+  }
+  if (saved.error) console.error('[application] plan save failed', saved.error.code || 'error')
+  await client.from('doctors').update({ stripe_customer_id: input.customerId }).eq('id', doctorId)
 }
 
 export async function markCardOnFile(input: {
@@ -561,7 +573,7 @@ export async function listAdminApplications(): Promise<{ rows: AdminApplicationR
         email: mapped.email,
         city: mapped.answers.city,
         country: mapped.answers.country,
-        plan: mapped.plan || 'Not chosen',
+        plan: `${planDisplayName(mapped.membershipPlan) || 'Member'}, ${mapped.plan === 'annual' ? 'annual' : 'monthly'}`,
         priceLabel: mapped.priceLabel || mapped.currency || 'Not chosen',
         cardOnFile: mapped.cardOnFile,
         years: mapped.answers.yearsInPractice,

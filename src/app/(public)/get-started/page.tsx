@@ -7,9 +7,10 @@ import { ensureSignupDoctor } from '@/lib/applications/signup-doctor'
 import { loadApplicationGate } from '@/lib/applications/gate'
 import { referrerLabelForSlug } from '@/lib/member-referrals/db'
 import { MEMBER_REF_COOKIE, persistedRef, withReferralQuery } from '@/lib/member-referrals/logic'
-import { activeUsdDoctorPlan } from '@/lib/pricing'
+import { extraOfficeCopy } from '@/lib/pricing'
 import { aboutSavings } from '@/lib/membership-agreement/commitment'
-import { initialApplicationCountry, visitorCountryForCopy } from '@/lib/applications/visitor-country'
+import { publicTierOffers, usdMemberPriceCopy } from '@/lib/membership-levels'
+import { initialApplicationCountry } from '@/lib/applications/visitor-country'
 import GetStartedClient from './GetStartedClient'
 
 export default async function GetStartedPage({
@@ -53,20 +54,20 @@ export default async function GetStartedPage({
   } catch {
     referredBy = null
   }
-  const plan = activeUsdDoctorPlan()
+  const memberPrice = usdMemberPriceCopy()
   const requestHeaders = await headers()
   const production = process.env.NODE_ENV === 'production'
   const initialCountry = initialApplicationCountry({ headers: requestHeaders, queryCountry: params.country, production })
-  const visitorCountry = visitorCountryForCopy({ headers: requestHeaders, queryCountry: params.country, production })
   return (
     <GetStartedClient
       applicationFlow={applicationFlow}
       referralSlug={referralSlug}
       referredBy={referredBy}
       initialCountry={initialCountry}
-      visitorCountry={visitorCountry}
-      monthlyLabel={plan.perMonth}
-      annualLabel={`${plan.perYear}, save ${aboutSavings(plan.monthly, plan.annual)}`}
+      monthlyLabel={memberPrice.monthlySlash}
+      annualLabel={`${memberPrice.annualSlash}, save ${aboutSavings(memberPrice.monthly, memberPrice.annual)}`}
+      extraOffice={extraOfficeCopy()}
+      offers={publicTierOffers()}
     />
   )
 }
