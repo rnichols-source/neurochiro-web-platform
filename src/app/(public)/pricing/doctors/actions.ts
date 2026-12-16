@@ -6,10 +6,10 @@ import { createServerSupabase } from "@/lib/supabase-server";
 import { checkoutConsentParams } from "@/lib/membership-agreement/checkout-consent";
 import { AGREEMENT_VERSION } from "@/lib/membership-agreement/text";
 import {
-  isUpgradePlanId,
+  isDoctorPlanId,
   membershipCallUrl,
+  planPriceId,
   upgradeCheckoutFields,
-  upgradePriceId,
   type BillingCycle,
 } from "@/lib/membership-levels";
 
@@ -25,10 +25,10 @@ export async function startUpgradeCheckout(formData: FormData) {
   const billingValue = String(formData.get("billing") || "monthly");
   const billing: BillingCycle = billingValue === "annual" ? "annual" : "monthly";
   const callUrl = membershipCallUrl();
-  if (!isUpgradePlanId(planValue)) redirect(callUrl);
+  if (!isDoctorPlanId(planValue)) redirect(callUrl);
 
-  const priceId = upgradePriceId(planValue, billing);
-  if (!priceId) redirect(callUrl);
+  const priceId = planPriceId(planValue, billing);
+  if (!priceId) redirect(planValue === "member" ? "/get-started?source=pricing_member" : callUrl);
 
   let userId: string | null = null;
   try {

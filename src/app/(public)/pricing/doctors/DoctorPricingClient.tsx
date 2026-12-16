@@ -7,16 +7,18 @@ import { ArrowRight } from "lucide-react";
 import { APPLICATION_COUNTRIES } from "@/lib/applications/countries";
 import { applyHrefForCountry, currencyName, normalizeApplicationCountry, normalizeIso, pricingViewForCountry, splitPlanLabel } from "@/lib/applications/visitor-country";
 import MembershipLadder from "./MembershipLadder";
-import type { UpgradePlanId, BillingCycle } from "@/lib/membership-levels";
+import type { BillingCycle, DoctorPlanId } from "@/lib/membership-levels";
 
-type Ready = Record<UpgradePlanId, Record<BillingCycle, boolean>>;
+type Ready = Record<DoctorPlanId, Record<BillingCycle, boolean>>;
 
 export default function DoctorPricing({
   checkoutReady,
   callUrl,
+  memberFallback,
 }: {
   checkoutReady: Ready;
   callUrl: string;
+  memberFallback: { monthly: string; annual: string };
 }) {
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
   const [detected, setDetected] = useState<string | null | undefined>(undefined);
@@ -128,6 +130,7 @@ export default function DoctorPricing({
           <MembershipLadder
             ready={checkoutReady}
             callUrl={callUrl}
+            memberFallback={memberFallback}
             usdNote={usdAbroad ? "Prices in USD (US dollars) for your country." : null}
           />
           {chosen === "US" && detectedAbroad && normalizeApplicationCountry(detected) && pricingViewForCountry(detected).mode !== "usd" ? (

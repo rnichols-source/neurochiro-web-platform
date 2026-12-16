@@ -31,6 +31,8 @@ export type GoLiveWelcomeInput = {
   profile?: WelcomeProfile | null
   /** Adds the first-week section. Only turn it on while Member Onboarding is covering that week. */
   firstWeek?: boolean
+  /** Member, Growth, or Done For You. Omitted keeps the original letter. */
+  plan?: 'member' | 'growth' | 'done_for_you' | null
 }
 
 export const WELCOME_REPLY_TO = 'drray@neurochirodirectory.com'
@@ -150,6 +152,22 @@ export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
     'LOGGING IN',
     `To get into the doctor portal, use ${escapeHtml(email)} at <a href="${LOGIN_URL_WWW}">${LOGIN_URL_WWW}</a>. If you still need to set a password, go to <a href="${resetHref}">${resetHref}</a>, click "Didn't get the code? Resend it," and enter the 8-digit code that comes to that email from ${CODE_FROM}. It expires in 15 minutes.`,
   )
+  const levelBlock = input.plan === 'growth'
+    ? section(
+      'YOUR GROWTH BRAND KIT',
+      'Reply with your logo, brand colors, photos you have permission to use, your social handle, practice name, website, city, and a few notes on how you like to sound. We use that once to make 8 graphics and captions a month in your name, and your Spotlight content pack goes in your Google Drive.',
+    )
+    : input.plan === 'done_for_you'
+      ? section(
+        'DONE FOR YOU',
+        'You approve one content calendar each month, then we post. The agreement asks for 3 clips a month from you. We post about 30 times a month and send a monthly results report.',
+      )
+      : input.plan === 'member'
+        ? section(
+          'YOUR LEVEL: MEMBER',
+          'Dr. Ray promotes you on 4 platforms every week for 12 months. Your Spotlight clips are posted on NeuroChiro accounts. You do not get the clip files. Patient matching includes text and email alerts.',
+        )
+        : ''
   const videosBlock = section(
     'WATCH YOUR ONBOARDING VIDEOS',
     `Your next step is eight short videos, about 9 minutes in all, that walk you through everything${joinNote}. When you finish, you automatically get both interview booking links by email and text, so you can grab your spots for the NeuroChiro Spotlight interview and the Weekly Adjustment Instagram Live: <a href="${ONBOARDING_VIDEOS_URL}">${ONBOARDING_VIDEOS_URL}</a>`,
@@ -171,7 +189,7 @@ export function goLiveWelcomeEmail(input: GoLiveWelcomeInput): GoLiveWelcome {
   const html = `
 <p>${hello}</p>
 <p>${introParagraph(input, profileHref, coOwners)}</p>
-<p>${builtParagraph(input.profile)}</p>${agreementBlock}${loginBlock}${videosBlock}${firstWeekBlock}${receiptBlock}
+<p>${builtParagraph(input.profile)}</p>${agreementBlock}${loginBlock}${levelBlock}${videosBlock}${firstWeekBlock}${receiptBlock}
 <p>Talk soon,<br>Dr. Ray</p>
 `.trim()
   return {

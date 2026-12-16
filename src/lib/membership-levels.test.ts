@@ -40,6 +40,7 @@ test('upgrade checkout uses a price id and does nothing when the env var is miss
   assert.equal(upgradePriceId('done_for_you', 'monthly', env), 'price_dfy_month')
   assert.equal(upgradePriceId('done_for_you', 'annual', env), '')
   assert.deepEqual(upgradeCheckoutReady(env), {
+    member: { monthly: false, annual: false },
     growth: { monthly: true, annual: false },
     done_for_you: { monthly: true, annual: false },
   })
@@ -81,6 +82,7 @@ test('webhook plan recording prefers the new prices and leaves other products al
     STRIPE_DOCTOR_GROWTH_MONTHLY_PRICE_ID: 'price_growth_month',
     STRIPE_DOCTOR_DONE_FOR_YOU_ANNUAL_PRICE_ID: 'price_dfy_year',
   } as NodeJS.ProcessEnv
+  assert.equal(planFromPriceId('price_member_month', { ...env, STRIPE_DOCTOR_MEMBER_MONTHLY_PRICE_ID: 'price_member_month' }), 'member')
   assert.equal(planFromPriceId('price_growth_month', env), 'growth')
   assert.equal(planFromPriceId('price_dfy_year', env), 'done_for_you')
   assert.equal(planFromPriceId('price_old_pro', env), null)

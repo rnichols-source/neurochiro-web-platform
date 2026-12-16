@@ -1,4 +1,5 @@
 import { EUROPEAN_ISO } from '../directory-countries.ts'
+import { memberPriceId } from '../membership-levels.ts'
 import { activeUsdDoctorPlan } from '../pricing.ts'
 
 export type BillingCycle = 'monthly' | 'annual'
@@ -50,6 +51,10 @@ export function priceIdFor(
   cycle: BillingCycle,
   env: NodeJS.ProcessEnv = process.env,
 ): string {
+  if (currency === 'USD') {
+    const member = memberPriceId(cycle, env)
+    if (member) return member
+  }
   const value = (env[priceEnvName(currency, cycle)] || '').trim()
   return value.startsWith('price_') ? value : ''
 }
@@ -68,6 +73,9 @@ export function unconfiguredDoctorPriceEnvs(env: NodeJS.ProcessEnv = process.env
 
 export function knownPlanLabel(currency: DoctorCurrency, cycle: BillingCycle, now: number = Date.now()): string {
   if (currency === 'USD') {
+    if (memberPriceId(cycle)) {
+      return cycle === 'monthly' ? '$99 per month' : '$990 per year'
+    }
     const plan = activeUsdDoctorPlan(now)
     return cycle === 'monthly' ? plan.perMonthLong : plan.perYearLong
   }

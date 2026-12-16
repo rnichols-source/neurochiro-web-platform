@@ -26,7 +26,7 @@ export const revalidate = 300;
 
 const TITLE = "NeuroChiro | Find a Nervous System Chiropractor Near You";
 const DESCRIPTION =
-  "Free directory of verified nervous system chiropractors. Search by city or ZIP, compare doctors, and request an appointment online.";
+  "Find a verified nervous system chiropractor. Search by city or ZIP, compare doctors, and request an appointment online. Free for patients.";
 
 export const metadata: Metadata = {
   title: TITLE,

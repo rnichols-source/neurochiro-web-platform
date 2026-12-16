@@ -1,6 +1,5 @@
 import 'server-only';
 import { Resend } from 'resend';
-import { activeUsdDoctorPlan } from '@/lib/pricing';
 import { revalidatePath } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { messageThreadUrl, settingsUrl, shouldSendUnreadEmail, unreadEmailHtml } from '@/lib/messaging/email';
@@ -622,9 +621,9 @@ export const executeAutomation = async (queueId: string, eventType: string, payl
                 subject: 'Ready to expand your clinical influence? 🚀',
                 title: 'Upgrade to Pro',
                 body: `<h1>Dr. ${payload.name || payload.full_name || ''}, level up your practice.</h1>
-                       <p>Your profile gets you on the map, but Pro (${activeUsdDoctorPlan().perMonth}) unlocks your full contact info, patient messaging, analytics, and the complete practice toolkit.</p>
+                       <p>Your profile gets you on the map, but a membership unlocks your full contact info, patient messaging, analytics, and the complete practice toolkit. Memberships start at $99 a month.</p>
                        <p>One new patient pays for a full year. Upgrade today.</p>`,
-                ctaText: `Upgrade to Pro, ${activeUsdDoctorPlan().perMonth}`,
+                ctaText: 'See memberships',
                 ctaUrl: 'https://neurochiro.co/doctor/billing'
               });
            }

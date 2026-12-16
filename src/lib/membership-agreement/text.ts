@@ -18,10 +18,16 @@ import {
   AGREEMENT_SECTIONS_2026_12_02C,
   agreementPlainText20261202c,
 } from './text-2026-12-02c.ts'
+import {
+  ARCHIVED_AGREEMENT_VERSION_2026_12_03,
+  AGREEMENT_INTRO_2026_12_03,
+  AGREEMENT_SECTIONS_2026_12_03,
+  agreementPlainText20261203,
+} from './text-2026-12-03.ts'
 
 
-export const AGREEMENT_VERSION = '2026-12-03'
-export const AGREEMENT_TITLE = 'NeuroChiro Pro Membership Agreement'
+export const AGREEMENT_VERSION = '2026-12-16'
+export const AGREEMENT_TITLE = 'NeuroChiro Membership Agreement'
 export const COMMITMENT_MONTHS = 6
 /** Real inbox. neurochiro.co has no mail server yet, so notices go here. */
 export const AGREEMENT_NOTICE_EMAIL = 'support@neurochirodirectory.com'
@@ -34,17 +40,17 @@ export type AgreementSection = {
 }
 
 export const AGREEMENT_INTRO =
-  'This Pro Membership Agreement (the "Agreement") is between Aligned Ventures, LLC, a South Carolina limited liability company doing business as NeuroChiro ("NeuroChiro," "we," or "us"), and the doctor and practice named on the signature page ("Member" or "you"). By signing, you confirm that you have read, understand, and agree to every term below. This Agreement takes effect on the Start Date.'
+  'This Membership Agreement (the "Agreement") is between Aligned Ventures, LLC, a South Carolina limited liability company doing business as NeuroChiro ("NeuroChiro," "we," or "us"), and the doctor and practice named on the signature page ("you"). By signing, you confirm that you have read, understand, and agree to every term below. This Agreement takes effect on the Start Date. Your level is Member, Growth, or Done For You, as named on the signature page.'
 
 export const AGREEMENT_SECTIONS: AgreementSection[] = [
   {
     heading: 'Key terms at a glance',
     bullets: [
-      'Plan: NeuroChiro Pro. Monthly: $199/mo with a 6-month minimum commitment, then month to month. Annual: $1,990/yr (save $398), paid up front for 12 months.',
+      'Levels: Member is $99/mo or $990/yr. Growth is $249/mo or $2,490/yr. Done For You is $499/mo or $4,990/yr. Annual is two months free, paid up front for 12 months. Monthly has a 6-month minimum commitment, then month to month. The signature page names your level and price.',
       'You are charged on your Start Date and again on every Renewal Date until your cancellation takes effect.',
       'Monthly members commit to 6 monthly payments. After that, the plan is month to month. Annual members pay for 12 months up front and may cancel before renewal.',
       'No refunds or partial refunds are given for unused time, except in the situations described in Section 9.',
-      'Your membership includes onboarding through eight short onboarding videos in your portal, a Spotlight interview, a live Instagram interview, and short-form clips from both, posted on a schedule for up to 12 months (Sections 4 and 5).',
+      'Every level includes onboarding videos, a Spotlight interview, The Weekly Adjustment Live, and weekly promotion for 12 months. Member Spotlight clips are posted on NeuroChiro accounts. You do not get those clip files. Growth adds a content pack in your Google Drive, 8 graphics a month, and a brand kit. Done For You adds posting for you, 3 clips a month from you, and one monthly content calendar for you to approve (Sections 4, 5, and 6).',
       'NeuroChiro does not guarantee any number of clips, leads, views, patients, or revenue.',
     ],
     after: [
@@ -66,8 +72,8 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
     heading: '2. Membership and billing',
     bullets: [
       'All prices are in U.S. dollars unless the signature page shows another currency, and do not include any applicable sales tax.',
-      `Monthly plan: $199 per month with a ${COMMITMENT_MONTHS}-month minimum commitment, then month to month.`,
-      'Annual plan: $1,990 per year, paid up front for 12 months (save $398 compared with paying monthly for a year).',
+      `Monthly plan: the monthly price for your level, with a ${COMMITMENT_MONTHS}-month minimum commitment, then month to month. Member $99, Growth $249, Done For You $499.`,
+      'Annual plan: the annual price for your level, paid up front for 12 months, which is two months free. Member $990, Growth $2,490, Done For You $4,990.',
       'Payments are charged automatically to the payment method you provide. You authorize NeuroChiro to charge that payment method on your Start Date and on every Renewal Date until your cancellation takes effect.',
       'Your membership renews automatically for another Billing Period of the same length unless you cancel as described in Section 8.',
       'Annual members will receive an email reminder at least 30 days before each Renewal Date.',
@@ -79,20 +85,23 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
   },
   {
     heading: '3. What is included',
-    paragraphs: ['As a NeuroChiro Pro member, you receive:'],
+    paragraphs: ['Every level includes:'],
     bullets: [
-      'A full directory profile on neurochiro.co, visible to patients searching your area.',
-      'Patient matching and lead alerts when someone near you asks for a nervous system chiropractor.',
-      'A doctor dashboard with analytics, patient leads, and practice tools.',
-      'Member Discounts from NeuroChiro partners.',
+      'Your page on neurochiro.co, visible to patients searching your area.',
+      'Patient matching with text and email lead alerts.',
+      'The member portal, with analytics, patient leads, and practice tools, including the care plan generator and patient workshop kits as they exist today.',
+      'Partner perks, and the NeuroChiro Verified badge when it is available.',
       'Onboarding through eight short onboarding videos in your portal (Section 4).',
-      'One NeuroChiro Spotlight interview and one live interview on Dr. Ray\'s Instagram, The Weekly Adjustment (Section 4).',
-      'Short-form video clips made from those two interviews, posted on a schedule for up to 12 months, with a shared Google Drive folder of the clips for your own use (Section 5).',
-      'Access to the job board, seminars marketplace, and community.',
+      'One NeuroChiro Spotlight interview and The Weekly Adjustment Live (Section 4).',
+      'Dr. Ray promotes you on 4 platforms every week for 12 months. Your Spotlight is cut and posted on NeuroChiro accounts with NeuroChiro branding. Member does not include the clip files (Section 5).',
+      'Practice Growth Report and the Inside NeuroChiro email.',
+      'One free featured job post a year on Member, three a year on Growth, and unlimited job posts on Done For You.',
       `Platform support by email at ${AGREEMENT_NOTICE_EMAIL}.`,
     ],
     after: [
-      'We may add, change, or improve features over time. We will not remove your directory listing during a paid Billing Period except as described in Section 9. We may offer additional promotional services in the future. Any future service is not part of your membership unless and until we announce in writing that it is included, and we may change or discontinue it at any time.',
+      'Growth also includes 8 branded graphics and captions a month in your name, a Spotlight content pack in your Google Drive, priority patient matching, NeuroChiro TV Basic, a monthly Growth Lab group call with Dr. Ray, and a monthly feature plus a story and city Highlight.',
+      'Done For You also includes everything in Growth, daily posting of about 30 posts a month on Instagram, Facebook, TikTok, and YouTube Shorts, weekly Google Business Profile posts, NeuroChiro TV Custom, a monthly results report, Featured Doctor of your city, and your Spotlight content pack posted for you.',
+      'We may add, change, or improve features over time. We will not remove your page on neurochiro.co during a paid Billing Period except as described in Section 9.',
     ],
   },
   {
@@ -105,20 +114,21 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
       'Missed interviews: if you miss a scheduled interview or cancel with less than 24 hours of notice, we will reschedule it one time. If you miss the rescheduled interview, that interview is forfeited and no refund is owed.',
     ],
     after: [
-      'Your directory listing goes live once your first payment is charged and your profile is complete. Clip promotion (Section 5) begins only after your interviews are recorded. Your billing is not paused, delayed, or reduced while your onboarding videos or interviews are pending.',
+      'Your page on neurochiro.co goes live once your first payment is charged and your profile is complete. Promotion (Section 5) begins only after your interviews are recorded. Your billing is not paused, delayed, or reduced while your onboarding videos or interviews are pending.',
     ],
   },
   {
     heading: '5. Promotional clip content',
     bullets: [
-      'What we make: we edit your Spotlight interview and Instagram Live interview into short-form video clips. Two interviews typically produce 80 to 100 clips. The exact number depends on the length and content of your interviews and is not guaranteed.',
-      'Where they are posted: clips are posted to Instagram, TikTok, and YouTube accounts operated by NeuroChiro or Dr. Raymond Nichols. We decide which account each clip is posted to, the posting schedule, captions, and whether a clip is posted.',
-      'How long: clips are scheduled to post over a period of up to 12 months, starting after both interviews are recorded. Posting continues only while your membership is active.',
-      'Your copy of the clips: we will share your clips with you in a Google Drive folder as they are completed. You may download them and use them for any lawful purpose that promotes you or your practice, including after your membership ends. You may not sell or license the clips to anyone else, or edit them in a way that misrepresents what Dr. Ray, NeuroChiro, or you said.',
+      'What we make: we edit your Spotlight interview and Weekly Adjustment interview into short clips. The exact number depends on the interviews and is not guaranteed.',
+      'Member: clips are posted on NeuroChiro accounts with NeuroChiro branding, as part of the weekly promotion. You do not receive the clip files.',
+      'Growth: you also receive a Spotlight content pack in your Google Drive: clips with captions, quote graphics, a carousel, and story posts, ready for you to post. You may use them to promote your practice. You may not sell or license them, or edit them in a way that misrepresents what was said.',
+      'Done For You: we post that content pack to your accounts, plus reels from footage you send.',
+      'How long: promotion runs for up to 12 months, starting after both interviews are recorded, and only while your membership is active.',
       'Ownership: NeuroChiro owns the interview recordings and clips. The permission to use them in the bullet above is a non-exclusive, royalty-free license granted to you.',
     ],
     after: [
-      'If you cancel, all clips not yet posted are removed from the schedule and will not be posted. Clips already shared with you in Google Drive are yours to keep and use as described above. Download them before your cancellation takes effect, because Drive folder access may end at that time.',
+      'If you cancel, clips not yet posted are removed from the schedule. A Growth content pack already shared in Google Drive stays yours to use as described above. Download it before cancellation takes effect, because Drive access may end then.',
     ],
   },
   {
@@ -126,7 +136,9 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
     paragraphs: ['You agree to:'],
     bullets: [
       'Hold a valid, active chiropractic license in every state where you practice, and notify us in writing within 10 days of any suspension, revocation, probation, or other disciplinary action by a licensing board.',
-      'Complete your directory profile (photo, bio, specialties, hours, and contact information) within 14 days of your Start Date.',
+      'Complete your page on neurochiro.co (photo, bio, specialties, hours, and contact information) within 14 days of your Start Date.',
+      'Growth: send the brand kit we ask for once (logo, colors, fonts if you have them, 5 to 10 photos you have permission to use, your social handle, practice name, website, city, and voice notes). We use it to make the 8 graphics a month in your name.',
+      'Done For You: send 3 clips a month from you. You approve one monthly content calendar, and then we post. If the clips or the approval do not arrive, that month\'s videos and posts may be reduced.',
       'Keep your profile accurate and up to date, and make sure every claim in it complies with your state board\'s advertising rules. You are solely responsible for the content and claims in your profile, and for patient care, clinical decisions, records, and following the laws that apply to you.',
       'Respond to patient inquiries received through the platform within 2 Business Days.',
       'Not submit protected health information (PHI) through the platform. Lead and inquiry tools are for initial contact only. All clinical communication must take place in your own HIPAA-compliant systems.',
@@ -135,7 +147,7 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
   {
     heading: '7. Use of your name and likeness',
     bullets: [
-      'During your membership, you grant NeuroChiro a non-exclusive, royalty-free license to use your name, clinic name, photos, video, logo, and profile content in the directory and to promote you and the NeuroChiro platform on our website, social media channels, email, and marketing materials.',
+      'During your membership, you grant NeuroChiro a non-exclusive, royalty-free license to use your name, clinic name, photos, video, logo, and profile content on neurochiro.co and to promote you and NeuroChiro on our website, social media channels, email, and marketing materials.',
       'After your cancellation takes effect, we will not create or post any new content featuring you, and any clips still scheduled are cancelled (Section 5). Content already published during your membership, including your Spotlight interview, Instagram Live, and posted clips, may remain published unless you ask us in writing to remove specific items. We will remove the items you identify within 30 days of your request.',
       'You confirm that you own, or have permission to use, everything you provide to us.',
     ],
@@ -149,7 +161,7 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
       `Monthly plan, during the Commitment Period: you may give notice at any time. Your membership and monthly payments continue through the end of month ${COMMITMENT_MONTHS}, and then your membership ends. There is no other early cancellation fee.`,
       'Monthly plan, after the Commitment Period: you may cancel any time. Cancellation takes effect at the end of your current Billing Period. No refunds or partial refunds are given for unused days.',
       'Annual plan: you may cancel any time before your renewal date. Cancellation takes effect at the end of your current annual Billing Period. No refunds or partial refunds are given for unused months.',
-      'Your full access continues until your cancellation takes effect. At that time, your directory listing is removed and your dashboard access ends.',
+      'Your full access continues until your cancellation takes effect. At that time, your page on neurochiro.co is removed and your portal access ends.',
       'We will keep your profile data for at least 12 months after your cancellation takes effect. If you rejoin within that time, your profile can be reactivated.',
     ],
     after: [
@@ -175,7 +187,7 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
   {
     heading: '10. No guarantees',
     paragraphs: [
-      'NeuroChiro is a directory and networking platform, provided "as is." We do not guarantee any specific number of clips, patient leads, profile views, followers, engagement, new patients, or revenue. Results vary based on location, profile completeness, how quickly you respond, and market demand. NeuroChiro does not provide, supervise, or control any clinical care and is not responsible for clinical outcomes, patient disputes, or malpractice claims related to care provided by member doctors.',
+      'NeuroChiro is a community and networking platform, provided "as is." We do not guarantee any specific number of clips, posts, patient leads, profile views, followers, engagement, new patients, or revenue. Results vary based on location, profile completeness, how quickly you respond, and market demand. NeuroChiro does not provide, supervise, or control any clinical care and is not responsible for clinical outcomes, patient disputes, or malpractice claims related to care provided by doctors.',
     ],
   },
   {
@@ -225,7 +237,7 @@ export function planSummary(plan: AgreementPlan, priceLabel: string): string {
   if (plan === 'monthly') {
     return `Monthly${label ? `, ${label}` : ''}, ${COMMITMENT_MONTHS}-month minimum commitment, then month to month`
   }
-  return `Annual${label ? `, ${label}` : ''}, 12 months paid up front, renews yearly (save $398)`
+  return `Annual${label ? `, ${label}` : ''}, 12 months paid up front, two months free, renews yearly`
 }
 
 /** The exact words a member agrees to, as plain text. Hashed and stored with every signature. */
@@ -255,16 +267,18 @@ export function hasDash(text: string): boolean {
 }
 
 /** Every wording this codebase can still rebuild for a stored signature. */
-export const KNOWN_AGREEMENT_VERSIONS = [ARCHIVED_AGREEMENT_VERSION_2026_12_02C, AGREEMENT_VERSION] as const
+export const KNOWN_AGREEMENT_VERSIONS = [ARCHIVED_AGREEMENT_VERSION_2026_12_02C, ARCHIVED_AGREEMENT_VERSION_2026_12_03, AGREEMENT_VERSION] as const
 
 export function agreementIntroForVersion(version: string): string {
   if (version === AGREEMENT_VERSION) return AGREEMENT_INTRO
+  if (version === ARCHIVED_AGREEMENT_VERSION_2026_12_03) return AGREEMENT_INTRO_2026_12_03
   if (version === ARCHIVED_AGREEMENT_VERSION_2026_12_02C) return AGREEMENT_INTRO_2026_12_02C
   throw new Error(`No archived agreement text for version ${version}`)
 }
 
 export function agreementSectionsForVersion(version: string): AgreementSection[] {
   if (version === AGREEMENT_VERSION) return AGREEMENT_SECTIONS
+  if (version === ARCHIVED_AGREEMENT_VERSION_2026_12_03) return AGREEMENT_SECTIONS_2026_12_03
   if (version === ARCHIVED_AGREEMENT_VERSION_2026_12_02C) return AGREEMENT_SECTIONS_2026_12_02C
   throw new Error(`No archived agreement text for version ${version}`)
 }
@@ -272,6 +286,7 @@ export function agreementSectionsForVersion(version: string): AgreementSection[]
 /** Plain text for a stored signature version. Unknown versions return null so a copy is not rebuilt from the wrong words. */
 export function agreementPlainTextForVersion(version: string): string | null {
   if (version === ARCHIVED_AGREEMENT_VERSION_2026_12_02C) return agreementPlainText20261202c()
+  if (version === ARCHIVED_AGREEMENT_VERSION_2026_12_03) return agreementPlainText20261203()
   if (version === AGREEMENT_VERSION) return agreementPlainText()
   return null
 }

@@ -18,7 +18,7 @@ import {
   type UpgradePlanId,
 } from "@/lib/membership-levels";
 
-type Ready = Record<UpgradePlanId, Record<BillingCycle, boolean>>;
+type Ready = Record<"member" | UpgradePlanId, Record<BillingCycle, boolean>>;
 
 function priceFor(card: PlanCard, cycle: BillingCycle): { amount: string; note: string } {
   const price = DOCTOR_MEMBERSHIP_PRICES[card.id];
@@ -39,20 +39,23 @@ function PlanButton({
   cycle,
   ready,
   callUrl,
+  memberFallback,
 }: {
   card: PlanCard;
   cycle: BillingCycle;
   ready: Ready;
   callUrl: string;
+  memberFallback: { monthly: string; annual: string };
 }) {
-  if (card.id === "member") {
+  if (card.id === "member" && !ready.member[cycle]) {
+    const href = memberFallback[cycle] || "/get-started?source=pricing_member";
     return (
-      <Link
-        href="/get-started?source=pricing_member"
+      <a
+        href={href}
         className="flex min-h-11 w-full items-center justify-center rounded-xl bg-neuro-orange px-4 text-center text-sm font-black uppercase tracking-wider text-white shadow-lg shadow-neuro-orange/20 hover:bg-neuro-orange/90"
       >
         Start as a Member
-      </Link>
+      </a>
     );
   }
   const plan = card.id;
@@ -72,9 +75,9 @@ function PlanButton({
       <input type="hidden" name="billing" value={cycle} />
       <button
         type="submit"
-        className="flex min-h-11 w-full items-center justify-center rounded-xl bg-neuro-navy px-4 text-center text-sm font-black uppercase tracking-wider text-white hover:bg-neuro-navy/90"
+        className={`flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-center text-sm font-black uppercase tracking-wider text-white ${plan === "member" ? "bg-neuro-orange shadow-lg shadow-neuro-orange/20 hover:bg-neuro-orange/90" : "bg-neuro-navy hover:bg-neuro-navy/90"}`}
       >
-        {plan === "growth" ? "Join Growth" : "Join Done For You"}
+        {plan === "member" ? "Start as a Member" : plan === "growth" ? "Join Growth" : "Join Done For You"}
       </button>
     </form>
   );
@@ -83,10 +86,12 @@ function PlanButton({
 export default function MembershipLadder({
   ready,
   callUrl,
+  memberFallback,
   usdNote,
 }: {
   ready: Ready;
   callUrl: string;
+  memberFallback: { monthly: string; annual: string };
   usdNote?: string | null;
 }) {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
@@ -155,7 +160,7 @@ export default function MembershipLadder({
                 ))}
               </ul>
               <div className="mt-6">
-                <PlanButton card={card} cycle={cycle} ready={ready} callUrl={callUrl} />
+                <PlanButton card={card} cycle={cycle} ready={ready} callUrl={callUrl} memberFallback={memberFallback} />
               </div>
             </article>
           );

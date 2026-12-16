@@ -29,6 +29,11 @@ export const EXTRA_OFFICE_MONTHLY = {
   doneForYouSocial: 249,
 } as const
 
+export const MEMBER_PRICE_ENV: Record<BillingCycle, string> = {
+  monthly: 'STRIPE_DOCTOR_MEMBER_MONTHLY_PRICE_ID',
+  annual: 'STRIPE_DOCTOR_MEMBER_ANNUAL_PRICE_ID',
+}
+
 export const UPGRADE_PRICE_ENV: Record<UpgradePlanId, Record<BillingCycle, string>> = {
   growth: {
     monthly: 'STRIPE_DOCTOR_GROWTH_MONTHLY_PRICE_ID',
@@ -87,6 +92,16 @@ export function membershipCallUrl(env: NodeJS.ProcessEnv = process.env): string 
   return value || DEFAULT_MEMBERSHIP_CALL
 }
 
+export function memberPriceId(cycle: BillingCycle, env: NodeJS.ProcessEnv = process.env): string {
+  const value = (env[MEMBER_PRICE_ENV[cycle]] || '').trim()
+  return value.startsWith('price_') ? value : ''
+}
+
+export function planPriceId(plan: DoctorPlanId, cycle: BillingCycle, env: NodeJS.ProcessEnv = process.env): string {
+  if (plan === 'member') return memberPriceId(cycle, env)
+  return upgradePriceId(plan, cycle, env)
+}
+
 export function upgradePriceId(
   plan: UpgradePlanId,
   cycle: BillingCycle,
@@ -98,8 +113,12 @@ export function upgradePriceId(
 
 export function upgradeCheckoutReady(
   env: NodeJS.ProcessEnv = process.env,
-): Record<UpgradePlanId, Record<BillingCycle, boolean>> {
+): Record<DoctorPlanId, Record<BillingCycle, boolean>> {
   return {
+    member: {
+      monthly: Boolean(memberPriceId('monthly', env)),
+      annual: Boolean(memberPriceId('annual', env)),
+    },
     growth: {
       monthly: Boolean(upgradePriceId('growth', 'monthly', env)),
       annual: Boolean(upgradePriceId('growth', 'annual', env)),
@@ -122,11 +141,11 @@ export function isUpgradePlanId(value: unknown): value is UpgradePlanId {
 export function planFromPriceId(
   priceId: string | null | undefined,
   env: NodeJS.ProcessEnv = process.env,
-): UpgradePlanId | null {
+): DoctorPlanId | null {
   const id = (priceId || '').trim()
   if (!id) return null
-  for (const plan of ['growth', 'done_for_you'] as const) {
-    if (id === upgradePriceId(plan, 'monthly', env) || id === upgradePriceId(plan, 'annual', env)) return plan
+  for (const plan of DOCTOR_PLAN_IDS) {
+    if (id === planPriceId(plan, 'monthly', env) || id === planPriceId(plan, 'annual', env)) return plan
   }
   return null
 }
@@ -195,7 +214,7 @@ export function membershipHeadline(input: {
 }
 
 export function upgradeCheckoutFields(input: {
-  plan: UpgradePlanId
+  plan: DoctorPlanId
   billing: BillingCycle
   priceId: string
   userId: string | null

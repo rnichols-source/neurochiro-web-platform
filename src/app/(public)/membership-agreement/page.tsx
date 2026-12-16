@@ -5,7 +5,7 @@ import { AGREEMENT_NOTICE_EMAIL, AGREEMENT_TITLE, AGREEMENT_VERSION } from '@/li
 
 export const metadata: Metadata = {
   title: 'Membership agreement | NeuroChiro',
-  description: 'The NeuroChiro Pro Membership Agreement: plans, the 6-month commitment on the monthly plan, cancellation, and electronic signature.',
+  description: 'The NeuroChiro Membership Agreement: Member, Growth, and Done For You, the 6-month commitment on monthly plans, cancellation, and electronic signature.',
   alternates: { canonical: 'https://neurochiro.co/membership-agreement' },
 }
 

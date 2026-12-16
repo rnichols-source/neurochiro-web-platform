@@ -75,7 +75,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description: `Find verified nervous system chiropractors in ${location}. Browse profiles, read bios, and book appointments with specialists who focus on your nervous system health.`,
     openGraph: {
       title: `Nervous System Chiropractors in ${location}`,
-      description: `Find verified nervous system chiropractors in ${location}. The only directory built for nervous system specialists.`,
+      description: `Find verified nervous system chiropractors in ${location}. NeuroChiro is where patients look for this kind of care.`,
     },
   };
 }
