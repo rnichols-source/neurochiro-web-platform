@@ -3,6 +3,11 @@ export interface ArticleSection {
   body: string;
 }
 
+export interface ArticleLink {
+  label: string;
+  href: string;
+}
+
 export interface Article {
   slug: string;
   title: string;
@@ -12,6 +17,7 @@ export interface Article {
   img: string;
   sections: ArticleSection[];
   takeaways: string[];
+  links?: ArticleLink[];
 }
 
 export const ARTICLES: Article[] = [
@@ -230,6 +236,49 @@ export const ARTICLES: Article[] = [
       "Dysregulation means losing the ability to recover from stress.",
       "Symptoms include chronic fatigue, brain fog, and digestive distress.",
       "Physical signs include poor posture, shallow breathing, and teeth grinding."
+    ]
+  },
+  {
+    slug: "chiropractic-visit-cost-and-insurance",
+    title: "What a Chiropractic Visit Costs, and How Insurance Fits In",
+    category: "Basics",
+    readTime: "6 min",
+    img: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&q=80&w=800",
+    intro: "Why the price is different at every office, what a doctor profile can tell you, and which questions to ask about insurance before you book.",
+    sections: [
+      {
+        heading: "There Is No Single Price",
+        body: "A chiropractic visit does not have one national fee. The amount depends on the office and on what that visit includes. NeuroChiro does not set visit prices, and it does not charge patients to search the directory or to request an appointment.\n\nThe doctor's profile has a line for the first-visit price. It shows a number, a range, or a note such as \"Call for pricing\" only when the office has entered it. If that line is blank, ask the office. A blank profile is not a price of zero."
+      },
+      {
+        heading: "Cash, Insurance, or Both",
+        body: "Each office chooses how it gets paid. On a NeuroChiro profile, that choice shows up as cash-based (the office does not bill insurance), insurance accepted, or cash and insurance.\n\nCash-based means you pay the office. Some of those offices still give you a receipt you can send to your health plan yourself. Whether the plan pays is up to the plan, not the receipt.\n\nInsurance accepted means the office is willing to bill a plan. It does not mean every plan, and it does not mean the plan will pay the whole bill. You may still owe a copay, coinsurance, or an amount toward your deductible.\n\nSome profiles also say the office files insurance for patients, offers a payment plan, or offers a free consultation. Those are office choices. Confirm them when you contact the office. Some offices list an HSA or an FSA as a way to pay. The profile shows that only when the office has said so."
+      },
+      {
+        heading: "What Your Plan May Pay",
+        body: "Coverage is a contract between you and your health plan. Two patients at the same office can get different answers. Plans differ on whether they pay for chiropractic care, how many visits they allow, whether the office has to be in network, and whether you must meet a deductible first.\n\nIf the office has named insurance carriers, those names appear on the profile. Treat that list as a starting point. Networks change, and a carrier name is not the same thing as your specific plan. Call the office with the plan name and ask them to confirm they are in network before you book.\n\nIn most places you do not need a referral just to see a chiropractor. Your plan can still require a referral before it will pay. Ask the office, and ask the plan, if your situation is different.\n\nNeuroChiro does not check benefits and does not promise that a plan will pay."
+      },
+      {
+        heading: "Questions to Ask Before a Care Plan",
+        body: "A care plan is the office's suggestion for how often to be seen and what that schedule costs. It is a proposal, not a bill you have to accept in the room. A clear office will separate the first-visit fee from later visits, say how many visits they are suggesting, and say what happens if you want to pause or stop.\n\nAsk what is due at the first visit and what that visit includes. Ask whether they bill your plan or whether you pay them and submit a receipt yourself. Ask for the price in writing before you start. You can take time to decide.\n\nYou can also talk with your medical provider about whether chiropractic care fits the rest of your care. Keep following the medication plan from the clinician who prescribed it. A visit, a scan, or a conversation about insurance is not a reason to stop, reduce, or change a medication."
+      },
+      {
+        heading: "How to Compare Offices",
+        body: "Start with the doctor directory. Open a profile and read the cost section: first-visit price, payment model, named carriers, and whether the office files insurance. Then message or call the office with your plan name so they can confirm.\n\nIf you want to compare a few cities, the local pages for Houston, Atlanta, and Charlotte list nervous system chiropractors in those areas. Each profile is the place to check price and insurance before you request a visit."
+      }
+    ],
+    takeaways: [
+      "Prices vary by office. NeuroChiro does not set them, and it does not charge patients to search or to request a visit.",
+      "A profile shows a first-visit price, a payment model, and named carriers only when the office has entered them.",
+      "Insurance accepted means the office can bill a plan. It does not mean the plan will pay.",
+      "Ask for the care plan fee in writing, and confirm network status with the office before you book.",
+      "Keep medication decisions with the clinician who prescribed them."
+    ],
+    links: [
+      { label: "Search the doctor directory", href: "/directory" },
+      { label: "Nervous system chiropractors in Houston, TX", href: "/chiropractor/houston-tx" },
+      { label: "Nervous system chiropractors in Atlanta, GA", href: "/chiropractor/atlanta-ga" },
+      { label: "Nervous system chiropractors in Charlotte, NC", href: "/chiropractor/charlotte-nc" }
     ]
   },
   {
