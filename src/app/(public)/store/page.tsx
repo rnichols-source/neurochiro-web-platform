@@ -193,7 +193,7 @@ export default async function StorePage({ searchParams }: StorePageProps) {
           fallback={fallbackImage}
           eyebrow="The brand"
           title="Built on the Brain–Spine Connection"
-          body="NeuroChiro is the global directory for nervous-system-based chiropractors. This merch is for those chiropractors and their patients. Wear it to the clinic, the gym, or anywhere else."
+          body="NeuroChiro is the active community for nervous system chiropractors. This merch is for those chiropractors and their patients. Wear it to the clinic, the gym, or anywhere else."
           href="/directory"
           cta="Find a NeuroChiro"
         />

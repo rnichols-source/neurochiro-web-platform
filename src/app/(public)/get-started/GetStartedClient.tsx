@@ -246,7 +246,7 @@ function GetStartedInner({
         {/* Header */}
         <div className={doctorFlow ? "mb-6" : "text-center mb-8"}>
           <h1 className="text-3xl font-heading font-black text-neuro-navy mb-2">
-            {doctorFlow ? "You and your account" : role === "doctor" ? "Join NeuroChiro Pro" : "Join NeuroChiro Student"}
+            {doctorFlow ? "You and your account" : role === "doctor" ? "Join as a Member" : "Join NeuroChiro Student"}
           </h1>
           <p className="text-gray-500">
             {doctorFlow

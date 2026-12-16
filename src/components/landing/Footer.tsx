@@ -15,7 +15,7 @@ const PATIENT_LINKS = [
 ];
 
 const CHIRO_LINKS = [
-  { name: "Membership", href: "/pro?source=site_footer" },
+  { name: "Membership", href: "/pricing/doctors" },
   { name: "NeuroChiro TV", href: "/tv" },
   { name: "Seminars", href: "/seminars" },
   { name: "Associate jobs", href: "/jobs" },
@@ -74,7 +74,7 @@ export default function Footer() {
             </span>
           </Link>
           <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-gray-400">
-            A free directory of verified nervous system chiropractors.
+            Find a verified nervous system chiropractor. Free for patients.
           </p>
           <div className="mt-4 flex gap-2">
             <Link href="https://twitter.com/neurochiro" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/5" aria-label="Follow NeuroChiro on X">

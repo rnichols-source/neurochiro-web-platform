@@ -85,6 +85,7 @@ export interface Database {
           review_count: number | null
           verification_status: 'pending' | 'verified' | 'hidden'
           membership_tier: 'free' | 'basic' | 'growth' | 'pro'
+          membership_plan: 'member' | 'growth' | 'done_for_you' | null
           is_hiring: boolean
           is_mentoring: boolean
           region_code: string
@@ -128,6 +129,7 @@ export interface Database {
           review_count?: number | null
           verification_status?: 'pending' | 'verified' | 'hidden'
           membership_tier?: 'free' | 'basic' | 'growth' | 'pro'
+          membership_plan?: 'member' | 'growth' | 'done_for_you' | null
           is_hiring?: boolean
           is_mentoring?: boolean
           region_code?: string
@@ -171,6 +173,7 @@ export interface Database {
           review_count?: number | null
           verification_status?: 'pending' | 'verified' | 'hidden'
           membership_tier?: 'free' | 'basic' | 'growth' | 'pro'
+          membership_plan?: 'member' | 'growth' | 'done_for_you' | null
           is_hiring?: boolean
           is_mentoring?: boolean
           region_code?: string

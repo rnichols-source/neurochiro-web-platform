@@ -10,6 +10,8 @@ import { billingView } from '@/lib/portal/billing-view';
 import { redirect } from 'next/navigation';
 import { portalTimer } from '@/lib/portal/timing';
 import { commitmentNotice } from '@/lib/membership-agreement/commitment';
+import { DOCTOR_MEMBERSHIP_PRICES, formatPlanMoney, planDisplayName } from '@/lib/membership-levels';
+import Link from 'next/link';
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {
   const [ctx, params] = await Promise.all([getPortalContext(), searchParams]);
@@ -17,12 +19,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (params.billing === 'refresh') await invalidateCurrentDoctorStripe();
   return (
     <Suspense fallback={<BillingSkeleton />}>
-      <BillingLoaded membership={ctx.membership} />
+      <BillingLoaded membership={ctx.membership} levelName={planDisplayName(ctx.doctor?.membership_plan)} />
     </Suspense>
   );
 }
 
-async function BillingLoaded({ membership }: { membership: Membership }) {
+async function BillingLoaded({ membership, levelName }: { membership: Membership; levelName: string | null }) {
   const done = portalTimer('billing');
   const billing = await getBillingData();
   done();
@@ -34,7 +36,7 @@ async function BillingLoaded({ membership }: { membership: Membership }) {
         ? 'Your plan: Founding member. Pro is included.'
         : 'Your plan: Pro is on this account. There is no card on file yet.'
       : view === 'stripe'
-        ? `Your plan: Pro ${membership.priceLabel || PRO_PRICE_LABEL}. ${membership.status === 'canceled' ? 'Ends' : 'Renews'} ${renews || 'on your Stripe date'}.`
+        ? `Your plan: ${levelName ? `${levelName}, ` : 'Pro '}${membership.priceLabel || PRO_PRICE_LABEL}. ${membership.status === 'canceled' ? 'Ends' : 'Renews'} ${renews || 'on your Stripe date'}.`
         : view === 'error'
           ? "We couldn't load your billing details right now."
           : 'Your plan: Free. Activate Pro when you want patients to reach you.';
@@ -73,6 +75,16 @@ async function BillingLoaded({ membership }: { membership: Membership }) {
             <StatusPill label={billing.subscription?.status || membership.status} tone={billing.subscription?.status === 'active' ? 'booked' : 'follow'} />
           </div>
           {membership.priceLabel ? <p className="text-2xl font-bold text-portal-ink">{membership.priceLabel}</p> : <p className="text-2xl font-bold text-portal-ink">Pro included</p>}
+          {levelName ? <p className="text-sm font-bold text-portal-ink">Membership level: {levelName}</p> : null}
+          {levelName !== 'Done For You' ? (
+            <p className="text-sm text-portal-ink-2">
+              {levelName === 'Growth'
+                ? `Next level is Done For You, ${formatPlanMoney(DOCTOR_MEMBERSHIP_PRICES.done_for_you.monthly)} a month. Your current price stays the same unless you choose to change it.`
+                : `Next level is Growth, ${formatPlanMoney(DOCTOR_MEMBERSHIP_PRICES.growth.monthly)} a month. Your current price stays the same unless you choose to change it.`}
+              {' '}
+              <Link href="/pricing/doctors" className="font-bold text-portal-accent">See the next level</Link>
+            </p>
+          ) : null}
           {billing.subscription?.paymentMethod ? <p className="text-sm text-portal-ink-2">Card ending {billing.subscription.paymentMethod}</p> : null}
           {renews ? <p className="text-sm text-portal-ink-2">{membership.status === 'canceled' ? 'Ends' : 'Renews'} {renews}</p> : null}
           {'commitmentEndsAt' in billing && billing.commitmentEndsAt ? (

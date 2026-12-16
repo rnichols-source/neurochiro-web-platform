@@ -8,7 +8,7 @@ import ProDemandLookup from "./ProDemandLookup";
 import ProCTA from "./ProCTA";
 import ProFAQ from "./ProFAQ";
 import { HeroMathBlock, PriceRef } from "./ProPriceDisplay";
-import { activeUsdDoctorPlan, prospectStripeLinks } from "@/lib/pricing";
+import { DOCTOR_MEMBERSHIP_PRICES } from "@/lib/membership-levels";
 
 export const revalidate = 300;
 
@@ -54,21 +54,21 @@ function ProJoinLink({ label }: { label: string }) {
 
 function proFaqs(monthlyDollars: string) {
   return [
-  { q: `Is ${monthlyDollars} a month worth it if I'm already busy?`, a: "If your schedule is full and you never want another new patient, probably not. Most doctors joining aren't short on patients in general, they're short on the right ones: people who understand nervous system care before they walk in. That's who searches this directory." },
-  { q: "How many patients will I get?", a: "I don't know, and anyone who gives you a number is guessing. It depends on how many people search your area and how fast you respond when one reaches out. What I'd judge it on: a year of content in your own folder, plus a listing in front of patients specifically looking for how you practice." },
+  { q: `Is ${monthlyDollars} a month worth it if I'm already busy?`, a: "If your schedule is full and you never want another new patient, probably not. Most doctors joining aren't short on patients in general, they're short on the right ones: people who understand nervous system care before they walk in. That's who searches neurochiro.co." },
+  { q: "How many patients will I get?", a: "I don't know, and anyone who gives you a number is guessing. It depends on how many people search your area and how fast you respond when one reaches out. What I'd judge it on: Dr. Ray promoting you every week, plus a page in front of patients specifically looking for how you practice." },
   { q: "How much of my time does this take?", a: "Eight short onboarding videos, about 9 minutes in all, and two interviews. That's it. The editing, scheduling, and posting are on us." },
   { q: "What if I want out?", a: "Monthly is a 6-month commitment, because that is how long it takes to build real momentum. After month 6 it goes month to month and you can cancel any time. Annual is paid up front for the year. Either way, the clips already in your folder stay yours." },
   { q: "Nobody's searching my city yet. Why join now?", a: "Then you're the first name in it when they do. We're building a patient list by ZIP code, and when someone in your area is waiting, they hear about you. Early listings also get the most content while the roster is small." },
   { q: "Who can join?", a: "Licensed chiropractors in good standing who practice with a nervous system focus. I review every application myself before anyone goes live. If you're not a fit, I'll tell you." },
-  { q: "Do you have territories? What stops another doctor a mile from me from joining?", a: "No territories. Any chiropractor who practices with a nervous system focus and passes review can list, wherever they are. What protects you isn't exclusivity, it's proximity. Patients see distance on every result and the directory sorts nearest first. If you're the closest one to them, you're the first name they see." },
+  { q: "Do you have territories? What stops another doctor a mile from me from joining?", a: "No territories, except Done For You, which is one doctor per city. Any chiropractor who practices with a nervous system focus and passes review can join, wherever they are. Patients see distance on every result and the closest doctor is listed first. If you're the closest one to them, you're the first name they see." },
   { q: "How do I know this demand is real?", a: "Every number on this page is a live count. The demand signals come from two places: people who commented on my Instagram posts asking for a nervous system chiropractor in their city, and people who joined the patient waitlist with their ZIP code. Not traffic estimates, not impressions, not projections. The map updates as new requests come in. Where the count in a specific area is below three, I suppress the exact number to protect privacy." },
   ];
 }
 
 export default async function ProPage() {
-  const plan = activeUsdDoctorPlan();
-  const joinLinks = prospectStripeLinks();
-  const faqs = proFaqs(plan.monthlyDollars);
+  const member = DOCTOR_MEMBERSHIP_PRICES.member;
+  const pricingHref = "/pricing/doctors";
+  const faqs = proFaqs(`$${member.monthly}`);
   const joinLabel = doctorJoinCtaLabel();
   const [stats, mapData] = await Promise.all([
     getProPageStats(),
@@ -93,24 +93,29 @@ export default async function ProPage() {
               Patients are already searching for a chiropractor who practices the way you do.
             </h1>
             <p style={{ color: "#93A0AC", fontSize: 18, maxWidth: "30em", margin: "0 0 16px" }}>
-              NeuroChiro is the directory that puts you in front of them, and a content engine that keeps you in front of them all year.
+              NeuroChiro puts you in front of them, and Dr. Ray promotes you every week. Compare Member, Growth, and Done For You.
+            </p>
+            <p style={{ margin: "0 0 16px" }}>
+              <Link href="/pricing/doctors" style={{ color: "#D66829", fontFamily: "Archivo, sans-serif", fontWeight: 700 }}>
+                See Member, Growth, and Done For You
+              </Link>
             </p>
             <ProJoinLink label={joinLabel} />
 
-            <HeroMathBlock monthly={plan.monthly} yearAtMonthly={plan.yearAtMonthlyRate} />
+            <HeroMathBlock monthly={member.monthly} yearAtMonthly={member.monthly * 12} />
             <p style={{ color: "#93A0AC", fontSize: 15, marginTop: 18 }}>
-              Run your own numbers. If one care plan in your office is worth more than <PriceRef amount={plan.yearAtMonthlyRate} />, the decision isn't really about the price.
+              Run your own numbers. If one care plan in your office is worth more than <PriceRef amount={member.monthly * 12} />, the decision isn't really about the price.
             </p>
 
             <Suspense fallback={<div style={{ height: 56, marginTop: 30 }} />}>
-              <ProCTA variant="hero" monthly={plan.monthly} annual={plan.annual} monthlyHref={joinLinks.monthly} annualHref={joinLinks.annual} />
+              <ProCTA variant="hero" monthly={member.monthly} annual={member.annual} monthlyHref={pricingHref} annualHref={pricingHref} />
             </Suspense>
           </div>
         </header>
 
         {/* ═══ 2. DEMAND LOOKUP — the primary action ═══ */}
         <Suspense fallback={<div style={{ height: 200 }} />}>
-          <ProDemandLookup monthly={plan.monthly} monthlyHref={joinLinks.monthly} />
+          <ProDemandLookup monthly={member.monthly} monthlyHref={pricingHref} />
         </Suspense>
 
         {/* ═══ 3. THE DEMAND NUMBER ═══ */}
@@ -192,10 +197,10 @@ export default async function ProPage() {
           <div style={{ maxWidth: 660, margin: "0 auto", padding: "0 22px" }}>
             <h2 style={{ fontFamily: "Archivo, sans-serif", fontSize: 27, lineHeight: 1.2, fontWeight: 800, letterSpacing: "-0.02em", margin: "0 0 18px" }}>What you actually get</h2>
             {[
-              { title: "A profile patients can find", desc: "Your listing in a directory built for one thing: helping people find a nervous system-focused chiropractor near them. Not a scraped list of every license in the state." },
-              { title: "Two interviews with me", desc: "A recorded NeuroChiro Spotlight and a live interview on my Instagram, where I put you in front of my audience." },
-              { title: "80 to 100 short-form clips", desc: "We cut both interviews into clips and schedule them across Instagram, TikTok, and YouTube for up to 12 months. You do two interviews. The content runs for a year." },
-              { title: "Every clip, in your own folder", desc: "A shared Drive of all of it, yours to run as ads, post yourself, or hand to whoever manages your marketing. You keep them even if you leave." },
+              { title: "A page patients can find", desc: "Your page on neurochiro.co, built for one thing: helping people find a nervous system chiropractor near them. Not a scraped list of every license in the state." },
+              { title: "Two interviews with me", desc: "A recorded NeuroChiro Spotlight and The Weekly Adjustment Live, where I put you in front of my audience." },
+              { title: "Weekly promotion for 12 months", desc: "I promote you on 4 platforms every week for 12 months. Your Spotlight is cut and posted on NeuroChiro accounts. Member does not include the clip files." },
+              { title: "More if you want it", desc: "Growth adds a content pack in your Google Drive and graphics in your name. Done For You means we post for you. The three levels are on the membership page." },
             ].map((item, i) => (
               <div key={i} style={{ padding: "18px 0", borderTop: i > 0 ? "1px solid #2A3B49" : "none" }}>
                 <h3 style={{ fontFamily: "Archivo, sans-serif", fontSize: 18, fontWeight: 700, margin: "0 0 6px" }}>{item.title}</h3>
@@ -217,14 +222,14 @@ export default async function ProPage() {
                 <li style={{ marginBottom: 8 }}>What I can guarantee is the work: your profile goes up, your interviews get recorded, your clips get made and scheduled, and the files are yours.</li>
               </ul>
               <p style={{ marginTop: 14, fontSize: 16, color: "#A5B0BB" }}>
-                Price out 80 to 100 edited clips from a video team and you'll pass <PriceRef amount={plan.yearAtMonthlyRate} /> before anyone touches the directory. That's the floor. The patients are the upside.
+                One new patient on a care plan is worth more than a year of Member. That's the floor. The patients are the upside.
               </p>
             </div>
 
             {/* Mid-page CTA — catches the skeptical doctor who just finished reading the honest section */}
             <div style={{ marginTop: 28 }}>
               <Suspense fallback={<div style={{ height: 56 }} />}>
-                <ProCTA variant="mid" monthly={plan.monthly} annual={plan.annual} monthlyHref={joinLinks.monthly} annualHref={joinLinks.annual} />
+                <ProCTA variant="mid" monthly={member.monthly} annual={member.annual} monthlyHref={pricingHref} annualHref={pricingHref} />
               </Suspense>
             </div>
           </div>
@@ -264,7 +269,7 @@ export default async function ProPage() {
               <ProJoinLink label={joinLabel} />
             </div>
             <Suspense fallback={<div style={{ height: 56 }} />}>
-              <ProCTA variant="close" monthly={plan.monthly} annual={plan.annual} monthlyHref={joinLinks.monthly} annualHref={joinLinks.annual} />
+              <ProCTA variant="close" monthly={member.monthly} annual={member.annual} monthlyHref={pricingHref} annualHref={pricingHref} />
             </Suspense>
           </div>
         </section>

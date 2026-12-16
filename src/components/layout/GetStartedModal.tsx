@@ -24,7 +24,7 @@ export default function GetStartedModal({ isOpen, onClose }: GetStartedModalProp
       title: "I am a Doctor",
       desc: "Join the elite network and scale your clinical impact.",
       icon: Stethoscope,
-      href: "/pro?source=nav",
+      href: "/pricing/doctors",
       color: "text-blue-600",
       bg: "bg-blue-50",
       cta: "Explore Tiers"

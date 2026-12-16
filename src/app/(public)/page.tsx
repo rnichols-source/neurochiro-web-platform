@@ -26,7 +26,7 @@ export const revalidate = 300;
 
 const TITLE = "NeuroChiro | Find a Nervous System Chiropractor Near You";
 const DESCRIPTION =
-  "Free directory of verified nervous system chiropractors. Search by city or ZIP, compare doctors, and request an appointment online.";
+  "Find a verified nervous system chiropractor. Search by city or ZIP, compare doctors, and request an appointment online. Free for patients.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -64,12 +64,12 @@ export const HERO_COPY = {
   A: {
     h1: "Find a chiropractor who looks at your whole nervous system",
     accent: "",
-    sub: "NeuroChiro is a directory of verified chiropractors who focus on how your brain and body communicate. Search near you and request an appointment in minutes.",
+    sub: "NeuroChiro lists verified chiropractors who focus on how your brain and body communicate. Search near you and request an appointment in minutes.",
   },
   B: {
     h1: "Find a nervous system chiropractor near you",
     accent: "nervous system chiropractor",
-    sub: "A free directory of verified chiropractors who look beyond the pain to how your nervous system is working, for kids, pregnancy, headaches, stress and more.",
+    sub: "A free search for verified chiropractors who look beyond the pain to how your nervous system is working, for kids, pregnancy, headaches, stress and more.",
   },
   C: {
     h1: "Care that starts with your nervous system",

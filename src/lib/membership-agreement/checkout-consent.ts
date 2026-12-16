@@ -9,7 +9,7 @@ export const CHECKOUT_TERMS_METADATA_KEY = 'agreement_terms_version'
 /** "I agree to ..." line shown by Stripe next to the terms checkbox. */
 export function termsAcceptanceMessage(plan: AgreementPlan): string {
   const commitment = plan === 'monthly' ? ' The monthly plan has a 6-month minimum commitment.' : ''
-  return `I agree to the [NeuroChiro Pro Membership Agreement](${AGREEMENT_PUBLIC_URL}).${commitment}`
+  return `I agree to the [NeuroChiro Membership Agreement](${AGREEMENT_PUBLIC_URL}).${commitment}`
 }
 
 /** Plain note shown under the pay button. Works without any Stripe Dashboard setting. */
@@ -17,7 +17,7 @@ export function submitNote(plan: AgreementPlan): string {
   const commitment = plan === 'monthly'
     ? 'Your monthly plan has a 6-month minimum commitment, then it goes month to month. '
     : 'Your annual plan renews each year. '
-  return `${commitment}By subscribing you agree to the NeuroChiro Pro Membership Agreement: [neurochiro.co/membership-agreement](${AGREEMENT_PUBLIC_URL}). After you pay, you will sign it from the link in your welcome email.`
+  return `${commitment}By subscribing you agree to the NeuroChiro Membership Agreement: [neurochiro.co/membership-agreement](${AGREEMENT_PUBLIC_URL}). After you pay, you will sign it from the link in your welcome email.`
 }
 
 /** True when the Stripe terms-of-service checkbox is switched on for new Checkout Sessions. */

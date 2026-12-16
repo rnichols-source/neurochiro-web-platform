@@ -14,6 +14,7 @@ const shell: LoadedShell = {
     slug: 'dr-raymond-nichols',
     clinic_name: 'NeuroChiro',
     membership_tier: 'pro',
+    membership_plan: null,
     is_founding_member: true,
     neuros_tier: null,
     created_at: '2024-01-01T00:00:00Z',

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { activeUsdDoctorPlan } from "@/lib/pricing";
+import { memberPriceId } from "@/lib/membership-levels";
 import { z } from "zod";
 import { checkoutConsentParams } from "@/lib/membership-agreement/checkout-consent";
 import { AGREEMENT_VERSION } from "@/lib/membership-agreement/text";
@@ -38,6 +39,19 @@ export async function POST(req: Request) {
 
     const userId = user.id;
     const isAnnual = billing === "annual";
+    const memberPrice = memberPriceId(isAnnual ? "annual" : "monthly");
+    const interval: "month" | "year" = isAnnual ? "year" : "month";
+    const lineItem = memberPrice
+      ? { price: memberPrice, quantity: 1 }
+      : {
+          price_data: {
+            currency: "usd" as const,
+            product_data: { name: plan.name },
+            unit_amount: isAnnual ? plan.annual : plan.monthly,
+            recurring: { interval },
+          },
+          quantity: 1,
+        };
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -45,24 +59,17 @@ export async function POST(req: Request) {
       // Links the membership agreement at payment. The member signs it from their welcome email after paying.
       ...checkoutConsentParams(isAnnual ? "annual" : "monthly"),
       subscription_data: {
-        metadata: { userId, tier },
+        metadata: { userId, tier, plan: "member", type: "doctor_membership_plan", ...(memberPrice ? { priceId: memberPrice } : {}) },
       },
-      line_items: [
-        {
-          price_data: {
-            currency: "usd",
-            product_data: { name: plan.name },
-            unit_amount: isAnnual ? plan.annual : plan.monthly,
-            recurring: { interval: isAnnual ? "year" : "month" },
-          },
-          quantity: 1,
-        },
-      ],
+      line_items: [lineItem],
       success_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://neurochiro.co'}/doctor/dashboard?upgraded=true`,
       cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://neurochiro.co'}/doctor/billing?canceled=true`,
       metadata: {
         userId,
         tier,
+        plan: "member",
+        type: "doctor_membership_plan",
+        ...(memberPrice ? { priceId: memberPrice } : {}),
         agreement_terms_version: AGREEMENT_VERSION,
       },
     });

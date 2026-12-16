@@ -4,7 +4,7 @@ import { getDoctorsByLocation, getDoctorsByState } from "../actions";
 import { isPracticeListing, listingCardCopy, listingPhotos } from "@/lib/listing-display";
 import { nameInitials } from "@/lib/profile-display";
 import type { Metadata } from "next";
-import { activeUsdDoctorPlan } from "@/lib/pricing";
+import { DOCTOR_MEMBERSHIP_PRICES, formatPlanMoney } from "@/lib/membership-levels";
 
 export const revalidate = 3600;
 
@@ -75,7 +75,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description: `Find verified nervous system chiropractors in ${location}. Browse profiles, read bios, and book appointments with specialists who focus on your nervous system health.`,
     openGraph: {
       title: `Nervous System Chiropractors in ${location}`,
-      description: `Find verified nervous system chiropractors in ${location}. The only directory built for nervous system specialists.`,
+      description: `Find verified nervous system chiropractors in ${location}. NeuroChiro is where patients look for this kind of care.`,
     },
   };
 }
@@ -88,7 +88,7 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
   const doctors = city
     ? await getDoctorsByLocation(city, state)
     : await getDoctorsByState(state);
-  const newMemberPrice = activeUsdDoctorPlan().perMonth;
+  const newMemberPrice = `${formatPlanMoney(DOCTOR_MEMBERSHIP_PRICES.member.monthly)}/mo`;
 
   return (
     <div className="min-h-dvh bg-neuro-cream">
@@ -240,7 +240,7 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
           </h2>
           <div className="space-y-4">
             {[
-              { q: `How do I find a nervous system chiropractor in ${city || location}?`, a: `Browse the doctors listed above, or use the NeuroChiro directory search to filter by city, specialty, and availability. Every doctor on NeuroChiro is verified as a nervous system chiropractor.` },
+              { q: `How do I find a nervous system chiropractor in ${city || location}?`, a: `Browse the doctors listed above, or search neurochiro.co by city, specialty, and availability. Every doctor on NeuroChiro is verified as a nervous system chiropractor.` },
               { q: "Is nervous system chiropractic different from regular chiropractic?", a: "Yes. While traditional chiropractic focuses on pain and joint mobility, nervous system chiropractic uses advanced scanning to measure and optimize how your brain communicates with your body. The goal is improved function, not just pain relief." },
               { q: "Does insurance cover nervous system chiropractic?", a: "Many insurance plans cover chiropractic care, including nervous system approaches. Coverage varies by plan. Contact the doctor's office directly to verify your benefits before your first visit." },
               { q: "How many visits will I need?", a: "Every patient is different. Your doctor will recommend a care plan based on your scan results and health goals. Some patients notice improvement within a few visits, while others benefit from longer-term corrective care." },
@@ -256,11 +256,11 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
         {/* CTA */}
         <div className="bg-neuro-navy rounded-2xl p-8 text-center">
           <h2 className="text-xl font-heading font-black text-white mb-3">Are You a Nervous System Chiropractor in {location}?</h2>
-          <p className="text-white/50 text-sm mb-6">Join the directory and get found by patients searching for your specialty.</p>
-          <Link href="/get-started" className="inline-flex items-center gap-2 px-8 py-4 bg-neuro-orange text-white font-bold rounded-xl hover:bg-neuro-orange/90 transition-colors">
-            Get Started <ArrowRight className="w-4 h-4" />
+          <p className="text-white/50 text-sm mb-6">Join NeuroChiro and get found by patients searching for your specialty. Dr. Ray promotes each doctor.</p>
+          <Link href="/pricing/doctors" className="inline-flex items-center gap-2 px-8 py-4 bg-neuro-orange text-white font-bold rounded-xl hover:bg-neuro-orange/90 transition-colors">
+            See memberships <ArrowRight className="w-4 h-4" />
           </Link>
-          <p className="text-white/30 text-xs mt-3">{newMemberPrice}, 6-month commitment.</p>
+          <p className="text-white/30 text-xs mt-3">Member starts at {newMemberPrice}.</p>
         </div>
       </div>
     </div>

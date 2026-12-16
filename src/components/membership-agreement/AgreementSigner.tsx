@@ -256,7 +256,7 @@ export function AgreementSigner({
           />
           <span>
             <span className="font-bold">I agree. </span>
-            I have read and agree to every term of the NeuroChiro Pro Membership Agreement.
+            I have read and agree to every term of the NeuroChiro Membership Agreement.
             {plan === 'monthly' ? ' I understand the monthly plan has a 6-month minimum commitment.' : ''}
           </span>
         </label>

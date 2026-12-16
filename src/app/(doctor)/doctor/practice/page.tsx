@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { DoctorBand } from '@/components/doctor/chrome'
 import { PracticeView } from '@/components/doctor/practice-view'
 import { getPortalContext } from '@/lib/portal/context'
+import { membershipHeadline } from '@/lib/membership-levels'
 import { loadToday } from '@/lib/doctor/portal-data'
 
 export const dynamic = 'force-dynamic'
@@ -13,9 +14,12 @@ export default async function PracticePage() {
   const jar = await cookies()
   const today = await loadToday(ctx, jar.get('nc_doctor_skip_profile')?.value === '1')
   const views = `${(ctx.doctor.profile_views || 0).toLocaleString()} profile views`
-  const plan = ctx.membership.isFounder
-    ? 'Founding member'
-    : ctx.membership.priceLabel || (ctx.membership.tier === 'pro' ? 'Pro' : 'Free')
+  const plan = membershipHeadline({
+    isFounder: ctx.membership.isFounder,
+    priceLabel: ctx.membership.priceLabel,
+    accessTier: ctx.membership.tier,
+    plan: ctx.doctor.membership_plan,
+  })
   return (
     <div>
       <DoctorBand place="practice" title="Practice" subtitle="Profile, billing, and the tools for your office." />

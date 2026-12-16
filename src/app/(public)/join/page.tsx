@@ -52,7 +52,7 @@ export default async function JoinReferralPage({ searchParams }: Props) {
                 Join <span className="text-neuro-orange">NeuroChiro</span>
               </h1>
               <p className="text-gray-400 text-lg mb-10">
-                The global directory for nervous system chiropractors.
+                The active community for nervous system chiropractors. Dr. Ray promotes each doctor.
               </p>
             </>
           )}

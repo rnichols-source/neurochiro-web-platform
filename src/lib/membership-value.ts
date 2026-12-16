@@ -8,14 +8,14 @@
  * No hardcoded follower counts. Say "our audience" not "185K."
  */
 
-import { activeUsdDoctorPlan } from './pricing.ts'
+import { DOCTOR_MEMBERSHIP_PRICES } from './membership-levels.ts'
 
 // === DOCTOR PRO (US new-member price; see src/lib/pricing.ts) ===
 
 /** The 4 core deliverables — the pitch. Use for booth, first impression, one-liners. */
 export const DOCTOR_PRO_CORE = [
   "I promote your practice to our audience every week",
-  "Spotlight interview on YouTube + clips for your social",
+  "Spotlight interview, posted on NeuroChiro accounts",
   "Featured on The Weekly Adjustment live show",
   "Monthly growth report proving it's working",
 ];
@@ -24,7 +24,7 @@ export const DOCTOR_PRO_CORE = [
 export const DOCTOR_PRO_FEATURES_FULL = [
   "Eight short onboarding videos, about 9 minutes",
   "Your practice promoted to our audience every week",
-  "Spotlight interview on YouTube + short-form clips for your social",
+  "Spotlight interview. Clips are posted on NeuroChiro accounts. Member does not include the clip files.",
   "Featured on The Weekly Adjustment (live every Thursday)",
   "Content about your practice posted in rotation",
   "Patients find you when they search for a nervous system chiropractor",
@@ -37,7 +37,7 @@ export const DOCTOR_PRO_FEATURES_FULL = [
 export const DOCTOR_PRO_FEATURES_COMPACT = [
   "Eight short onboarding videos, about 9 minutes",
   "Your practice promoted to our audience every week",
-  "Spotlight interview on YouTube + video clips",
+  "Spotlight interview, posted on NeuroChiro accounts",
   "Featured on The Weekly Adjustment (live show)",
   "Content about your practice in rotation",
   "Monthly growth report with stats + city ranking",
@@ -48,7 +48,7 @@ export const DOCTOR_PRO_FEATURES_COMPACT = [
 /** Minimal list — use on gate screens, modals, tight spaces */
 export const DOCTOR_PRO_FEATURES_MINIMAL = [
   "Your practice promoted to our audience every week",
-  "Spotlight interview on YouTube + video clips for your social",
+  "Spotlight interview, posted on NeuroChiro accounts",
   "Featured on The Weekly Adjustment (live every Thursday)",
   "Content about your practice posted in rotation",
   "Monthly growth report with stats + city ranking",
@@ -56,7 +56,7 @@ export const DOCTOR_PRO_FEATURES_MINIMAL = [
 ];
 
 /** The guarantee — use on pricing page, onboarding gate */
-export const DOCTOR_GUARANTEE = "In your first 60 days, I will personally onboard you, record your spotlight interview, post it to YouTube, create clips for your social, feature you on The Weekly Adjustment, and send you your first growth report. If I don't deliver all of that, your next month is free.";
+export const DOCTOR_GUARANTEE = "In your first 60 days, I will personally onboard you, record your spotlight interview, post it on NeuroChiro accounts, feature you on The Weekly Adjustment, and send you your first growth report. If I don't deliver all of that, your next month is free.";
 
 // === STUDENT ($33/mo) ===
 
@@ -87,12 +87,12 @@ export const STUDENT_FEATURES_COMPACT = [
 export const PRICING = {
   /** US rate for a doctor who has not subscribed yet. Existing members are not repriced here. */
   get doctor() {
-    const rate = activeUsdDoctorPlan()
+    const rate = DOCTOR_MEMBERSHIP_PRICES.member
     return {
       monthly: rate.monthly,
       annual: rate.annual,
-      annualSavings: rate.annualSavings,
-      label: "Pro" as const,
+      annualSavings: rate.monthly * 12 - rate.annual,
+      label: "Member" as const,
     }
   },
   student: {

@@ -46,7 +46,7 @@ function SlideValueProp() {
   return (
     <div className="h-full bg-[#0F1A24] flex items-center px-16 gap-16">
       <div className="w-[420px] shrink-0">
-        <p className="text-neuro-orange text-xs font-black uppercase tracking-[0.3em] mb-4">Pro Membership</p>
+        <p className="text-neuro-orange text-xs font-black uppercase tracking-[0.3em] mb-4">Member</p>
         <h2 className="text-6xl font-heading font-black text-white leading-tight mb-4">
           <span className="text-neuro-orange">${PRICING.doctor.monthly}</span>/mo
         </h2>
