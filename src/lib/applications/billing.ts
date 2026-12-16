@@ -184,6 +184,7 @@ export async function createCardSetupIntent(input: {
   doctorId: string
   userId: string
   plan: 'monthly' | 'annual'
+  membershipPlan?: string
   termsVersion?: string
 }): Promise<{ clientSecret: string; customerId: string; setupIntentId: string }> {
   const customerId = await ensureCustomer(input)
@@ -197,6 +198,7 @@ export async function createCardSetupIntent(input: {
       doctorId: input.doctorId,
       userId: input.userId,
       plan: input.plan,
+      membershipPlan: input.membershipPlan || 'member',
       priceId: input.priceId,
       agreement_terms_version: input.termsVersion || '',
     },
@@ -215,6 +217,7 @@ export async function createSetupCheckout(input: {
   doctorId: string
   userId: string
   plan: 'monthly' | 'annual'
+  membershipPlan?: string
   chargeCopy: string
   termsVersion?: string
 }): Promise<{ url: string; customerId: string }> {
@@ -242,6 +245,7 @@ export async function createSetupCheckout(input: {
       doctorId: input.doctorId,
       userId: input.userId,
       plan: input.plan,
+      membershipPlan: input.membershipPlan || 'member',
       priceId: input.priceId,
       agreement_terms_version: input.termsVersion || '',
     },

@@ -209,13 +209,26 @@ async function recordAnonymousUpgrade(
   if (updated.error) console.error("[WEBHOOK] membership plan update failed", updated.error.code);
 }
 
+function subscriptionPriceId(subscription: {
+  metadata?: { priceId?: string | null } | null;
+  items?: { data?: { price?: string | { id?: string | null } | null }[] | null } | null;
+}): string | null {
+  const fromMeta = subscription.metadata?.priceId;
+  if (typeof fromMeta === "string" && fromMeta.startsWith("price_")) return fromMeta;
+  const price = subscription.items?.data?.[0]?.price;
+  if (typeof price === "string" && price.startsWith("price_")) return price;
+  if (price && typeof price === "object" && typeof price.id === "string" && price.id.startsWith("price_")) return price.id;
+  return null;
+}
+
 async function applyMembershipFromSubscription(
   admin: AdminClient,
   subscription: {
     id: string;
     status?: string | null;
     customer?: unknown;
-    metadata?: { type?: string | null; role?: string | null } | null;
+    metadata?: { type?: string | null; role?: string | null; plan?: string | null; priceId?: string | null } | null;
+    items?: { data?: { price?: string | { id?: string | null } | null }[] | null } | null;
   },
 ): Promise<void> {
   const customerId = readId(subscription.customer);
@@ -259,6 +272,15 @@ async function applyMembershipFromSubscription(
       .update({ membership_tier: plan.doctors.membership_tier })
       .eq("user_id", profile.id);
     if (updated.error) console.error("[WEBHOOK] doctor tier update failed", updated.error.code);
+    if (plan.doctors.membership_tier === "pro") {
+      const recorded = planToRecord({
+        metadataPlan: subscription.metadata?.plan,
+        metadataType: subscription.metadata?.type,
+        metadataRole: subscription.metadata?.role,
+        priceId: subscriptionPriceId(subscription),
+      });
+      if (recorded) await writeDoctorMembershipPlan(admin, profile.id, recorded);
+    }
   }
   await syncDoctorMembershipByCustomer(admin, customerId, status);
   if (status.toLowerCase() === "active") {
@@ -1255,6 +1277,16 @@ export async function POST(req: Request) {
         }
 
         Automations.onPaymentFailed(invoice);
+        break;
+      }
+
+      case "customer.subscription.created": {
+        const subscription = event.data.object;
+        if (!isTvMetadata(subscription.metadata) && !isNonMembershipType(subscription.metadata)) {
+          const synapse = await subscriptionIsSynapseSeat(supabase, subscription.id);
+          if (!synapse) await applyMembershipFromSubscription(supabase, subscription);
+        }
+        invalidateDoctorStripe(typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id);
         break;
       }
 

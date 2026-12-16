@@ -254,6 +254,7 @@ export async function finishDecision(input: {
         lastName: input.application.lastName || input.application.firstName,
         profileUrl: input.application.profileUrl,
         plan: input.application.plan,
+        membershipPlan: input.application.membershipPlan || 'member',
         priceLabel: input.application.priceLabel,
         amountLabel: null,
         receiptUrl: null,

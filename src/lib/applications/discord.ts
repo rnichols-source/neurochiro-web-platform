@@ -1,3 +1,5 @@
+import { planDisplayName } from '../membership-levels.ts'
+
 export type DiscordApplication = {
   name: string
   email: string
@@ -5,6 +7,7 @@ export type DiscordApplication = {
   state: string
   country: string
   plan: string | null
+  membershipPlan?: string | null
   currency: string | null
   priceLabel: string | null
   cardOnFile: boolean
@@ -40,7 +43,7 @@ export function applicationDiscordMessage(app: DiscordApplication): string {
     `**Email:** ${clip(app.email, 120)}`,
     `**Office:** ${clip(app.officeAddress, 160)}`,
     `**City / country:** ${clip([app.city, app.state].filter(Boolean).join(', '), 120)} / ${clip(app.country, 40)}`,
-    `**Plan:** ${clip(app.priceLabel || `${app.plan || '—'} ${app.currency || ''}`, 80)}`,
+    `**Plan:** ${clip([planDisplayName(app.membershipPlan), app.plan, app.priceLabel || app.currency].filter(Boolean).join(', ') || 'Not chosen', 120)}`,
     `**Card on file:** ${app.cardOnFile ? 'Yes' : 'No'}`,
     `**Approach:** ${clip(app.practiceApproach, 400)}`,
     `**Techniques:** ${clip(app.techniques, 200)}`,

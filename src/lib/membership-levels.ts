@@ -85,6 +85,21 @@ export type PlanCard = {
   highlights: string[]
 }
 
+/** Prices and benefits for the application picker. Built on the server from the Stripe price ids. */
+export type PublicTierOffer = {
+  tier: DoctorPlanId
+  name: string
+  eyebrow: string
+  summary: string
+  highlights: string[]
+  monthlyLabel: string
+  annualLabel: string
+  monthlyLong: string
+  annualLong: string
+  monthlyAvailable: boolean
+  annualAvailable: boolean
+}
+
 export function formatPlanMoney(amount: number): string {
   return `$${amount.toLocaleString('en-US')}`
 }
@@ -294,6 +309,31 @@ export function upgradeCheckoutFields(input: {
     metadata,
     subscription_data: { metadata: { ...metadata } },
   }
+}
+
+export function publicTierOffers(env: NodeJS.ProcessEnv = process.env): PublicTierOffer[] {
+  const memberCopy = usdMemberPriceCopy(env)
+  return PLAN_CARDS.map((card) => {
+    const price = DOCTOR_MEMBERSHIP_PRICES[card.id]
+    const monthlyOn = Boolean(planPriceId(card.id, 'monthly', env))
+    const annualOn = Boolean(planPriceId(card.id, 'annual', env))
+    const memberFallback = card.id === 'member'
+    const monthlyAmount = formatPlanMoney(price.monthly)
+    const annualAmount = formatPlanMoney(price.annual)
+    return {
+      tier: card.id,
+      name: card.name,
+      eyebrow: card.eyebrow,
+      summary: card.summary,
+      highlights: card.highlights.slice(0, 4),
+      monthlyLabel: monthlyOn ? `${monthlyAmount}/mo` : memberFallback ? memberCopy.monthlySlash : `${monthlyAmount}/mo`,
+      annualLabel: annualOn ? `${annualAmount}/yr` : memberFallback ? memberCopy.annualSlash : `${annualAmount}/yr`,
+      monthlyLong: monthlyOn ? `${monthlyAmount} per month` : memberFallback ? memberCopy.monthlyLong : `${monthlyAmount} per month`,
+      annualLong: annualOn ? `${annualAmount} per year` : memberFallback ? memberCopy.annualLong : `${annualAmount} per year`,
+      monthlyAvailable: monthlyOn || memberFallback,
+      annualAvailable: annualOn || memberFallback,
+    }
+  })
 }
 
 export const PLAN_CARDS: PlanCard[] = [

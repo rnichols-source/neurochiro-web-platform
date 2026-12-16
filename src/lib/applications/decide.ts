@@ -1,3 +1,4 @@
+import type { DoctorPlanId } from '../membership-levels.ts'
 import { CARD_STEP_URL } from './apply-nav.ts'
 import { approvalSmsFor, newCardSmsFor, paymentSmsFor, type ApprovalSms } from './approval-sms.ts'
 import { applicationGaps, approveBlockMessage, type ChecklistInput } from './checklist.ts'
@@ -13,6 +14,8 @@ export type ApplicationRecord = {
   userId: string | null
   status: ApplicationStatus
   plan: BillingCycle | null
+  /** Level chosen on the application. Missing means member, including rows from before the column existed. */
+  membershipPlan?: DoctorPlanId | null
   stripePriceId: string | null
   stripeCustomerId: string | null
   stripePaymentMethodId: string | null
@@ -59,6 +62,7 @@ export type DoctorWrite = {
   is_approved: boolean
   verification_status: 'verified' | 'hidden'
   membership_tier?: 'pro'
+  membership_plan?: DoctorPlanId
   paid_at?: string
   verified_at?: string
   stripe_subscription_id?: string | null
@@ -144,6 +148,7 @@ export async function approveApplication(
         verified_at: now,
         stripe_subscription_id: app.stripeSubscriptionId,
         membership_tier: 'pro',
+        membership_plan: app.membershipPlan || 'member',
         paid_at: now,
       },
       application: {
@@ -156,6 +161,7 @@ export async function approveApplication(
         lastName: app.lastName || app.firstName,
         profileUrl: app.profileUrl,
         plan: app.plan,
+        membershipPlan: app.membershipPlan || 'member',
         priceLabel: app.priceLabel,
         amountLabel: null,
         receiptUrl: null,
@@ -184,6 +190,9 @@ export async function approveApplication(
         userId: app.userId || '',
         doctorId: app.doctorId,
         applicationId: app.id,
+        plan: app.membershipPlan || 'member',
+        billing: app.plan || '',
+        priceId: app.stripePriceId || '',
       },
     })
   } catch (error) {
@@ -219,7 +228,7 @@ export async function approveApplication(
           reviewed_at: now,
           charge_attempt: app.chargeAttempt,
         },
-        email: unpaidEmail(app.email, app.firstName, invoice, 'bank'),
+        email: unpaidEmail(app.email, app.firstName, invoice, 'bank', app.membershipPlan || 'member'),
         sms: paymentSmsFor({
           smsConsent: app.smsConsent,
           mobileE164: app.mobileE164,
@@ -266,6 +275,7 @@ export async function approveApplication(
       verified_at: now,
       stripe_subscription_id: charge.subscriptionId,
       membership_tier: 'pro',
+      membership_plan: app.membershipPlan || 'member',
       paid_at: now,
     },
     application: {
@@ -278,6 +288,7 @@ export async function approveApplication(
       lastName: app.lastName || app.firstName,
       profileUrl: app.profileUrl,
       plan: app.plan,
+      membershipPlan: app.membershipPlan || 'member',
       priceLabel: app.priceLabel,
       amountLabel: charge.amountLabel || null,
       receiptUrl: charge.receiptUrl || null,

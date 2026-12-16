@@ -9,8 +9,8 @@ import { referrerLabelForSlug } from '@/lib/member-referrals/db'
 import { MEMBER_REF_COOKIE, persistedRef, withReferralQuery } from '@/lib/member-referrals/logic'
 import { extraOfficeCopy } from '@/lib/pricing'
 import { aboutSavings } from '@/lib/membership-agreement/commitment'
-import { usdMemberPriceCopy } from '@/lib/membership-levels'
-import { initialApplicationCountry, visitorCountryForCopy } from '@/lib/applications/visitor-country'
+import { publicTierOffers, usdMemberPriceCopy } from '@/lib/membership-levels'
+import { initialApplicationCountry } from '@/lib/applications/visitor-country'
 import GetStartedClient from './GetStartedClient'
 
 export default async function GetStartedPage({
@@ -58,19 +58,16 @@ export default async function GetStartedPage({
   const requestHeaders = await headers()
   const production = process.env.NODE_ENV === 'production'
   const initialCountry = initialApplicationCountry({ headers: requestHeaders, queryCountry: params.country, production })
-  const visitorCountry = visitorCountryForCopy({ headers: requestHeaders, queryCountry: params.country, production })
   return (
     <GetStartedClient
       applicationFlow={applicationFlow}
       referralSlug={referralSlug}
       referredBy={referredBy}
       initialCountry={initialCountry}
-      visitorCountry={visitorCountry}
       monthlyLabel={memberPrice.monthlySlash}
       annualLabel={`${memberPrice.annualSlash}, save ${aboutSavings(memberPrice.monthly, memberPrice.annual)}`}
-      usdMonthly={memberPrice.monthlyLong}
-      usdAnnual={memberPrice.annualLong}
       extraOffice={extraOfficeCopy()}
+      offers={publicTierOffers()}
     />
   )
 }
