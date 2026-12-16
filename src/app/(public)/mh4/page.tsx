@@ -7,7 +7,6 @@ import { continueAfterAccount } from "@/lib/applications/resume-path";
 import { createFreeAccount } from "../get-started/actions";
 import { createClient } from "@/lib/supabase";
 import { DOCTOR_PRO_FEATURES_COMPACT, STUDENT_FEATURES_COMPACT } from "@/lib/membership-value";
-import { activeUsdDoctorPlan } from "@/lib/pricing";
 
 type Role = "doctor" | "student";
 
@@ -23,7 +22,6 @@ export default function MH4Page() {
   const [success, setSuccess] = useState(false);
 
   const perks = role === "doctor" ? DOCTOR_PRO_FEATURES_COMPACT.slice(0, 8) : STUDENT_FEATURES_COMPACT;
-  const plan = activeUsdDoctorPlan();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +76,7 @@ export default function MH4Page() {
             </p>
             <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-4 mb-6">
               <p className="text-green-400 font-bold text-sm">MH4 access granted</p>
-              <p className="text-white/30 text-xs mt-1">{role === "doctor" ? `Start with a free account. Activate Pro (${plan.perMonth}) when you are ready.` : "Students join free. No subscription required."}</p>
+              <p className="text-white/30 text-xs mt-1">{role === "doctor" ? "Start with a free account. Memberships start at $99/mo when you are ready." : "Students join free. No subscription required."}</p>
             </div>
             <Link
               href="/login"
@@ -179,7 +177,7 @@ export default function MH4Page() {
             </button>
 
             <p className="text-center text-[11px] text-white/25 mt-3">
-              Free account. Watch your onboarding videos. Activate {role === "doctor" ? `Pro (${plan.perMonth})` : "your free student account"} when you're ready.
+              Free account. Watch your onboarding videos. {role === "doctor" ? "Memberships start at $99/mo when you're ready." : "Your student account is free."}
             </p>
           </form>
 
@@ -203,7 +201,7 @@ export default function MH4Page() {
               <p className="text-green-400 font-black text-base mb-1">Exclusive access for MH4 attendees</p>
               <p className="text-white/30 text-xs">
                 {role === "doctor"
-                  ? `Free account + onboarding videos. Pro is ${plan.perMonth} or ${plan.perYear} when you're ready.`
+                  ? "Free account + onboarding videos. Memberships start at $99/mo when you're ready."
                   : "Free account + onboarding videos. Students join free."}
               </p>
             </div>

@@ -64,12 +64,12 @@ export const HERO_COPY = {
   A: {
     h1: "Find a chiropractor who looks at your whole nervous system",
     accent: "",
-    sub: "NeuroChiro is a directory of verified chiropractors who focus on how your brain and body communicate. Search near you and request an appointment in minutes.",
+    sub: "NeuroChiro lists verified chiropractors who focus on how your brain and body communicate. Search near you and request an appointment in minutes.",
   },
   B: {
     h1: "Find a nervous system chiropractor near you",
     accent: "nervous system chiropractor",
-    sub: "A free directory of verified chiropractors who look beyond the pain to how your nervous system is working, for kids, pregnancy, headaches, stress and more.",
+    sub: "A free search for verified chiropractors who look beyond the pain to how your nervous system is working, for kids, pregnancy, headaches, stress and more.",
   },
   C: {
     h1: "Care that starts with your nervous system",

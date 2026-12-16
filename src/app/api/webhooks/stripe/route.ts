@@ -31,6 +31,11 @@ import {
   resolveStripeStatus,
   type ProfileBillingUpdate,
 } from "@/lib/billing/plan-subscription-change";
+import {
+  isMissingMembershipPlanColumn,
+  planToRecord,
+  type DoctorPlanId,
+} from "@/lib/membership-levels";
 import type { Database } from "@/types/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -162,6 +167,48 @@ async function subscriptionIsSynapseSeat(admin: AdminClient, subscriptionId: str
   }
 }
 
+async function writeDoctorMembershipPlan(
+  admin: AdminClient,
+  userId: string,
+  plan: DoctorPlanId,
+): Promise<void> {
+  let query = admin.from("doctors").update({ membership_plan: plan }).eq("user_id", userId);
+  if (plan === "member") query = query.is("membership_plan", null);
+  const updated = await query;
+  if (updated.error && isMissingMembershipPlanColumn(updated.error)) return;
+  if (updated.error) console.error("[WEBHOOK] membership plan update failed", updated.error.code);
+}
+
+function sessionPriceId(session: { metadata?: { priceId?: string | null } | null }): string | null {
+  const priceId = session.metadata?.priceId;
+  return typeof priceId === "string" && priceId.length > 0 ? priceId : null;
+}
+
+async function recordAnonymousUpgrade(
+  admin: AdminClient,
+  session: {
+    metadata?: { plan?: string | null; type?: string | null; role?: string | null; priceId?: string | null; userId?: string | null } | null;
+    customer_details?: { email?: string | null } | null;
+    customer_email?: string | null;
+  },
+): Promise<void> {
+  if (session.metadata?.userId) return;
+  const plan = planToRecord({
+    metadataPlan: session.metadata?.plan,
+    metadataType: session.metadata?.type,
+    metadataRole: session.metadata?.role,
+    priceId: sessionPriceId(session),
+  });
+  if (plan !== "growth" && plan !== "done_for_you") return;
+  const email = (session.customer_details?.email || session.customer_email || "").trim();
+  if (!email) return;
+  const found = await admin.from("doctors").select("id").ilike("email", email).limit(2);
+  if (found.error || !found.data || found.data.length !== 1) return;
+  const updated = await admin.from("doctors").update({ membership_plan: plan }).eq("id", found.data[0].id);
+  if (updated.error && isMissingMembershipPlanColumn(updated.error)) return;
+  if (updated.error) console.error("[WEBHOOK] membership plan update failed", updated.error.code);
+}
+
 async function applyMembershipFromSubscription(
   admin: AdminClient,
   subscription: {
@@ -289,6 +336,9 @@ export async function POST(req: Request) {
           await fulfillJobCheckout(supabase, session);
           break;
         }
+        if (session.metadata?.type === "doctor_membership_plan") {
+          await recordAnonymousUpgrade(supabase, session);
+        }
         const userId = session.metadata?.userId;
         const customer = session.customer as string;
         if (typeof customer === 'string') invalidateDoctorStripe(customer);
@@ -327,6 +377,16 @@ export async function POST(req: Request) {
               .from('doctors')
               .update({ verification_status: 'verified', membership_tier: membershipTier as any, verified_at: new Date().toISOString() })
               .eq('user_id', userId);
+            if (membershipTier === 'pro') {
+              const recordedPlan = planToRecord({
+                metadataPlan: session.metadata?.plan,
+                metadataType: session.metadata?.type,
+                metadataRole: metaRole,
+                priceId: sessionPriceId(session),
+                doctorMembershipCheckout: true,
+              });
+              if (recordedPlan) await writeDoctorMembershipPlan(supabase, userId, recordedPlan);
+            }
           }
 
           if (metaRole === 'student') {

@@ -10,6 +10,7 @@ import { billingView } from '@/lib/portal/billing-view';
 import { redirect } from 'next/navigation';
 import { portalTimer } from '@/lib/portal/timing';
 import { commitmentNotice } from '@/lib/membership-agreement/commitment';
+import { planDisplayName } from '@/lib/membership-levels';
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {
   const [ctx, params] = await Promise.all([getPortalContext(), searchParams]);
@@ -17,12 +18,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (params.billing === 'refresh') await invalidateCurrentDoctorStripe();
   return (
     <Suspense fallback={<BillingSkeleton />}>
-      <BillingLoaded membership={ctx.membership} />
+      <BillingLoaded membership={ctx.membership} levelName={planDisplayName(ctx.doctor?.membership_plan)} />
     </Suspense>
   );
 }
 
-async function BillingLoaded({ membership }: { membership: Membership }) {
+async function BillingLoaded({ membership, levelName }: { membership: Membership; levelName: string | null }) {
   const done = portalTimer('billing');
   const billing = await getBillingData();
   done();
@@ -73,6 +74,7 @@ async function BillingLoaded({ membership }: { membership: Membership }) {
             <StatusPill label={billing.subscription?.status || membership.status} tone={billing.subscription?.status === 'active' ? 'booked' : 'follow'} />
           </div>
           {membership.priceLabel ? <p className="text-2xl font-bold text-portal-ink">{membership.priceLabel}</p> : <p className="text-2xl font-bold text-portal-ink">Pro included</p>}
+          {levelName ? <p className="text-sm font-bold text-portal-ink">Membership level: {levelName}</p> : null}
           {billing.subscription?.paymentMethod ? <p className="text-sm text-portal-ink-2">Card ending {billing.subscription.paymentMethod}</p> : null}
           {renews ? <p className="text-sm text-portal-ink-2">{membership.status === 'canceled' ? 'Ends' : 'Renews'} {renews}</p> : null}
           {'commitmentEndsAt' in billing && billing.commitmentEndsAt ? (

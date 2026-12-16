@@ -4,7 +4,7 @@ import type { LoadedShell } from '@/lib/portal/context-assemble';
 import type { PortalDoctor } from '@/lib/portal/types';
 
 const DOCTOR_COLUMNS =
-  'id, slug, clinic_name, membership_tier, is_founding_member, neuros_tier, created_at, is_approved, onboarding_call_status, profile_views, city, state, country, specialties, subscription_status';
+  'id, slug, clinic_name, membership_tier, membership_plan, is_founding_member, neuros_tier, created_at, is_approved, onboarding_call_status, profile_views, city, state, country, specialties, subscription_status';
 const DOCTOR_COLUMNS_FALLBACK =
   'id, slug, clinic_name, membership_tier, is_founding_member, neuros_tier, created_at, is_approved, onboarding_call_status, profile_views, city, state, country, specialties';
 
@@ -13,6 +13,7 @@ type DoctorRow = {
   slug: string | null;
   clinic_name: string | null;
   membership_tier: string | null;
+  membership_plan?: string | null;
   is_founding_member: boolean | null;
   neuros_tier: string | null;
   created_at: string | null;
@@ -39,6 +40,7 @@ function toDoctor(row: DoctorRow | null): PortalDoctor | null {
     slug: row.slug,
     clinic_name: row.clinic_name,
     membership_tier: row.membership_tier,
+    membership_plan: row.membership_plan ?? null,
     is_founding_member: Boolean(row.is_founding_member),
     neuros_tier: row.neuros_tier ?? null,
     created_at: row.created_at,

@@ -4,6 +4,7 @@ import PageHeader from '@/components/portal/PageHeader';
 import StatList from '@/components/portal/StatList';
 import LineChart from '@/components/portal/LineChart';
 import { getPortalContext } from '@/lib/portal/context';
+import { membershipHeadline } from '@/lib/membership-levels';
 import { greeting, firstName } from '@/lib/portal/greeting';
 import { getDoctorTimezone } from '@/lib/doctor-timezone';
 import { getDoctorPortalStats } from '@/lib/portal/stats-load';
@@ -61,9 +62,12 @@ async function DashboardBody() {
   const receivedCount = displayCount(stats.referralsReceived, 'Referrals received: patients other doctors sent you this month.');
   const lives = getFeature('lives');
   const showLives = lives && lives.state !== 'hidden' && lives.state !== 'coming_soon';
-  const plan = ctx.membership.isFounder
-    ? 'Founding member'
-    : ctx.membership.priceLabel || (ctx.membership.source === 'comped' ? 'Included' : 'Free');
+  const plan = membershipHeadline({
+    isFounder: ctx.membership.isFounder,
+    priceLabel: ctx.membership.priceLabel || (ctx.membership.source === 'comped' ? 'Included' : null),
+    accessTier: ctx.membership.tier,
+    plan: ctx.doctor?.membership_plan,
+  });
 
   return (
     <div className="space-y-6" data-patient-requests={stats.patientRequests?.total ?? ''}>

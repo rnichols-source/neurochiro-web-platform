@@ -6,6 +6,7 @@ export type PortalDoctor = {
   slug: string | null;
   clinic_name: string | null;
   membership_tier: string | null;
+  membership_plan: string | null;
   is_founding_member: boolean;
   neuros_tier: string | null;
   created_at: string | null;
