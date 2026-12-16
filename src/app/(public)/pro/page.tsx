@@ -8,7 +8,7 @@ import ProDemandLookup from "./ProDemandLookup";
 import ProCTA from "./ProCTA";
 import ProFAQ from "./ProFAQ";
 import { HeroMathBlock, PriceRef } from "./ProPriceDisplay";
-import { activeUsdDoctorPlan, prospectStripeLinks } from "@/lib/pricing";
+import { DOCTOR_MEMBERSHIP_PRICES } from "@/lib/membership-levels";
 
 export const revalidate = 300;
 
@@ -66,9 +66,9 @@ function proFaqs(monthlyDollars: string) {
 }
 
 export default async function ProPage() {
-  const plan = activeUsdDoctorPlan();
-  const joinLinks = prospectStripeLinks();
-  const faqs = proFaqs(plan.monthlyDollars);
+  const member = DOCTOR_MEMBERSHIP_PRICES.member;
+  const pricingHref = "/pricing/doctors";
+  const faqs = proFaqs(`$${member.monthly}`);
   const joinLabel = doctorJoinCtaLabel();
   const [stats, mapData] = await Promise.all([
     getProPageStats(),
@@ -102,20 +102,20 @@ export default async function ProPage() {
             </p>
             <ProJoinLink label={joinLabel} />
 
-            <HeroMathBlock monthly={plan.monthly} yearAtMonthly={plan.yearAtMonthlyRate} />
+            <HeroMathBlock monthly={member.monthly} yearAtMonthly={member.monthly * 12} />
             <p style={{ color: "#93A0AC", fontSize: 15, marginTop: 18 }}>
-              Run your own numbers. If one care plan in your office is worth more than <PriceRef amount={plan.yearAtMonthlyRate} />, the decision isn't really about the price.
+              Run your own numbers. If one care plan in your office is worth more than <PriceRef amount={member.monthly * 12} />, the decision isn't really about the price.
             </p>
 
             <Suspense fallback={<div style={{ height: 56, marginTop: 30 }} />}>
-              <ProCTA variant="hero" monthly={plan.monthly} annual={plan.annual} monthlyHref={joinLinks.monthly} annualHref={joinLinks.annual} />
+              <ProCTA variant="hero" monthly={member.monthly} annual={member.annual} monthlyHref={pricingHref} annualHref={pricingHref} />
             </Suspense>
           </div>
         </header>
 
         {/* ═══ 2. DEMAND LOOKUP — the primary action ═══ */}
         <Suspense fallback={<div style={{ height: 200 }} />}>
-          <ProDemandLookup monthly={plan.monthly} monthlyHref={joinLinks.monthly} />
+          <ProDemandLookup monthly={member.monthly} monthlyHref={pricingHref} />
         </Suspense>
 
         {/* ═══ 3. THE DEMAND NUMBER ═══ */}
@@ -229,7 +229,7 @@ export default async function ProPage() {
             {/* Mid-page CTA — catches the skeptical doctor who just finished reading the honest section */}
             <div style={{ marginTop: 28 }}>
               <Suspense fallback={<div style={{ height: 56 }} />}>
-                <ProCTA variant="mid" monthly={plan.monthly} annual={plan.annual} monthlyHref={joinLinks.monthly} annualHref={joinLinks.annual} />
+                <ProCTA variant="mid" monthly={member.monthly} annual={member.annual} monthlyHref={pricingHref} annualHref={pricingHref} />
               </Suspense>
             </div>
           </div>
@@ -269,7 +269,7 @@ export default async function ProPage() {
               <ProJoinLink label={joinLabel} />
             </div>
             <Suspense fallback={<div style={{ height: 56 }} />}>
-              <ProCTA variant="close" monthly={plan.monthly} annual={plan.annual} monthlyHref={joinLinks.monthly} annualHref={joinLinks.annual} />
+              <ProCTA variant="close" monthly={member.monthly} annual={member.annual} monthlyHref={pricingHref} annualHref={pricingHref} />
             </Suspense>
           </div>
         </section>
