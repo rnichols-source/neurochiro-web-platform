@@ -23,6 +23,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { confirmPatient } from '@/app/(doctor)/doctor/dashboard/actions';
 import Link from "next/link";
+import { useMemberPrice } from "@/components/doctor/MemberPriceProvider";
 import { activeUsdDoctorPlan } from "@/lib/pricing";
 
 function cn(...inputs: ClassValue[]) {
@@ -61,7 +62,8 @@ export default function ROIDashboard({ tier, data, onUpgrade }: ROIDashboardProp
   };
 
   const isLocked = tier !== 'pro' && !(data as any).isFounder;
-  const newMemberPrice = activeUsdDoctorPlan().perMonth;
+  const memberPrice = useMemberPrice();
+  const newMemberPrice = memberPrice ? memberPrice.monthlySlash : activeUsdDoctorPlan().perMonth;
   const isLimited = false; // Single pro tier — no limited state
   
   const stats = data.stats;

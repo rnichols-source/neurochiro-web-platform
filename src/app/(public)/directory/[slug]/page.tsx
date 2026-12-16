@@ -2,6 +2,7 @@ import { getDoctorBySlug, incrementDoctorViews, getDoctorSeminars, getDoctorJobs
 import { notFound, permanentRedirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
 import DoctorProfileClient from "./DoctorProfileClient";
+import { usdMemberPriceCopy } from "@/lib/membership-levels";
 import { Metadata } from "next";
 import SchemaMarkup from "@/components/seo/SchemaMarkup";
 import { addressForSchema } from "@/lib/profile-display";
@@ -186,7 +187,7 @@ export default async function DoctorProfilePage({ params }: Props) {
     <>
       <SchemaMarkup data={jsonLd} />
       {faqLd && <SchemaMarkup data={faqLd} />}
-      <DoctorProfileClient doctor={doctor} slug={resolvedParams.slug} seminars={seminars} jobs={jobs} cityDoctorCount={cityDoctorCount} nearbyDoctors={nearbyDoctors} citySearchVolume={citySearchVolume} stories={stories} badgeIds={badgeIds} />
+      <DoctorProfileClient doctor={doctor} slug={resolvedParams.slug} seminars={seminars} jobs={jobs} cityDoctorCount={cityDoctorCount} nearbyDoctors={nearbyDoctors} citySearchVolume={citySearchVolume} stories={stories} badgeIds={badgeIds} memberPriceLabel={usdMemberPriceCopy().monthlySlash} />
     </>
   );
 }

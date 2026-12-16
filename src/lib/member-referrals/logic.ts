@@ -141,24 +141,24 @@ export function inviteMessage(url: string, now: Date): string {
   return `Hey, I thought of you for NeuroChiro. It's a network of nervous-system chiropractors that actually matches patients to doctors. Here's my link: ${url}`
 }
 
-export function bannerCopy(now: Date): { title: string; body: string } {
+export function bannerCopy(now: Date, newMemberMonthly: string = '$199/month'): { title: string; body: string } {
   if (foundingRateOpen(now)) {
     return {
       title: 'Introduce a doctor. Your next month is free.',
-      body: 'New memberships go to $199/month on December 1. Your rate does not change. If a doctor you introduce is approved and pays, your next month is free, or your paid year is extended by a month. The founding rate is still open for them until December 1.',
+      body: `New memberships go to ${newMemberMonthly} on December 1. Your rate does not change. If a doctor you introduce is approved and pays, your next month is free, or your paid year is extended by a month. The founding rate is still open for them until December 1.`,
     }
   }
   return {
     title: 'Introduce a doctor. Your next month is free.',
-    body: 'When a doctor you introduce is approved and pays, your next month is free, or your paid year is extended by a month. New members join at $199/month. Your rate does not change.',
+    body: `When a doctor you introduce is approved and pays, your next month is free, or your paid year is extended by a month. New members join at ${newMemberMonthly}. Your rate does not change.`,
   }
 }
 
-export function cardExplanation(now: Date): string {
+export function cardExplanation(now: Date, newMemberMonthly: string = '$199/month'): string {
   if (foundingRateOpen(now)) {
     return 'When they are approved and pay, your next month is free. Founding rate for new doctors until December 1. Your rate stays the same.'
   }
-  return 'When they are approved and pay, your next month is free. New doctors join at $199/month. Your rate stays the same.'
+  return `When they are approved and pay, your next month is free. New doctors join at ${newMemberMonthly}. Your rate stays the same.`
 }
 
 export function isPublishedActiveMember(row: {

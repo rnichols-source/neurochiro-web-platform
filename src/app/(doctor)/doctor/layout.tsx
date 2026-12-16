@@ -16,6 +16,8 @@ import { TvPromoGate } from '@/components/doctor/TvPromoGate';
 import type { ApplicationGate } from '@/lib/applications/gate';
 import StaffScorecardFrame from './StaffScorecardFrame';
 import '@/styles/doctor-portal.css';
+import { usdMemberPriceCopy } from '@/lib/membership-levels';
+import { MemberPriceProvider } from '@/components/doctor/MemberPriceProvider';
 import { teamAccessForUser } from '@/lib/team/access';
 import { teamHomePath, teamMayOpenPath } from '@/lib/team/permissions';
 
@@ -41,6 +43,7 @@ export default async function DoctorLayout({ children }: { children: React.React
     });
   });
 
+  const memberPrice = usdMemberPriceCopy();
   const staffOnly = !ctx.doctor && ctx.staffOffice;
   if (staffOnly) {
     // A team login. Every area is checked on the server here, on each page,
@@ -52,7 +55,9 @@ export default async function DoctorLayout({ children }: { children: React.React
       <AuthProvider>
         <div className="portal doctor-portal min-h-dvh" style={{ fontFamily: 'var(--font-montserrat), Montserrat, sans-serif' }}>
           <PortalProvider value={ctx}>
-            <StaffScorecardFrame clinic={team.clinicName} permissions={team.permissions}>{children}</StaffScorecardFrame>
+            <MemberPriceProvider value={memberPrice}>
+              <StaffScorecardFrame clinic={team.clinicName} permissions={team.permissions}>{children}</StaffScorecardFrame>
+            </MemberPriceProvider>
           </PortalProvider>
         </div>
       </AuthProvider>
@@ -73,7 +78,9 @@ export default async function DoctorLayout({ children }: { children: React.React
       <AuthProvider>
         <div className="min-h-dvh overflow-x-hidden bg-neuro-cream" style={{ fontFamily: 'var(--font-montserrat), Montserrat, sans-serif' }}>
           <PortalProvider value={ctx}>
-            {children}
+            <MemberPriceProvider value={memberPrice}>
+              {children}
+            </MemberPriceProvider>
           </PortalProvider>
         </div>
       </AuthProvider>
@@ -84,6 +91,7 @@ export default async function DoctorLayout({ children }: { children: React.React
     <AuthProvider>
       <div className="portal min-h-dvh" style={{ fontFamily: 'var(--font-montserrat), Montserrat, sans-serif' }}>
         <PortalProvider value={ctx}>
+          <MemberPriceProvider value={memberPrice}>
           <SavedItemsSeed items={ctx.savedItems} />
           <ReferralProvider>
             <OnboardingGate needsCall={needsCall} callStatus={callStatus} doctorName={firstName(ctx.fullName) === 'there' ? ctx.fullName : ctx.fullName} applicationGate={applicationGate as ApplicationGate | null}>
@@ -104,6 +112,7 @@ export default async function DoctorLayout({ children }: { children: React.React
               </DoctorShell>
             </OnboardingGate>
           </ReferralProvider>
+          </MemberPriceProvider>
         </PortalProvider>
       </div>
     </AuthProvider>

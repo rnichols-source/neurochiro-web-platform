@@ -13,6 +13,7 @@ import {
   upgradeCheckoutFields,
   upgradeCheckoutReady,
   upgradePriceId,
+  usdMemberPriceCopy,
 } from './membership-levels.ts'
 
 test('three public prices, annual is two months free', () => {
@@ -141,6 +142,22 @@ test('portal headline keeps the existing price and adds the level', () => {
     accessTier: 'free',
     plan: null,
   }), 'Free')
+})
+
+test('member price copy stays on the configured price when the price id is set', () => {
+  const after = Date.parse('2026-12-16T12:00:00Z')
+  const unset = usdMemberPriceCopy({ NODE_ENV: 'test' }, after)
+  assert.equal(unset.monthlyLong, '$199 per month')
+  assert.equal(unset.configured, false)
+  const set = usdMemberPriceCopy({
+    NODE_ENV: 'test',
+    STRIPE_DOCTOR_MEMBER_MONTHLY_PRICE_ID: 'price_member_month',
+    STRIPE_DOCTOR_MEMBER_ANNUAL_PRICE_ID: 'price_member_year',
+  }, after)
+  assert.equal(set.monthlyLong, '$99 per month')
+  assert.equal(set.annualLong, '$990 per year')
+  assert.equal(set.monthlySlash, '$99/month')
+  assert.equal(set.configured, true)
 })
 
 test('public membership copy stays calm and on neurochiro.co', () => {

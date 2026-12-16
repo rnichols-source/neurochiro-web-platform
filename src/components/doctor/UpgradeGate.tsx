@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase";
 import UpgradeModal from "./UpgradeModal";
 import { doctorCheckoutPrice } from "@/lib/portal/checkout-price";
+import { useMemberPrice } from "@/components/doctor/MemberPriceProvider";
 
 interface UpgradeGateProps {
   children: React.ReactNode;
@@ -70,7 +71,10 @@ export default function UpgradeGate({ children, feature, requiredTier, descripti
 
   // If locked, show the content with an overlay
   const tierLabel = "Pro";
-  const price = doctorCheckoutPrice();
+  const memberPrice = useMemberPrice();
+  const price = memberPrice
+    ? { monthly: memberPrice.monthlyShort, monthlyWithUnit: memberPrice.monthlySlash, lockLine: memberPrice.lockLine }
+    : doctorCheckoutPrice();
   const tierPrice = price.monthly;
 
   return (

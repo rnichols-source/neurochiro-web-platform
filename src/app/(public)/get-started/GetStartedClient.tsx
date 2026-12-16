@@ -10,7 +10,6 @@ import { APPLICATION_COUNTRIES } from "@/lib/applications/countries";
 import { LISTING_PASSWORD_EMAIL } from "@/lib/applications/existing-listing";
 import { toApplicationE164 } from "@/lib/applications/phone";
 import { currencyForCountry } from "@/lib/applications/prices";
-import { extraOfficeCopy } from "@/lib/pricing";
 import { continueAfterAccount } from "@/lib/applications/resume-path";
 import { applicationPriceLine, changeCountryLabel, countryPagePath, currencyName, nextSignupCountry } from "@/lib/applications/visitor-country";
 import { COUNTRY_PAGES } from "@/lib/country-pages";
@@ -28,6 +27,9 @@ function GetStartedInner({
   visitorCountry,
   monthlyLabel,
   annualLabel,
+  usdMonthly,
+  usdAnnual,
+  extraOffice,
 }: {
   applicationFlow: boolean
   referralSlug: string
@@ -36,6 +38,9 @@ function GetStartedInner({
   visitorCountry: string | null
   monthlyLabel: string
   annualLabel: string
+  usdMonthly: string
+  usdAnnual: string
+  extraOffice: string
 }) {
   const searchParams = useSearchParams();
   const paramRole = searchParams.get("role") as Role | null;
@@ -80,7 +85,9 @@ function GetStartedInner({
     country,
     visitorCountry,
     touched: countryTouched,
-    extraOffice: currency === "USD" ? extraOfficeCopy() : "",
+    extraOffice: currency === "USD" ? extraOffice : "",
+    usdMonthly,
+    usdAnnual,
   });
   const countryPage = countryPagePath(country);
   const countryPageName = countryPage ? COUNTRY_PAGES[country]?.name : null;
@@ -409,6 +416,9 @@ export default function GetStartedClient({
   visitorCountry = null,
   monthlyLabel,
   annualLabel,
+  usdMonthly,
+  usdAnnual,
+  extraOffice,
 }: {
   applicationFlow: boolean
   referralSlug?: string
@@ -417,10 +427,13 @@ export default function GetStartedClient({
   visitorCountry?: string | null
   monthlyLabel: string
   annualLabel: string
+  usdMonthly: string
+  usdAnnual: string
+  extraOffice: string
 }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-neuro-cream flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-neuro-orange" /></div>}>
-      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} initialCountry={initialCountry} visitorCountry={visitorCountry} monthlyLabel={monthlyLabel} annualLabel={annualLabel} />
+      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} initialCountry={initialCountry} visitorCountry={visitorCountry} monthlyLabel={monthlyLabel} annualLabel={annualLabel} usdMonthly={usdMonthly} usdAnnual={usdAnnual} extraOffice={extraOffice} />
     </Suspense>
   );
 }
