@@ -24,8 +24,15 @@ export async function generateMetadata({ params }: { params: Promise<{ countrySl
 
 export const revalidate = 300
 
-export default async function CountryPage({ params }: { params: Promise<{ countrySlug: string }> }) {
+export default async function CountryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ countrySlug: string }>
+  searchParams: Promise<{ checkout?: string }>
+}) {
   const { countrySlug } = await params
+  const query = await searchParams
   const config = getCountryConfig(countrySlug)
   if (!config) notFound()
 
@@ -154,6 +161,14 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
 
         {/* ── 4. FIRST CTA ── */}
         <section style={{ ...sectionPad, textAlign: 'center' }}>
+          {query.checkout === 'unavailable' ? (
+            <p style={{
+              fontFamily: 'Montserrat, sans-serif', fontSize: 16, fontWeight: 600,
+              color: navy, margin: '0 auto 20px', maxWidth: 520,
+            }}>
+              Checkout is not available right now. Book a call and we will help you join.
+            </p>
+          ) : null}
           <CountryCTA
             symbol={config.symbol}
             price={config.price}
