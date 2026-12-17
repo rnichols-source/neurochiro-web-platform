@@ -26,18 +26,20 @@ export function usDoctorPaymentLinks(
   }
 }
 
+const SITE = 'https://neurochiro.co'
+
 const OTHER_PAYMENT_LINKS = {
   AU: {
-    monthly: { url: 'https://buy.stripe.com/cNieVfdfh53SbCK8M47wA10', label: 'A$129/month' },
-    annual: { url: 'https://buy.stripe.com/eVq5kFgrtgMA5em0fy7wA12', label: 'A$1,290/year' },
+    monthly: { url: `${SITE}/au/checkout?billing=monthly`, label: 'A$159/month' },
+    annual: { url: `${SITE}/au/checkout?billing=annual`, label: 'A$1,590/year' },
   },
   CA: {
-    monthly: { url: 'https://buy.stripe.com/8x28wR5MP7c04ai9Q87wA11', label: 'CA$139/month' },
-    annual: { url: '', label: '' },
+    monthly: { url: `${SITE}/ca/checkout?billing=monthly`, label: 'CA$139/month' },
+    annual: { url: `${SITE}/ca/checkout?billing=annual`, label: 'CA$1,390/year' },
   },
   GB: {
-    monthly: { url: 'https://buy.stripe.com/14A00ldfh3ZO9uC9Q87wA0Z', label: '£79/month' },
-    annual: { url: '', label: '' },
+    monthly: { url: `${SITE}/uk/checkout?billing=monthly`, label: '£79/month' },
+    annual: { url: `${SITE}/uk/checkout?billing=annual`, label: '£790/year' },
   },
 } as const
 
