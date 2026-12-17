@@ -11,6 +11,8 @@ export interface SpotlightEpisode {
   description: string;
   episodeNumber: number;
   publishedAt: string;
+  /** Extra directory slugs that show this episode (co-owners, second locations). */
+  alsoDoctorSlugs?: string[];
   /** Homepage "Meet the doctors" prefers these episodes. */
   patientFacing?: boolean;
 }
@@ -398,6 +400,51 @@ export const spotlightEpisodes: SpotlightEpisode[] = [
     publishedAt: "2026-11-13T12:00:00Z",
   },
   {
+    id: "ep-025",
+    doctorName: "Dr. Marco Caravaggio",
+    doctorSlug: "dr-marco-caravaggio",
+    clinicName: "Network Family Care Center",
+    city: "Markham",
+    state: "ON",
+    videoUrl: "https://www.youtube.com/embed/RSKu72iJa_k",
+    thumbnail: "https://img.youtube.com/vi/RSKu72iJa_k/hqdefault.jpg",
+    quote: "When your joints move, your brain perceives your body.",
+    description:
+      "Dr. Marco Caravaggio leads Network Family Care Center in Markham, Ontario, where he practices Network Spinal care with whole families. After chiropractic college he spent about 15 years in Italy, where he opened a practice in a town that had never had a chiropractor. He shares how his dad spotted his crooked legs in the driveway and took him to his first chiropractor, what Italy taught him about food and community, why his adjusting room is open, why motion keeps your brain healthy, the pyramid of learning every parent should know about, and the Wayne Dyer orange analogy he lives by.",
+    episodeNumber: 25,
+    publishedAt: "2026-11-11T12:00:00Z",
+  },
+  {
+    id: "ep-026",
+    doctorName: "Dr. Courtney Bolduc",
+    doctorSlug: "dr-courtney-bolduc",
+    clinicName: "The Cove Chiropractic",
+    city: "Maitland",
+    state: "FL",
+    videoUrl: "https://www.youtube.com/embed/sIHFdR85JqA",
+    thumbnail: "https://img.youtube.com/vi/sIHFdR85JqA/hqdefault.jpg",
+    quote: "You get your teeth checked, you get your eyes checked. Just go get your nervous system checked.",
+    description:
+      "Dr. Courtney Bolduc leads The Cove Chiropractic in Maitland, Florida, a nervous system-centered practice for prenatal, pediatric and whole-family care. She shares how a car accident in high school and a chiropractor professor opened her eyes to what chiropractic could be, what her mom's work ethic taught her about independence, why listening to her inner voice led her to rebuild her practice on her own, how she thinks about prenatal care and the Webster technique, and why her office has a play area, a nursing nook and plenty of snacks.",
+    episodeNumber: 26,
+    publishedAt: "2026-11-09T12:00:00Z",
+  },
+  {
+    id: "ep-027",
+    doctorName: "Dr. Landrus Lewis",
+    doctorSlug: "dr-landrus-lewis",
+    clinicName: "Growing Tree Chiropractic",
+    city: "Mooresville",
+    state: "NC",
+    videoUrl: "https://www.youtube.com/embed/KdoYUilWWnQ",
+    thumbnail: "https://img.youtube.com/vi/KdoYUilWWnQ/hqdefault.jpg",
+    quote: "I want you to be great on your worst day.",
+    description:
+      "Dr. Landrus Lewis leads Growing Tree Chiropractic in Mooresville, North Carolina, a family practice he runs with his wife serving families around Lake Norman. He shares how a college track injury and talk of exploratory surgery at 21 first brought him to a chiropractor, the question from his own chiropractor that changed his career path, why there has to be a plan of action for every person who walks in, the prayer jar in his office, why it can't be the same adjustment every time with Torque Release Technique, the meaning behind the name Growing Tree, why he is so intentional about reaching dads, and why he wants people to be great on their worst day.",
+    episodeNumber: 27,
+    publishedAt: "2026-11-10T12:00:00Z",
+  },
+  {
     id: "ep-028",
     doctorName: "Dr. Kai Bennett",
     doctorSlug: "kai-bennett",
@@ -413,6 +460,21 @@ export const spotlightEpisodes: SpotlightEpisode[] = [
     publishedAt: "2026-11-12T12:00:00Z",
   },
   {
+    id: "ep-029",
+    doctorName: "Dr. Joe Pheasant",
+    doctorSlug: "dr-joe-pheasant",
+    clinicName: "JP Chiropractic",
+    city: "Nottingham",
+    state: "UK",
+    videoUrl: "https://www.youtube.com/embed/RepUdR0nZaM",
+    thumbnail: "https://img.youtube.com/vi/RepUdR0nZaM/hqdefault.jpg",
+    quote: "Go back to basics. Go back to foundations.",
+    description:
+      "Dr. Joe Pheasant leads JP Chiropractic at The Wellness Shed in Nottingham, UK, caring for whole families, from babies to grandparents, plus athletes and active people. A former personal trainer and sports massage therapist with a sports science degree, he shares how a game of squash pulled him into chiropractic, how his massage background taught him to see the body as a whole, the support of his wife Joanna through five years of study, why he wants to break the idea that chiropractic is only for back pain, and his simple advice: get back to basics and keep moving.",
+    episodeNumber: 29,
+    publishedAt: "2026-11-15T12:00:00Z",
+  },
+  {
     id: "ep-030",
     doctorName: "Dr. Ashley DeBoer",
     doctorSlug: "dr-ashley-deboer",
@@ -426,6 +488,68 @@ export const spotlightEpisodes: SpotlightEpisode[] = [
       "Dr. Ashley DeBoer leads reluume in Scottsdale, Arizona, where she cares for moms and babies through pregnancy, birth, and the newborn season, and she is also an IBCLC lactation consultant. She shares how she went from planning to be a pediatric dentist to chiropractic, what her own emergency C-section and postpartum season taught her about supporting new moms, why asking for help is part of the process, how she built practices in California, Colorado, and Arizona and what the name reluume means to her, why she became an IBCLC, why she sees pregnancy, birth, and the newborn phase as one connected journey for the whole family, and what she wants parents to understand about lip and tongue ties.",
     episodeNumber: 30,
     publishedAt: "2026-11-25T12:00:00Z",
+  },
+  {
+    id: "ep-031",
+    doctorName: "Dr. Benjamin Martin",
+    doctorSlug: "dr-benjamin-martin",
+    clinicName: "Optimal Chiropractic",
+    city: "Ballincollig, Cork",
+    state: "Ireland",
+    videoUrl: "https://www.youtube.com/embed/1UtTwYnTVmw",
+    thumbnail: "https://img.youtube.com/vi/1UtTwYnTVmw/hqdefault.jpg",
+    quote: "The nervous system is controlling everything.",
+    description:
+      "Dr. Benjamin Martin has served families at Optimal Chiropractic in Ballincollig, Co. Cork, Ireland for over 24 years, and in 2025 he became President of the Chiropractic Association of Ireland. He shares how a rugby injury at 14 led him to chiropractic, how a 12 month trip turned into 24 years in Ireland, how he builds a family culture with his team, why he keeps chiropractic simple, what people learn from seeing their own INSiGHT nervous system scan, why care is a process and not one visit, and why protection of title matters for chiropractic in Ireland.",
+    episodeNumber: 31,
+    publishedAt: "2026-11-26T12:00:00Z",
+  },
+  {
+    id: "ep-032",
+    doctorName: "Dr. Hannah Emmett",
+    doctorSlug: "hannah-emmett-mwyti4b2",
+    clinicName: "Anttz Family Chiropractic",
+    city: "Kingston upon Thames",
+    state: "UK",
+    videoUrl: "https://www.youtube.com/embed/JkeOMGKtjOI",
+    thumbnail: "https://img.youtube.com/vi/JkeOMGKtjOI/hqdefault.jpg",
+    quote: "Pain's not normal.",
+    description:
+      "Dr. Hannah Emmett leads Anttz Family Chiropractic in Kingston upon Thames, UK, and found chiropractic through a dance injury after failing her medicals for dance college. She shares how she almost walked away from chiropractic, the mentors who kept her in it, training at Life West in California, coming home to practice Network Spinal care as one of about 30 Network chiropractors in the UK, the simple elastic band analogy she uses to explain Network Spinal, why she sees herself as a facilitator, and what she wants every person with EDS or hypermobility to know.",
+    episodeNumber: 32,
+    publishedAt: "2026-11-27T12:00:00Z",
+  },
+  {
+    id: "ep-033",
+    doctorName: "Drs. Kirsten and Jared Spitz",
+    doctorSlug: "dr-kirsten-spitz",
+    alsoDoctorSlugs: ["dr-jared-spitz"],
+    clinicName: "Apex Chiropractic",
+    city: "Bothell",
+    state: "WA",
+    videoUrl: "https://www.youtube.com/embed/vgQ4XAzCN3o",
+    thumbnail: "https://img.youtube.com/vi/vgQ4XAzCN3o/hqdefault.jpg",
+    quote: "I don't want my kid to be fine. I want them to thrive.",
+    description:
+      "Drs. Kirsten and Jared Spitz run Apex Chiropractic in Bothell, Washington, a family practice built around kids, pregnancy and the whole family. They share how an injured powerlifter asked so many questions he ended up in chiropractic school, growing up in a family full of chiropractors, moving home to the Pacific Northwest, what military leadership taught Dr. Jared about connecting with patients, why moms often cry at the first visit, why they love seeing moms and babies in the first two weeks, why preconception care matters for mom and dad, and their mission to change the health of generations to come.",
+    episodeNumber: 33,
+    publishedAt: "2026-11-28T12:00:00Z",
+  },
+  {
+    id: "ep-034",
+    doctorName: "Dr. Vivek Soham",
+    doctorSlug: "dr-vivek-soham",
+    alsoDoctorSlugs: ["dr-vivek-soham-carlsbad"],
+    clinicName: "Origin Modern Health & Wellness",
+    city: "San Diego",
+    state: "CA",
+    videoUrl: "https://www.youtube.com/embed/-7jGjpryUxI",
+    thumbnail: "https://img.youtube.com/vi/-7jGjpryUxI/hqdefault.jpg",
+    quote: "Your body is smarter than I am.",
+    description:
+      "Dr. Vivek Soham leads Origin Modern Health & Wellness in Ocean Beach, San Diego, and picked chiropractic at nine years old. He shares the Ayurvedic and Vedic roots that made a less is more approach click, the mentor who taught him that your body is smarter than he is, what golf taught him about adjusting, why he renamed his practice Origin, why his office doesn't take patients they can't help, why selling with integrity lets you sleep at night, the decision to keep serving through a tough move and financial stress, and why pain isn't normal but health is.",
+    episodeNumber: 34,
+    publishedAt: "2026-11-29T12:00:00Z",
   },
 ];
 
@@ -459,5 +583,9 @@ export function normalizeDoctorSlug(slug: string): string {
 export function getEpisodeByDoctorSlug(slug: string): SpotlightEpisode | undefined {
   const target = normalizeDoctorSlug(slug);
   if (!target) return undefined;
-  return spotlightEpisodes.find((ep) => normalizeDoctorSlug(ep.doctorSlug) === target);
+  return spotlightEpisodes.find(
+    (ep) =>
+      normalizeDoctorSlug(ep.doctorSlug) === target ||
+      (ep.alsoDoctorSlugs ?? []).some((extra) => normalizeDoctorSlug(extra) === target),
+  );
 }
