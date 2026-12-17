@@ -91,10 +91,14 @@ function moneyLabel(amountCents: number, currency: string, plan: AgreementPlan):
 function factsFrom(sub: Stripe.Subscription): SubscriptionFacts {
   const price = sub.items?.data?.[0]?.price
   const plan: AgreementPlan = price?.recurring?.interval === 'year' ? 'annual' : 'monthly'
+  const billed = (sub.currency || price?.currency || 'usd').toLowerCase()
+  const option = billed === (price?.currency || '').toLowerCase() ? null : price?.currency_options?.[billed]
+  const amount = option && typeof option.unit_amount === 'number' ? option.unit_amount : price?.unit_amount
+  const currency = option && typeof option.unit_amount === 'number' ? billed : (price?.currency || 'usd')
   return {
     plan,
-    priceLabel: typeof price?.unit_amount === 'number' ? moneyLabel(price.unit_amount, price.currency, plan) : '',
-    currency: (price?.currency || 'usd').toUpperCase(),
+    priceLabel: typeof amount === 'number' ? moneyLabel(amount, currency, plan) : '',
+    currency: currency.toUpperCase(),
     customerId: idOf(sub.customer),
     subscriptionId: sub.id,
     commitmentEndsAt: (sub.metadata?.commitment_ends_at as string | undefined) || null,
@@ -104,9 +108,16 @@ function factsFrom(sub: Stripe.Subscription): SubscriptionFacts {
 /** Plan, price and commitment date for a member, from their Stripe subscription. Null when there is none. */
 export async function subscriptionFacts(input: { subscriptionId?: string | null; customerId?: string | null }): Promise<SubscriptionFacts | null> {
   try {
-    if (input.subscriptionId) return factsFrom(await stripe.subscriptions.retrieve(input.subscriptionId))
+    if (input.subscriptionId) {
+      return factsFrom(await stripe.subscriptions.retrieve(input.subscriptionId, { expand: ['items.data.price.currency_options'] }))
+    }
     if (!input.customerId) return null
-    const subs = await stripe.subscriptions.list({ customer: input.customerId, status: 'all', limit: 5 })
+    const subs = await stripe.subscriptions.list({
+      customer: input.customerId,
+      status: 'all',
+      limit: 5,
+      expand: ['data.items.data.price.currency_options'],
+    })
     const live = subs.data.find((sub) => sub.status === 'active' || sub.status === 'trialing' || sub.status === 'past_due')
     return live ? factsFrom(live) : null
   } catch (error) {

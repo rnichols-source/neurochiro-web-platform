@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CheckCircle2, Loader2, Shield, Users, BarChart3, MessageSquare, Briefcase, Calendar, Star, Zap } from "lucide-react";
 import { ApplicationPlanPicker } from "@/components/applications/ApplicationPlanPicker";
 import { FlowProgress } from "@/components/applications/FlowProgress";
-import type { BillingCycle, DoctorPlanId, PublicTierOffer } from "@/lib/membership-levels";
+import type { BillingCycle, DoctorPlanId, OfferCurrency, PublicTierOffer } from "@/lib/membership-levels";
 import { APPLICATION_SMS_CONSENT } from "@/lib/applications/consent";
 import { APPLICATION_COUNTRIES } from "@/lib/applications/countries";
 import { LISTING_PASSWORD_EMAIL } from "@/lib/applications/existing-listing";
@@ -29,7 +29,7 @@ function GetStartedInner({
   monthlyLabel,
   annualLabel,
   extraOffice,
-  offers,
+  offersByCurrency,
 }: {
   applicationFlow: boolean
   referralSlug: string
@@ -38,7 +38,7 @@ function GetStartedInner({
   monthlyLabel: string
   annualLabel: string
   extraOffice: string
-  offers: PublicTierOffer[]
+  offersByCurrency: Record<OfferCurrency, PublicTierOffer[]>
 }) {
   const searchParams = useSearchParams();
   const paramRole = searchParams.get("role") as Role | null;
@@ -70,6 +70,7 @@ function GetStartedInner({
   const doctorFlow = applicationFlow && role === "doctor";
   const continuePath = withReferralQuery(`/doctor/apply?step=2&tier=${tier}&cycle=${cycle}`, referralCode);
   const currency = currencyForCountry(country);
+  const offers = offersByCurrency[currency as OfferCurrency] || offersByCurrency.USD;
 
   useEffect(() => {
     if (!doctorFlow || countryTouched) return;
@@ -235,7 +236,7 @@ function GetStartedInner({
             offers={offers}
             tier={tier}
             cycle={cycle}
-            extraOffice={extraOffice}
+            extraOffice={currency === "USD" ? extraOffice : ""}
             onTier={chooseTier}
             onCycle={chooseCycle}
           />
@@ -285,7 +286,7 @@ function GetStartedInner({
         {doctorFlow ? (
           <>
             <div className="mb-4">
-              <p className="text-base text-neuro-navy/70">Prices above are in US dollars. You pay the level you select, only if you are approved.</p>
+              <p className="text-base text-neuro-navy/70">{currency === "USD" ? "Prices above are in US dollars. You pay the level you select, only if you are approved." : "You pay the level you select, only if you are approved."}</p>
               <button
                 type="button"
                 onClick={changeCountry}
@@ -367,7 +368,7 @@ function GetStartedInner({
                   ))}
                 </select>
               </label>
-              <p className="text-sm text-neuro-navy/80">Office country: {currencyName(currency)} ({currency}). Membership prices on this page are in US dollars.</p>
+              <p className="text-sm text-neuro-navy/80">{currency === "USD" ? `Office country: ${currencyName(currency)} (${currency}). Membership prices on this page are in US dollars.` : `Office country: ${currencyName(currency)} (${currency}).`}</p>
               <label className="flex min-h-11 items-start gap-3 text-base text-neuro-navy">
                 <input
                   type="checkbox"
@@ -432,7 +433,7 @@ export default function GetStartedClient({
   monthlyLabel,
   annualLabel,
   extraOffice,
-  offers,
+  offersByCurrency,
 }: {
   applicationFlow: boolean
   referralSlug?: string
@@ -441,11 +442,11 @@ export default function GetStartedClient({
   monthlyLabel: string
   annualLabel: string
   extraOffice: string
-  offers: PublicTierOffer[]
+  offersByCurrency: Record<OfferCurrency, PublicTierOffer[]>
 }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-neuro-cream flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-neuro-orange" /></div>}>
-      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} initialCountry={initialCountry} monthlyLabel={monthlyLabel} annualLabel={annualLabel} extraOffice={extraOffice} offers={offers} />
+      <GetStartedInner applicationFlow={applicationFlow} referralSlug={referralSlug} referredBy={referredBy} initialCountry={initialCountry} monthlyLabel={monthlyLabel} annualLabel={annualLabel} extraOffice={extraOffice} offersByCurrency={offersByCurrency} />
     </Suspense>
   );
 }

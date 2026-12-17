@@ -16,17 +16,67 @@ const ENV_KEY: Record<DoctorCurrency, Record<BillingCycle, string>> = {
   AED: { monthly: 'STRIPE_DOCTOR_PRICE_AED_MONTHLY', annual: 'STRIPE_DOCTOR_PRICE_AED_ANNUAL' },
 }
 
-/** Labels already printed on the live Payment Links and country pages. Stripe amounts win when we can read the Price. USD is date-aware in knownPlanLabel. */
-const KNOWN_LABELS: Partial<Record<DoctorCurrency, Partial<Record<BillingCycle, string>>>> = {
-  CAD: { monthly: 'CA$139 per month', annual: 'CA$1,390 per year' },
-  AUD: { monthly: 'A$129 per month', annual: 'A$1,290 per year' },
-  GBP: { monthly: '£79 per month', annual: '£790 per year' },
-  // Read from the live Stripe account (Aligned Ventures) on 3 Dec 2026: NZ Founding and EU Founding prices.
-  NZD: { monthly: 'NZ$139 per month', annual: 'NZ$1,390 per year' },
-  EUR: { monthly: '€79 per month', annual: '€790 per year' },
-  // Dubai: Stripe has one recurring AED price (AED 364 per month). The AED annual price is a one-time charge, not a subscription, so no annual label.
-  AED: { monthly: 'AED 364 per month' },
+export type LocalTierId = 'member' | 'growth' | 'done_for_you'
+
+/**
+ * Monthly amounts in each local currency for Member, Growth, and Done For You.
+ * Annual is 10 times monthly (two months free). These match the currency_options
+ * on the six STRIPE_DOCTOR_* prices. USD stays in the membership price config.
+ */
+export const LOCAL_TIER_MONTHLY: Record<Exclude<DoctorCurrency, 'USD'>, Record<LocalTierId, number>> = {
+  CAD: { member: 139, growth: 359, done_for_you: 719 },
+  AUD: { member: 159, growth: 389, done_for_you: 779 },
+  GBP: { member: 79, growth: 199, done_for_you: 389 },
+  NZD: { member: 189, growth: 469, done_for_you: 939 },
+  EUR: { member: 89, growth: 229, done_for_you: 469 },
+  AED: { member: 364, growth: 919, done_for_you: 1829 },
 }
+
+const LOCAL_PREFIX: Record<Exclude<DoctorCurrency, 'USD'>, string> = {
+  CAD: 'CA$',
+  AUD: 'A$',
+  NZD: 'NZ$',
+  GBP: '£',
+  EUR: '€',
+  AED: 'AED ',
+}
+
+export function formatLocalAmount(amount: number, currency: DoctorCurrency): string {
+  const text = amount.toLocaleString('en-US')
+  if (currency === 'USD') return `$${text}`
+  return `${LOCAL_PREFIX[currency]}${text}`
+}
+
+export function localTierAmount(currency: DoctorCurrency, tier: LocalTierId, cycle: BillingCycle): number | null {
+  if (currency === 'USD') return null
+  const monthly = LOCAL_TIER_MONTHLY[currency][tier]
+  return cycle === 'annual' ? monthly * 10 : monthly
+}
+
+/** "CA$139 per month" or "£790 per year". Null for USD, which uses the membership config. */
+export function localTierLabel(currency: DoctorCurrency, tier: LocalTierId, cycle: BillingCycle): string | null {
+  const amount = localTierAmount(currency, tier, cycle)
+  if (amount == null) return null
+  const money = formatLocalAmount(amount, currency)
+  return cycle === 'annual' ? `${money} per year` : `${money} per month`
+}
+
+export function localTierSlash(currency: DoctorCurrency, tier: LocalTierId, cycle: BillingCycle): string | null {
+  const amount = localTierAmount(currency, tier, cycle)
+  if (amount == null) return null
+  return `${formatLocalAmount(amount, currency)}/${cycle === 'annual' ? 'yr' : 'mo'}`
+}
+
+/** Member labels, from the local tier table. Growth and Done For You use localTierLabel. */
+const KNOWN_LABELS: Partial<Record<DoctorCurrency, Partial<Record<BillingCycle, string>>>> = Object.fromEntries(
+  (Object.keys(LOCAL_TIER_MONTHLY) as Array<Exclude<DoctorCurrency, 'USD'>>).map((currency) => [
+    currency,
+    {
+      monthly: localTierLabel(currency, 'member', 'monthly') || undefined,
+      annual: localTierLabel(currency, 'member', 'annual') || undefined,
+    },
+  ]),
+)
 
 const europeanCountries = new Set(EUROPEAN_ISO.filter((code) => code !== 'GB'))
 
@@ -85,6 +135,33 @@ export function knownPlanLabel(currency: DoctorCurrency, cycle: BillingCycle, no
 /** The printed label for a non-USD currency and cycle, or null when none is set. USD is date-aware, use knownPlanLabel. */
 export function localPlanLabel(currency: DoctorCurrency, cycle: BillingCycle): string | null {
   return KNOWN_LABELS[currency]?.[cycle] || null
+}
+
+export type PriceCurrencyOption = { unit_amount?: number | null }
+
+export type PriceForCurrency = {
+  currency?: string | null
+  unit_amount?: number | null
+  currency_options?: Record<string, PriceCurrencyOption> | null
+}
+
+/** Pick the unit amount for a doctor's currency from a Stripe price and its currency_options. */
+export function amountForCurrency(
+  price: PriceForCurrency,
+  wanted?: string | null,
+): { currency: string; unitAmount: number | null; matched: boolean } {
+  const base = (price.currency || 'usd').toLowerCase()
+  const target = (wanted || base).toLowerCase()
+  if (target === base) return { currency: base, unitAmount: price.unit_amount ?? null, matched: true }
+  const option = price.currency_options?.[target]
+  if (option && typeof option.unit_amount === 'number') {
+    return { currency: target, unitAmount: option.unit_amount, matched: true }
+  }
+  return { currency: base, unitAmount: price.unit_amount ?? null, matched: false }
+}
+
+export function priceSupportsCurrency(price: PriceForCurrency, wanted: string): boolean {
+  return amountForCurrency(price, wanted).matched
 }
 
 export function formatStripeAmount(unitAmount: number | null | undefined, currency: string): string | null {

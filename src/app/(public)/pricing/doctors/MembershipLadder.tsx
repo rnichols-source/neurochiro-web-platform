@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { startUpgradeCheckout } from "./actions";
+import { formatLocalAmount, localTierAmount, localTierLabel, type DoctorCurrency } from "@/lib/applications/prices";
 import {
   COMPARISON_ROWS,
   DONE_FOR_YOU_NOTES,
@@ -20,7 +21,14 @@ import {
 
 type Ready = Record<"member" | UpgradePlanId, Record<BillingCycle, boolean>>;
 
-function priceFor(card: PlanCard, cycle: BillingCycle): { amount: string; note: string } {
+function priceFor(card: PlanCard, cycle: BillingCycle, currency: DoctorCurrency): { amount: string; note: string } {
+  if (currency !== "USD") {
+    const label = localTierLabel(currency, card.id, cycle);
+    const amount = label?.replace(/\s+per\s+(month|year)$/, "") || "";
+    if (cycle === "monthly") return { amount, note: "per month" };
+    const monthly = localTierAmount(currency, card.id, "monthly") || 0;
+    return { amount, note: `per year, or ${formatLocalAmount(Math.round((monthly * 10) / 12), currency)} a month` };
+  }
   const price = DOCTOR_MEMBERSHIP_PRICES[card.id];
   if (cycle === "monthly") {
     return {
@@ -40,15 +48,19 @@ function PlanButton({
   ready,
   callUrl,
   memberFallback,
+  currency,
+  applyHref,
 }: {
   card: PlanCard;
   cycle: BillingCycle;
   ready: Ready;
   callUrl: string;
   memberFallback: { monthly: string; annual: string };
+  currency: DoctorCurrency;
+  applyHref: string;
 }) {
   if (card.id === "member" && !ready.member[cycle]) {
-    const href = memberFallback[cycle] || "/get-started?source=pricing_member";
+    const href = currency === "USD" ? (memberFallback[cycle] || "/get-started?source=pricing_member") : applyHref;
     return (
       <a
         href={href}
@@ -73,6 +85,7 @@ function PlanButton({
     <form action={startUpgradeCheckout}>
       <input type="hidden" name="plan" value={plan} />
       <input type="hidden" name="billing" value={cycle} />
+      {currency === "USD" ? null : <input type="hidden" name="currency" value={currency} />}
       <button
         type="submit"
         className={`flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-center text-sm font-black uppercase tracking-wider text-white ${plan === "member" ? "bg-neuro-orange shadow-lg shadow-neuro-orange/20 hover:bg-neuro-orange/90" : "bg-neuro-navy hover:bg-neuro-navy/90"}`}
@@ -88,11 +101,15 @@ export default function MembershipLadder({
   callUrl,
   memberFallback,
   usdNote,
+  currency = "USD",
+  applyHref = "/get-started?source=pricing_member",
 }: {
   ready: Ready;
   callUrl: string;
   memberFallback: { monthly: string; annual: string };
   usdNote?: string | null;
+  currency?: DoctorCurrency;
+  applyHref?: string;
 }) {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
 
@@ -129,7 +146,7 @@ export default function MembershipLadder({
 
       <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-3">
         {PLAN_CARDS.map((card) => {
-          const price = priceFor(card, cycle);
+          const price = priceFor(card, cycle, currency);
           const primary = card.id === "member";
           return (
             <article
@@ -160,7 +177,7 @@ export default function MembershipLadder({
                 ))}
               </ul>
               <div className="mt-6">
-                <PlanButton card={card} cycle={cycle} ready={ready} callUrl={callUrl} memberFallback={memberFallback} />
+                <PlanButton card={card} cycle={cycle} ready={ready} callUrl={callUrl} memberFallback={memberFallback} currency={currency} applyHref={applyHref} />
               </div>
             </article>
           );
@@ -229,7 +246,7 @@ export default function MembershipLadder({
       <section className="mt-12 rounded-3xl border border-gray-200 bg-white p-6 md:p-8">
         <h3 className="font-heading text-xl font-black text-neuro-navy">Also good to know</h3>
         <ul className="mt-4 space-y-3 text-sm leading-relaxed text-gray-700">
-          <li>Each additional office is {formatPlanMoney(EXTRA_OFFICE_MONTHLY.listing)} a month. Growth adds {formatPlanMoney(EXTRA_OFFICE_MONTHLY.growthPosts)} a month if that office gets its own posts. Done For You adds {formatPlanMoney(EXTRA_OFFICE_MONTHLY.doneForYouSocial)} a month if we run that office&apos;s social.</li>
+          {currency === "USD" ? <li>Each additional office is {formatPlanMoney(EXTRA_OFFICE_MONTHLY.listing)} a month. Growth adds {formatPlanMoney(EXTRA_OFFICE_MONTHLY.growthPosts)} a month if that office gets its own posts. Done For You adds {formatPlanMoney(EXTRA_OFFICE_MONTHLY.doneForYouSocial)} a month if we run that office&apos;s social.</li> : null}
           <li>Seminars: Member pricing where hosts offer it. Growth and Done For You get priority seats where hosts offer them.</li>
           <li>Students stay on their own $33 a month membership. This page is for doctors.</li>
           <li>Doctors who already pay keep their current price. Joining or upgrading is for a new choice, not a change to someone else&apos;s bill.</li>

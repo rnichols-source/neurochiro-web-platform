@@ -110,18 +110,18 @@ test('exact labels per currency, from the live Stripe prices', () => {
   const annual = (country: string) => knownPlanLabel(currencyForCountry(country), 'annual')
   assert.equal(label('GB'), '£79 per month')
   assert.equal(annual('GB'), '£790 per year')
-  assert.equal(label('AU'), 'A$129 per month')
-  assert.equal(annual('AU'), 'A$1,290 per year')
+  assert.equal(label('AU'), 'A$159 per month')
+  assert.equal(annual('AU'), 'A$1,590 per year')
   assert.equal(label('CA'), 'CA$139 per month')
   assert.equal(annual('CA'), 'CA$1,390 per year')
-  assert.equal(label('NZ'), 'NZ$139 per month')
-  assert.equal(annual('NZ'), 'NZ$1,390 per year')
+  assert.equal(label('NZ'), 'NZ$189 per month')
+  assert.equal(annual('NZ'), 'NZ$1,890 per year')
   for (const code of ['IE', 'DE', 'FR', 'NL', 'ES', 'IT']) {
-    assert.equal(label(code), '€79 per month', code)
-    assert.equal(annual(code), '€790 per year', code)
+    assert.equal(label(code), '€89 per month', code)
+    assert.equal(annual(code), '€890 per year', code)
   }
   assert.equal(label('AE'), 'AED 364 per month')
-  assert.equal(localPlanLabel('AED', 'annual'), null)
+  assert.equal(localPlanLabel('AED', 'annual'), 'AED 3,640 per year')
   assert.match(label('US'), /^\$\d+ per month$/)
   assert.match(annual('US'), /^\$[\d,]+ per year$/)
 })
@@ -129,7 +129,7 @@ test('exact labels per currency, from the live Stripe prices', () => {
 test('price modes: who gets a local price, who stays on USD', () => {
   assert.equal(priceModeForCountry('US'), 'us')
   for (const code of ['GB', 'AU', 'CA', 'NZ', 'IE', 'DE', 'FR', 'NL', 'ES', 'IT']) assert.equal(priceModeForCountry(code), 'local', code)
-  assert.equal(priceModeForCountry('AE'), 'monthly-only')
+  assert.equal(priceModeForCountry('AE'), 'local')
   assert.equal(priceModeForCountry('IN'), 'usd')
   assert.equal(priceModeForCountry('OTHER'), 'usd')
   assert.equal(priceModeForCountry('ZZ'), 'us')
@@ -155,11 +155,11 @@ test('application price line: US unchanged, everyone else sees price, currency n
   assert.equal(line('US'), 'Prices in USD. $199 per month or $1,990 per year, per office.')
   assert.equal(line('US', EXTRA, { visitorCountry: 'US' }), `Prices in USD. $199 per month or $1,990 per year for your first office. ${EXTRA}`)
   assert.equal(line('GB'), 'Your price: £79 per month or £790 per year, per office (British pounds, GBP).')
-  assert.equal(line('AU'), 'Your price: A$129 per month or A$1,290 per year, per office (Australian dollars, AUD).')
+  assert.equal(line('AU'), 'Your price: A$159 per month or A$1,590 per year, per office (Australian dollars, AUD).')
   assert.equal(line('CA'), 'Your price: CA$139 per month or CA$1,390 per year, per office (Canadian dollars, CAD).')
-  assert.equal(line('NZ'), 'Your price: NZ$139 per month or NZ$1,390 per year, per office (New Zealand dollars, NZD).')
-  assert.equal(line('DE'), 'Your price: €79 per month or €790 per year, per office (euros, EUR).')
-  assert.equal(line('AE'), 'Your price: AED 364 per month, per office (UAE dirhams, AED). Annual billing is not available in AED.')
+  assert.equal(line('NZ'), 'Your price: NZ$189 per month or NZ$1,890 per year, per office (New Zealand dollars, NZD).')
+  assert.equal(line('DE'), 'Your price: €89 per month or €890 per year, per office (euros, EUR).')
+  assert.equal(line('AE'), 'Your price: AED 364 per month or AED 3,640 per year, per office (UAE dirhams, AED).')
   assert.equal(line('IN', EXTRA), `Prices in USD (US dollars) for your country. $199 per month or $1,990 per year for your first office. ${EXTRA}`)
   assert.match(line('OTHER'), /^Prices in USD \(US dollars\) for your country\. /)
   // A visitor abroad whose form still says US sees the "for your country" wording until they choose US themselves.
@@ -170,20 +170,17 @@ test('application price line: US unchanged, everyone else sees price, currency n
 test('pricing page view per country', () => {
   assert.deepEqual(pricingViewForCountry('US'), { mode: 'us', currency: 'USD', monthlyLabel: null, annualLabel: null })
   assert.deepEqual(pricingViewForCountry('GB'), { mode: 'local', currency: 'GBP', monthlyLabel: '£79 per month', annualLabel: '£790 per year' })
-  assert.deepEqual(pricingViewForCountry('NZ'), { mode: 'local', currency: 'NZD', monthlyLabel: 'NZ$139 per month', annualLabel: 'NZ$1,390 per year' })
-  assert.deepEqual(pricingViewForCountry('DE'), { mode: 'local', currency: 'EUR', monthlyLabel: '€79 per month', annualLabel: '€790 per year' })
-  assert.deepEqual(pricingViewForCountry('AE'), { mode: 'monthly-only', currency: 'AED', monthlyLabel: 'AED 364 per month', annualLabel: null })
+  assert.deepEqual(pricingViewForCountry('NZ'), { mode: 'local', currency: 'NZD', monthlyLabel: 'NZ$189 per month', annualLabel: 'NZ$1,890 per year' })
+  assert.deepEqual(pricingViewForCountry('DE'), { mode: 'local', currency: 'EUR', monthlyLabel: '€89 per month', annualLabel: '€890 per year' })
+  assert.deepEqual(pricingViewForCountry('AE'), { mode: 'local', currency: 'AED', monthlyLabel: 'AED 364 per month', annualLabel: 'AED 3,640 per year' })
   assert.equal(pricingViewForCountry('IN').mode, 'usd')
   assert.equal(pricingViewForCountry('OTHER').mode, 'usd')
   assert.equal(pricingViewForCountry(null).mode, 'us')
 })
 
-test('country pages show the same price as the application', () => {
+test('founding country pages keep the currency of that country', () => {
   for (const [code, config] of Object.entries(COUNTRY_PAGES)) {
-    const currency = currencyForCountry(code)
-    assert.equal(`${config.symbol}${config.price.toLocaleString('en-US')} per month`, knownPlanLabel(currency, 'monthly'), code)
-    assert.equal(`${config.symbol}${config.priceAnnual.toLocaleString('en-US')} per year`, knownPlanLabel(currency, 'annual'), code)
-    assert.equal(config.currency, currency, code)
+    assert.equal(config.currency, currencyForCountry(code), code)
   }
 })
 

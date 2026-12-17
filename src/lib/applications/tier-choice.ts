@@ -5,7 +5,7 @@ import {
   type BillingCycle,
   type DoctorPlanId,
 } from '../membership-levels.ts'
-import { formatStripeAmount, priceIdFor, type DoctorCurrency } from './prices.ts'
+import { formatStripeAmount, localTierLabel, priceIdFor, type DoctorCurrency } from './prices.ts'
 
 const CURRENCIES = new Set<DoctorCurrency>(['USD', 'CAD', 'AUD', 'GBP', 'NZD', 'EUR', 'AED'])
 
@@ -41,6 +41,8 @@ export function applicationPriceLabel(
 ): string {
   const fromStripe = formatStripeAmount(unitAmount, currency)
   if (fromStripe) return cycle === 'annual' ? `${fromStripe} per year` : `${fromStripe} per month`
+  const local = localTierLabel(asCurrency(currency), tier, cycle)
+  if (local) return local
   const price = DOCTOR_MEMBERSHIP_PRICES[tier]
   const amount = formatPlanMoney(cycle === 'annual' ? price.annual : price.monthly)
   return cycle === 'annual' ? `${amount} per year` : `${amount} per month`

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { amountForCurrency, localTierLabel, priceSupportsCurrency } from './prices.ts'
 import { applicationChargePriceId, applicationPriceLabel } from './tier-choice.ts'
 
 const ENV = {
@@ -32,6 +33,32 @@ test('member falls back to the country price only when the member price id is un
   assert.equal(applicationChargePriceId({ tier: 'member', cycle: 'monthly', currency: 'CAD', env }), 'price_cad_month')
   assert.equal(applicationChargePriceId({ tier: 'growth', cycle: 'monthly', currency: 'USD', env }), '')
   assert.equal(applicationChargePriceId({ tier: 'done_for_you', cycle: 'annual', currency: 'USD', env }), '')
+})
+
+test('local currency options win over the USD price default', () => {
+  const price = {
+    currency: 'usd',
+    unit_amount: 9900,
+    currency_options: {
+      cad: { unit_amount: 13900 },
+      gbp: { unit_amount: 7900 },
+      aud: { unit_amount: 15900 },
+    },
+  }
+  assert.deepEqual(amountForCurrency(price, 'cad'), { currency: 'cad', unitAmount: 13900, matched: true })
+  assert.deepEqual(amountForCurrency(price, 'gbp'), { currency: 'gbp', unitAmount: 7900, matched: true })
+  assert.deepEqual(amountForCurrency(price, 'usd'), { currency: 'usd', unitAmount: 9900, matched: true })
+  assert.equal(amountForCurrency(price, 'nzd').matched, false)
+  assert.equal(priceSupportsCurrency(price, 'aud'), true)
+  assert.equal(priceSupportsCurrency(price, 'eur'), false)
+  assert.equal(localTierLabel('CAD', 'growth', 'monthly'), 'CA$359 per month')
+  assert.equal(localTierLabel('CAD', 'done_for_you', 'annual'), 'CA$7,190 per year')
+  assert.equal(localTierLabel('GBP', 'done_for_you', 'monthly'), '£389 per month')
+  assert.equal(localTierLabel('GBP', 'growth', 'annual'), '£1,990 per year')
+  assert.equal(localTierLabel('EUR', 'member', 'monthly'), '€89 per month')
+  assert.equal(localTierLabel('AED', 'member', 'annual'), 'AED 3,640 per year')
+  assert.equal(applicationPriceLabel('growth', 'monthly', null, 'cad'), 'CA$359 per month')
+  assert.equal(applicationPriceLabel('member', 'annual', 79000, 'gbp'), '£790.00 per year')
 })
 
 test('the saved price label comes from Stripe, then the level config', () => {

@@ -76,6 +76,19 @@ test('checkout fields point at the configured price and never build a price inli
   })
   assert.equal('userId' in guest.metadata, false)
   assert.match(guest.success_url, /get-started/)
+  assert.equal('currency' in fields, false)
+
+  const canada = upgradeCheckoutFields({
+    plan: 'member',
+    billing: 'monthly',
+    priceId: 'price_member_month',
+    userId: 'user-1',
+    siteUrl: 'https://neurochiro.co',
+    currency: 'CAD',
+  })
+  assert.equal(canada.currency, 'cad')
+  assert.equal(canada.metadata.currency, 'cad')
+  assert.equal(canada.line_items[0]?.price, 'price_member_month')
 })
 
 test('webhook plan recording prefers the new prices and leaves other products alone', () => {
@@ -140,6 +153,16 @@ test('application picker prices come from the configured Stripe price ids', () =
     ['growth', '$249/mo', '$2,490/yr', true, true],
     ['done_for_you', '$499/mo', '$4,990/yr', true, true],
   ])
+  const canada = publicTierOffers(env, 'CAD')
+  assert.deepEqual(canada.map((offer) => [offer.monthlyLabel, offer.annualLabel]), [
+    ['CA$139/mo', 'CA$1,390/yr'],
+    ['CA$359/mo', 'CA$3,590/yr'],
+    ['CA$719/mo', 'CA$7,190/yr'],
+  ])
+  const uk = publicTierOffers(env, 'GBP')
+  assert.deepEqual(uk.map((offer) => offer.monthlyLabel), ['£79/mo', '£199/mo', '£389/mo'])
+  assert.equal(uk[0]?.annualLabel, '£790/yr')
+  assert.equal(uk[2]?.annualLabel, '£3,890/yr')
   assert.equal(offers[1]?.highlights[0], 'Everything in Member')
   assert.equal(offers[2]?.highlights[0], 'Everything in Growth')
   const copy = offers.flatMap((offer) => [offer.name, offer.summary, ...offer.highlights]).join('\n')

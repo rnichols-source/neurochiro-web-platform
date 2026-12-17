@@ -9,7 +9,7 @@ import { referrerLabelForSlug } from '@/lib/member-referrals/db'
 import { MEMBER_REF_COOKIE, persistedRef, withReferralQuery } from '@/lib/member-referrals/logic'
 import { extraOfficeCopy } from '@/lib/pricing'
 import { aboutSavings } from '@/lib/membership-agreement/commitment'
-import { publicTierOffers, usdMemberPriceCopy } from '@/lib/membership-levels'
+import { tierOffersByCurrency, usdMemberPriceCopy } from '@/lib/membership-levels'
 import { initialApplicationCountry } from '@/lib/applications/visitor-country'
 import GetStartedClient from './GetStartedClient'
 
@@ -67,7 +67,7 @@ export default async function GetStartedPage({
       monthlyLabel={memberPrice.monthlySlash}
       annualLabel={`${memberPrice.annualSlash}, save ${aboutSavings(memberPrice.monthly, memberPrice.annual)}`}
       extraOffice={extraOfficeCopy()}
-      offers={publicTierOffers()}
+      offersByCurrency={tierOffersByCurrency()}
     />
   )
 }

@@ -9,7 +9,7 @@ import { chargeCopyFromLabel } from '@/lib/applications/charge-copy'
 import { clientGapMessage, gapsBeforeCard } from '@/lib/applications/checklist'
 import { ensureSignupDoctor } from '@/lib/applications/signup-doctor'
 import { isApplicationFlowEnabled } from '@/lib/applications/flag'
-import { currencyForCountry, type BillingCycle } from '@/lib/applications/prices'
+import { currencyForCountry, localTierLabel, type BillingCycle } from '@/lib/applications/prices'
 import { applicationChargePriceId, applicationPriceLabel } from '@/lib/applications/tier-choice'
 import { isDoctorPlanId, planDisplayName, planPriceId, type DoctorPlanId } from '@/lib/membership-levels'
 import { ensureDraftApplication, loadApplicationByDoctor, saveAnswers, saveDraftStep, savePlan } from '@/lib/applications/store'
@@ -188,12 +188,16 @@ export async function prepareCardSetup(input: {
   const configured = Boolean(planPriceId(tier, input.plan))
   const priceId = applicationChargePriceId({ tier, cycle: input.plan, currency })
   if (!priceId) return { error: `${planDisplayName(tier) || 'That level'} ${input.plan} is not open yet.` }
-  const price = await readPriceAmount(priceId)
-  if (price && !configured && price.currency !== currency.toLowerCase()) {
+  const wanted = currency.toLowerCase()
+  const price = await readPriceAmount(priceId, wanted)
+  if (price && !configured && !price.matched) {
     return { error: 'That price does not match the country you selected.' }
   }
-  const chargeCurrency = price?.currency || (configured ? 'usd' : currency.toLowerCase())
-  const label = applicationPriceLabel(tier, input.plan, price?.unitAmount, chargeCurrency)
+  const chargeCurrency = price?.matched ? price.currency : wanted
+  const localLabel = localTierLabel(currency, tier, input.plan)
+  const label = price?.matched
+    ? applicationPriceLabel(tier, input.plan, price.unitAmount, chargeCurrency)
+    : localLabel || applicationPriceLabel(tier, input.plan, null, chargeCurrency)
   const chargeCopy = chargeCopyFromLabel(label, input.plan)
   const name = `${session.doctor.first_name || ''} ${session.doctor.last_name || ''}`.trim()
 
