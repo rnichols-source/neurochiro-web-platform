@@ -12,6 +12,7 @@ import {
   upgradeCheckoutFields,
   type BillingCycle,
 } from "@/lib/membership-levels";
+import type { DoctorCurrency } from "@/lib/applications/prices";
 
 function isNextRedirect(error: unknown): boolean {
   return typeof error === "object"
@@ -24,6 +25,10 @@ export async function startUpgradeCheckout(formData: FormData) {
   const planValue = String(formData.get("plan") || "");
   const billingValue = String(formData.get("billing") || "monthly");
   const billing: BillingCycle = billingValue === "annual" ? "annual" : "monthly";
+  const requested = String(formData.get("currency") || "USD").trim().toUpperCase();
+  const currency: DoctorCurrency = ["USD", "CAD", "AUD", "GBP", "NZD", "EUR", "AED"].includes(requested)
+    ? requested as DoctorCurrency
+    : "USD";
   const callUrl = membershipCallUrl();
   if (!isDoctorPlanId(planValue)) redirect(callUrl);
 
@@ -46,6 +51,7 @@ export async function startUpgradeCheckout(formData: FormData) {
     priceId,
     userId,
     siteUrl,
+    currency,
   });
 
   try {

@@ -11,6 +11,7 @@
  * is this ladder and does not change anyone's Stripe price.
  */
 
+import { localTierLabel, localTierSlash, type DoctorCurrency } from './applications/prices.ts'
 import { activeUsdDoctorPlan } from './pricing.ts'
 
 export const DOCTOR_PLAN_IDS = ['member', 'growth', 'done_for_you'] as const
@@ -280,6 +281,8 @@ export function upgradeCheckoutFields(input: {
   priceId: string
   userId: string | null
   siteUrl: string
+  /** Presentment currency. USD is omitted so US checkout stays on the price default. */
+  currency?: string | null
 }): {
   mode: 'subscription'
   line_items: { price: string; quantity: number }[]
@@ -288,6 +291,7 @@ export function upgradeCheckoutFields(input: {
   client_reference_id?: string
   metadata: Record<string, string>
   subscription_data: { metadata: Record<string, string> }
+  currency?: string
 } {
   const site = input.siteUrl.replace(/\/$/, '')
   const metadata: Record<string, string> = {
@@ -297,6 +301,8 @@ export function upgradeCheckoutFields(input: {
     priceId: input.priceId,
   }
   if (input.userId) metadata.userId = input.userId
+  const presentment = (input.currency || 'USD').trim().toLowerCase()
+  if (presentment && presentment !== 'usd') metadata.currency = presentment
   const success = input.userId
     ? `${site}/doctor/dashboard?upgraded=true`
     : `${site}/get-started?source=pricing_${input.plan}&checkout=success`
@@ -308,16 +314,25 @@ export function upgradeCheckoutFields(input: {
     ...(input.userId ? { client_reference_id: input.userId } : {}),
     metadata,
     subscription_data: { metadata: { ...metadata } },
+    ...(presentment && presentment !== 'usd' ? { currency: presentment } : {}),
   }
 }
 
-export function publicTierOffers(env: NodeJS.ProcessEnv = process.env): PublicTierOffer[] {
+const OFFER_CURRENCIES = ['USD', 'CAD', 'AUD', 'GBP', 'NZD', 'EUR', 'AED'] as const
+export type OfferCurrency = (typeof OFFER_CURRENCIES)[number]
+
+export function publicTierOffers(env: NodeJS.ProcessEnv = process.env, currency: string = 'USD'): PublicTierOffer[] {
+  const code = (OFFER_CURRENCIES as readonly string[]).includes(currency) ? currency as DoctorCurrency : 'USD'
   const memberCopy = usdMemberPriceCopy(env)
   return PLAN_CARDS.map((card) => {
     const price = DOCTOR_MEMBERSHIP_PRICES[card.id]
     const monthlyOn = Boolean(planPriceId(card.id, 'monthly', env))
     const annualOn = Boolean(planPriceId(card.id, 'annual', env))
     const memberFallback = card.id === 'member'
+    const localMonthly = code === 'USD' ? null : localTierSlash(code, card.id, 'monthly')
+    const localAnnual = code === 'USD' ? null : localTierSlash(code, card.id, 'annual')
+    const localMonthlyLong = code === 'USD' ? null : localTierLabel(code, card.id, 'monthly')
+    const localAnnualLong = code === 'USD' ? null : localTierLabel(code, card.id, 'annual')
     const monthlyAmount = formatPlanMoney(price.monthly)
     const annualAmount = formatPlanMoney(price.annual)
     return {
@@ -326,14 +341,18 @@ export function publicTierOffers(env: NodeJS.ProcessEnv = process.env): PublicTi
       eyebrow: card.eyebrow,
       summary: card.summary,
       highlights: card.highlights.slice(0, 4),
-      monthlyLabel: monthlyOn ? `${monthlyAmount}/mo` : memberFallback ? memberCopy.monthlySlash : `${monthlyAmount}/mo`,
-      annualLabel: annualOn ? `${annualAmount}/yr` : memberFallback ? memberCopy.annualSlash : `${annualAmount}/yr`,
-      monthlyLong: monthlyOn ? `${monthlyAmount} per month` : memberFallback ? memberCopy.monthlyLong : `${monthlyAmount} per month`,
-      annualLong: annualOn ? `${annualAmount} per year` : memberFallback ? memberCopy.annualLong : `${annualAmount} per year`,
+      monthlyLabel: localMonthly || (monthlyOn ? `${monthlyAmount}/mo` : memberFallback ? memberCopy.monthlySlash : `${monthlyAmount}/mo`),
+      annualLabel: localAnnual || (annualOn ? `${annualAmount}/yr` : memberFallback ? memberCopy.annualSlash : `${annualAmount}/yr`),
+      monthlyLong: localMonthlyLong || (monthlyOn ? `${monthlyAmount} per month` : memberFallback ? memberCopy.monthlyLong : `${monthlyAmount} per month`),
+      annualLong: localAnnualLong || (annualOn ? `${annualAmount} per year` : memberFallback ? memberCopy.annualLong : `${annualAmount} per year`),
       monthlyAvailable: monthlyOn || memberFallback,
       annualAvailable: annualOn || memberFallback,
     }
   })
+}
+
+export function tierOffersByCurrency(env: NodeJS.ProcessEnv = process.env): Record<OfferCurrency, PublicTierOffer[]> {
+  return Object.fromEntries(OFFER_CURRENCIES.map((currency) => [currency, publicTierOffers(env, currency)])) as Record<OfferCurrency, PublicTierOffer[]>
 }
 
 export const PLAN_CARDS: PlanCard[] = [

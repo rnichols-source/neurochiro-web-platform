@@ -4,7 +4,8 @@ import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApplicationPlanPicker } from '@/components/applications/ApplicationPlanPicker'
 import { FlowProgress } from '@/components/applications/FlowProgress'
-import type { BillingCycle, DoctorPlanId, PublicTierOffer } from '@/lib/membership-levels'
+import { currencyForCountry } from '@/lib/applications/prices'
+import type { BillingCycle, DoctorPlanId, OfferCurrency, PublicTierOffer } from '@/lib/membership-levels'
 import { applyStepPath } from '@/lib/applications/apply-nav'
 import {
   composeHeardAbout,
@@ -54,7 +55,7 @@ export function ApplyForm({
   referralCode,
   referredBy,
   initialCountry,
-  offers,
+  offersByCurrency,
   initialTier,
   initialCycle,
   extraOffice,
@@ -68,7 +69,7 @@ export function ApplyForm({
   referralCode: string
   referredBy: string | null
   initialCountry: string
-  offers: PublicTierOffer[]
+  offersByCurrency: Record<OfferCurrency, PublicTierOffer[]>
   initialTier: DoctorPlanId
   initialCycle: BillingCycle
   extraOffice: string
@@ -98,6 +99,8 @@ export function ApplyForm({
   const initialStepRef = useRef(initialStep)
   const flowStep: ApplicationFlowStep = step === 1 ? 2 : step === 2 ? 3 : 4
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || ''
+  const offerCurrency = currencyForCountry(values.country || initialCountry) as OfferCurrency
+  const offers = offersByCurrency[offerCurrency] || offersByCurrency.USD
   const selectedOffer = offers.find((offer) => offer.tier === tier) || offers[0]
   const tierOpen = selectedOffer ? (plan === 'annual' ? selectedOffer.annualAvailable : selectedOffer.monthlyAvailable) : false
   const chargeCopy = chargeCopyFromLabel(plan === 'annual' ? selectedOffer?.annualLong || '' : selectedOffer?.monthlyLong || '', plan)
@@ -308,7 +311,7 @@ export function ApplyForm({
         offers={offers}
         tier={tier}
         cycle={plan}
-        extraOffice={extraOffice}
+        extraOffice={offerCurrency === 'USD' ? extraOffice : ''}
         onTier={chooseTier}
         onCycle={chooseCycle}
       />

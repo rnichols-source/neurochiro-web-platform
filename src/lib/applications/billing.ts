@@ -5,7 +5,7 @@ import { stripe } from '@/lib/stripe'
 import { paymentIntentIdFromInvoicePayment } from '@/lib/go-live/plan'
 import { chargeApprovalCopy } from './charge-copy.ts'
 import { setupIntentConfirmsCard } from './status.ts'
-import { formatStripeAmount } from './prices.ts'
+import { amountForCurrency, formatStripeAmount, priceSupportsCurrency } from './prices.ts'
 import type { BillingPort, ChargeResult } from './decide.ts'
 import { stampCommitmentOnSubscription } from '@/lib/membership-agreement/stripe-link'
 
@@ -75,6 +75,7 @@ async function classify(sub: Stripe.Subscription): Promise<ChargeResult> {
 export function stripeBilling(): BillingPort {
   return {
     async createSubscription(input): Promise<ChargeResult> {
+      const currency = (input.currency || '').toLowerCase()
       const subscription = await stripe.subscriptions.create({
         customer: input.customerId,
         items: [{ price: input.priceId }],
@@ -83,6 +84,7 @@ export function stripeBilling(): BillingPort {
         payment_settings: { save_default_payment_method: 'on_subscription' },
         metadata: input.metadata,
         expand: ['latest_invoice.payments'],
+        ...(currency && currency !== 'usd' ? { currency } : {}),
       }, { idempotencyKey: input.idempotencyKey })
       const result = await classify(subscription)
       // Monthly plans carry a 6-month commitment, counted from the subscription start (never from signing).
@@ -141,10 +143,13 @@ export function stripeBilling(): BillingPort {
   }
 }
 
-export async function readPriceAmount(priceId: string): Promise<{ currency: string; unitAmount: number | null } | null> {
+export async function readPriceAmount(
+  priceId: string,
+  currency?: string,
+): Promise<{ currency: string; unitAmount: number | null; matched: boolean } | null> {
   try {
-    const price = await stripe.prices.retrieve(priceId)
-    return { currency: price.currency, unitAmount: price.unit_amount }
+    const price = await stripe.prices.retrieve(priceId, { expand: ['currency_options'] })
+    return amountForCurrency(price, currency)
   } catch {
     return null
   }
@@ -221,8 +226,8 @@ export async function createSetupCheckout(input: {
   chargeCopy: string
   termsVersion?: string
 }): Promise<{ url: string; customerId: string }> {
-  const price = await stripe.prices.retrieve(input.priceId)
-  if (price.currency !== input.currency.toLowerCase()) {
+  const price = await stripe.prices.retrieve(input.priceId, { expand: ['currency_options'] })
+  if (!priceSupportsCurrency(price, input.currency)) {
     throw new Error('That Stripe price is in a different currency than this country.')
   }
 

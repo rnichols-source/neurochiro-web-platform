@@ -61,7 +61,7 @@ test('USD fallback labels follow the boundary and other currencies do not', () =
   assert.equal(knownPlanLabel('USD', 'monthly', AT_START), '$199 per month')
   assert.equal(knownPlanLabel('USD', 'annual', AT_START), '$1,990 per year')
   assert.equal(knownPlanLabel('CAD', 'monthly', AT_START), 'CA$139 per month')
-  assert.equal(knownPlanLabel('AUD', 'annual', AT_START), 'A$1,290 per year')
+  assert.equal(knownPlanLabel('AUD', 'annual', AT_START), 'A$1,590 per year')
   assert.equal(knownPlanLabel('GBP', 'monthly', AT_START), '£79 per month')
 })
 

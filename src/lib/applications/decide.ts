@@ -29,6 +29,8 @@ export type ApplicationRecord = {
   mobileE164: string | null
   smsConsent: boolean
   priceLabel: string | null
+  /** Billing currency saved with the application, for example CAD. Missing means USD. */
+  currency?: string | null
   /** Path B already paid on a Stripe link. Approve must not charge again. */
   paymentReceived?: boolean
   /** Practice answers used by the shared completeness checklist. */
@@ -52,6 +54,8 @@ export type BillingPort = {
     paymentMethodId: string
     idempotencyKey: string
     metadata: Record<string, string>
+    /** Lowercase ISO currency. Omitted for USD so existing US charges stay on the price default. */
+    currency?: string
   }): Promise<ChargeResult>
   detachPaymentMethod(paymentMethodId: string): Promise<void>
   /** Cancel the membership and refund the latest paid invoice. Used when a paid signup is denied. */
@@ -179,11 +183,13 @@ export async function approveApplication(
 
   let charge: ChargeResult
   try {
+    const billed = (app.currency || '').trim().toLowerCase()
     charge = await billing.createSubscription({
       customerId: app.stripeCustomerId,
       priceId: app.stripePriceId,
       paymentMethodId: app.stripePaymentMethodId,
       idempotencyKey: `doctor-app-sub-${app.id}-${app.chargeAttempt}`,
+      ...(billed && billed !== 'usd' ? { currency: billed } : {}),
       metadata: {
         type: 'doctor_membership',
         role: 'doctor',
