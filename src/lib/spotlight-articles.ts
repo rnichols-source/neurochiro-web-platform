@@ -17,13 +17,34 @@ export type SpotlightTakeaway = {
   quote: string
 }
 
+export type SpotlightProfileLink = {
+  /** Directory slug, for example dr-jared-spitz */
+  slug: string
+  /** Person name used in Article schema */
+  name: string
+  /** Button text */
+  label: string
+}
+
 export type SpotlightArticle = {
   slug: string
   episodeId: string
-  /** City page slug on neurochiro.co, e.g. raleigh-nc */
-  citySlug: string
-  /** City name as shown in the call to action */
+  /**
+   * US city page slug on neurochiro.co, for example raleigh-nc.
+   * Omit when the find-a-doctor link is ctaPath instead.
+   */
+  citySlug?: string
+  /**
+   * Site path for the find-a-doctor button when there is no US city page.
+   * Example: /directory/locations/uk
+   */
+  ctaPath?: string
+  /** Place name as shown in the call to action */
   cityLabel: string
+  /** Button text for episode.doctorSlug. Defaults to the episode name. */
+  profileLabel?: string
+  /** More NeuroChiro profiles, such as a co-owner or a second office. */
+  alsoProfiles?: SpotlightProfileLink[]
   /** Page title and H1 */
   title: string
   description: string
@@ -31,9 +52,22 @@ export type SpotlightArticle = {
   covers: string[]
   takeaways: SpotlightTakeaway[]
   about: string[]
+  /** ISO day (YYYY-MM-DD). Existing articles keep SPOTLIGHT_ARTICLE_DATE. */
+  date?: string
 }
 
 export const SPOTLIGHT_ARTICLE_DATE = '2026-12-03'
+
+export function spotlightArticleDate(article: SpotlightArticle): string {
+  return article.date ?? SPOTLIGHT_ARTICLE_DATE
+}
+
+/** Find-a-doctor path. US articles use /chiropractor/<citySlug>. */
+export function spotlightFindPath(article: SpotlightArticle): string {
+  if (article.ctaPath) return article.ctaPath
+  if (article.citySlug) return `/chiropractor/${article.citySlug}`
+  return '/directory'
+}
 
 export const spotlightArticles: SpotlightArticle[] = [
   {
@@ -353,6 +387,211 @@ export const spotlightArticles: SpotlightArticle[] = [
     about: [
       'He was named the Tennessee Chiropractic Association\u2019s Rising Chiropractor of the Year in 2025. His NeuroChiro profile lists The Foundry\u2019s address and how to request a visit.',
       'If you are in Nashville and have been looking for an upper cervical chiropractor, watch the interview and compare it with your own questions.',
+    ],
+  },
+  {
+    slug: 'benjamin-martin-ballincollig',
+    episodeId: 'ep-031',
+    ctaPath: '/directory/locations/eu',
+    cityLabel: 'Europe',
+    date: '2026-12-18',
+    title: 'Dr. Benjamin Martin: Chiropractor in Cork, Ireland',
+    description:
+      'Dr. Benjamin Martin of Optimal Chiropractic in Ballincollig, Cork, Ireland talks about 24 years in practice, keeping care simple, and why chiropractic is a process.',
+    intro: [
+      'Dr. Benjamin Martin has practiced at Optimal Chiropractic in Ballincollig, County Cork, Ireland for over 24 years. In 2025 he became President of the Chiropractic Association of Ireland.',
+      'He found chiropractic at 14 after a rugby injury kept him off the field. His grandmother was under chiropractic care and saw changes in her posture and mobility. He grew up between France and Australia, planned a 12-month trip to Europe, and has stayed in Ireland for 24 years.',
+      'In this NeuroChiro Spotlight interview he talks about a long-tenured team, including a chiropractic assistant retiring after nearly 20 years, why he keeps chiropractic simple, how INSiGHT nervous system scans let patients see what is happening, and why care is a process rather than one visit.',
+    ],
+    covers: [
+      'How a rugby injury at 14 led him to chiropractic',
+      'A planned year in Europe that became 24 years in Ireland',
+      'Why he keeps chiropractic simple for patients',
+      'How INSiGHT scans show patients their nervous system',
+      'Why he describes care as a process, not one visit',
+    ],
+    takeaways: [
+      {
+        heading: 'The nervous system comes first',
+        quote: 'At the end of the day, the nervous system controlling everything, right?',
+      },
+      {
+        heading: 'Keep chiropractic simple',
+        quote: 'I think we as chiropractors, we love to complicate things',
+      },
+      {
+        heading: 'Care is a process',
+        quote: "I wish they had a better understanding of the fact that it's a process.",
+      },
+      {
+        heading: 'Patients have to be able to find you',
+        quote: 'You just gotta be out there and put yourself in front of them.',
+      },
+      {
+        heading: 'Give it a couple of months',
+        quote: 'Just try it for a couple of months.',
+      },
+    ],
+    about: [
+      'Optimal Chiropractic serves patients in Ballincollig, County Cork. His NeuroChiro profile lists the office and how to request a visit.',
+      'If you are in Ireland, start with his profile and the full interview. The European directory lists NeuroChiro doctors in Ireland and across Europe.',
+    ],
+  },
+  {
+    slug: 'hannah-emmett-kingston',
+    episodeId: 'ep-032',
+    ctaPath: '/directory/locations/uk',
+    cityLabel: 'the UK',
+    date: '2026-12-18',
+    title: 'Dr. Hannah Emmett: Chiropractor in Kingston, UK',
+    description:
+      'Dr. Hannah Emmett of Anttz Family Chiropractic in Kingston upon Thames, UK explains Network Spinal care and why every person should get the nervous system checked.',
+    intro: [
+      'Dr. Hannah Emmett leads Anttz Family Chiropractic in Kingston upon Thames, in the UK. A dance injury led her to chiropractic, and at Palmer Lyceum in 2003 she saw that the work is about more than pain.',
+      'She nearly walked away during school in the UK. Mentors, including Brian Kelly, encouraged her to train at Life West in California, where she got involved in Network Spinal care. She then returned to the UK, where she is one of about 30 Network Spinal chiropractors.',
+    ],
+    covers: [
+      'A dance injury that led her to chiropractic',
+      'What changed for her at Palmer Lyceum in 2003',
+      'Training at Life West, then coming home to the UK',
+      'The elastic band analogy she uses for the spinal cord',
+      'Why she calls her role a facilitator',
+    ],
+    takeaways: [
+      {
+        heading: 'The body already knows',
+        quote: 'Your body knows what to do.',
+      },
+      {
+        heading: 'When the body is not aligned',
+        quote: 'The muscles are always overworking when the body is not aligned.',
+      },
+      {
+        heading: 'Pain is not normal',
+        quote: "No, pain's not normal.",
+      },
+      {
+        heading: 'Intention comes first',
+        quote: 'everything is always about intention.',
+      },
+      {
+        heading: 'Get the nervous system checked',
+        quote: "every single person should get their nervous system checked to make sure it's functioning",
+      },
+    ],
+    about: [
+      'She describes the spinal cord with an elastic band analogy, and she sees her role as a facilitator, helping the body do what it already knows how to do. Her NeuroChiro profile lists Anttz Family Chiropractic and how to request a visit.',
+      'If you are in the UK and want to hear how she explains this work to patients, watch the interview and then open her profile.',
+    ],
+  },
+  {
+    slug: 'kirsten-jared-spitz-bothell',
+    episodeId: 'ep-033',
+    citySlug: 'bothell-wa',
+    cityLabel: 'Bothell, WA',
+    date: '2026-12-18',
+    profileLabel: "View Dr. Kirsten Spitz's profile",
+    alsoProfiles: [
+      {
+        slug: 'dr-jared-spitz',
+        name: 'Dr. Jared Spitz',
+        label: "View Dr. Jared Spitz's profile",
+      },
+    ],
+    title: 'Drs. Kirsten and Jared Spitz: Family Care in Bothell',
+    description:
+      'Drs. Kirsten and Jared Spitz of Apex Chiropractic in Bothell, WA talk about family care, listening to patients, and meeting families where they are.',
+    intro: [
+      'Drs. Kirsten and Jared Spitz run Apex Chiropractic in Bothell, Washington. They are a husband and wife team, and the practice serves pregnancy, kids, and whole families.',
+      'Dr. Kirsten grew up in a family of chiropractors. Her brother is Dr. Jason Kramer in Dallas, and she moved back to the Pacific Northwest to bring that care home. Dr. Jared found chiropractic after an injury led him to a chiropractor on the ground floor of his apartment complex. He kept asking questions until he decided to become a chiropractor.',
+    ],
+    covers: [
+      'A family practice for pregnancy, kids, and parents',
+      'Dr. Kirsten growing up among chiropractors',
+      'How an injury led Dr. Jared into chiropractic',
+      'Listening to a family story, including pregnancy, birth, and early stress',
+      'Staying flexible for families, including visits after hours',
+    ],
+    takeaways: [
+      {
+        heading: 'The body does the work',
+        quote: "really your body's doing the work",
+      },
+      {
+        heading: 'Bringing care home',
+        quote: "And it's really fun to kind of bring that community home.",
+      },
+      {
+        heading: 'Start by empowering the patient',
+        quote: 'How can I empower you?',
+      },
+      {
+        heading: 'Serving means meeting people',
+        quote: "At the end of the day, if you're in a position where you're serving people, it's about meeting them.",
+      },
+      {
+        heading: 'Putting a family story together',
+        quote: "I've never had someone put those pieces together",
+      },
+    ],
+    about: [
+      'They listen to a family\'s full story, including pregnancy, birth, and early stress, and they will see new patients after hours when a family needs that. Moms, babies, and dads are in the office together.',
+      'Dr. Kirsten Spitz\'s NeuroChiro profile is the main listing for Apex Chiropractic. Dr. Jared Spitz has his own profile as well. Both list how to request a visit.',
+      'If you are near Bothell and want a family practice, watch the interview, then open their profiles.',
+    ],
+  },
+  {
+    slug: 'vivek-soham-san-diego',
+    episodeId: 'ep-034',
+    citySlug: 'san-diego-ca',
+    cityLabel: 'San Diego, CA',
+    date: '2026-12-18',
+    alsoProfiles: [
+      {
+        slug: 'dr-vivek-soham-carlsbad',
+        name: 'Dr. Vivek Soham',
+        label: 'View the Carlsbad office',
+      },
+    ],
+    title: 'Dr. Vivek Soham: Chiropractor in San Diego, CA',
+    description:
+      'Dr. Vivek Soham of Origin Modern Health & Wellness in San Diego talks about tonal care, listening to patients, and a body that is smarter than the doctor.',
+    intro: [
+      'Dr. Vivek Soham leads Origin Modern Health & Wellness in Ocean Beach, San Diego, and he also sees patients at a Carlsbad office. He decided on chiropractic around age nine, after watching a chiropractor help his mother after an accident.',
+      'He blends Eastern philosophy with an objective, scientific tonal approach. A mentor taught him that the body is smarter than the doctor. In this NeuroChiro Spotlight interview he talks about listening to each patient, communicating with integrity, accepting only patients he believes the office can help, and encouraging patients to keep asking questions.',
+    ],
+    covers: [
+      'Choosing chiropractic as a child',
+      'Eastern philosophy next to a scientific tonal approach',
+      'A mentor\'s lesson that the body is smarter than the doctor',
+      'Listening to patients and speaking with integrity',
+      'Why he wants patients to keep asking questions',
+    ],
+    takeaways: [
+      {
+        heading: 'The body is smarter than the doctor',
+        quote: 'Your body is smarter than I am.',
+      },
+      {
+        heading: 'Listen to the person in front of you',
+        quote: 'through clinical experience, through research, but listening to the person.',
+      },
+      {
+        heading: 'Communicate with integrity',
+        quote: 'When you communicate, you communicate with integrity.',
+      },
+      {
+        heading: 'A tonal approach that stays objective',
+        quote: "It's that tonal approach but very scientific and objective.",
+      },
+      {
+        heading: 'Ask the question',
+        quote: "So if you don't ask the question, you don't get the answer.",
+      },
+    ],
+    about: [
+      'Origin Modern Health & Wellness has offices in Ocean Beach and Carlsbad. His San Diego NeuroChiro profile and his Carlsbad profile both list how to request a visit.',
+      'If you are in San Diego and want to hear how he explains tonal care, watch the interview first.',
     ],
   },
 ]

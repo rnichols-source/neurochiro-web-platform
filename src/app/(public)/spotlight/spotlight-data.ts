@@ -11,6 +11,8 @@ export interface SpotlightEpisode {
   description: string;
   episodeNumber: number;
   publishedAt: string;
+  /** Extra directory slugs that show this episode (co-owners, second locations). */
+  alsoDoctorSlugs?: string[];
   /** Homepage "Meet the doctors" prefers these episodes. */
   patientFacing?: boolean;
 }
@@ -412,6 +414,68 @@ export const spotlightEpisodes: SpotlightEpisode[] = [
     episodeNumber: 28,
     publishedAt: "2026-11-12T12:00:00Z",
   },
+  {
+    id: "ep-031",
+    doctorName: "Dr. Benjamin Martin",
+    doctorSlug: "dr-benjamin-martin",
+    clinicName: "Optimal Chiropractic",
+    city: "Ballincollig, Cork",
+    state: "Ireland",
+    videoUrl: "https://www.youtube.com/embed/1UtTwYnTVmw",
+    thumbnail: "https://img.youtube.com/vi/1UtTwYnTVmw/hqdefault.jpg",
+    quote: "The nervous system is controlling everything.",
+    description:
+      "Dr. Benjamin Martin has served families at Optimal Chiropractic in Ballincollig, Co. Cork, Ireland for over 24 years, and in 2025 he became President of the Chiropractic Association of Ireland. He shares how a rugby injury at 14 led him to chiropractic, how a 12 month trip turned into 24 years in Ireland, how he builds a family culture with his team, why he keeps chiropractic simple, what people learn from seeing their own INSiGHT nervous system scan, why care is a process and not one visit, and why protection of title matters for chiropractic in Ireland.",
+    episodeNumber: 31,
+    publishedAt: "2026-11-26T12:00:00Z",
+  },
+  {
+    id: "ep-032",
+    doctorName: "Dr. Hannah Emmett",
+    doctorSlug: "hannah-emmett-mwyti4b2",
+    clinicName: "Anttz Family Chiropractic",
+    city: "Kingston upon Thames",
+    state: "UK",
+    videoUrl: "https://www.youtube.com/embed/JkeOMGKtjOI",
+    thumbnail: "https://img.youtube.com/vi/JkeOMGKtjOI/hqdefault.jpg",
+    quote: "Pain's not normal.",
+    description:
+      "Dr. Hannah Emmett leads Anttz Family Chiropractic in Kingston upon Thames, UK, and found chiropractic through a dance injury after failing her medicals for dance college. She shares how she almost walked away from chiropractic, the mentors who kept her in it, training at Life West in California, coming home to practice Network Spinal care as one of about 30 Network chiropractors in the UK, the simple elastic band analogy she uses to explain Network Spinal, why she sees herself as a facilitator, and what she wants every person with EDS or hypermobility to know.",
+    episodeNumber: 32,
+    publishedAt: "2026-11-27T12:00:00Z",
+  },
+  {
+    id: "ep-033",
+    doctorName: "Drs. Kirsten and Jared Spitz",
+    doctorSlug: "dr-kirsten-spitz",
+    alsoDoctorSlugs: ["dr-jared-spitz"],
+    clinicName: "Apex Chiropractic",
+    city: "Bothell",
+    state: "WA",
+    videoUrl: "https://www.youtube.com/embed/hae6UHDwOdQ",
+    thumbnail: "https://img.youtube.com/vi/hae6UHDwOdQ/hqdefault.jpg",
+    quote: "I don't want my kid to be fine. I want them to thrive.",
+    description:
+      "Drs. Kirsten and Jared Spitz run Apex Chiropractic in Bothell, Washington, a family practice built around kids, pregnancy and the whole family. They share how an injured powerlifter asked so many questions he ended up in chiropractic school, growing up in a family full of chiropractors, moving home to the Pacific Northwest, what military leadership taught Dr. Jared about connecting with patients, why moms often cry at the first visit, why they love seeing moms and babies in the first two weeks, why preconception care matters for mom and dad, and their mission to change the health of generations to come.",
+    episodeNumber: 33,
+    publishedAt: "2026-11-28T12:00:00Z",
+  },
+  {
+    id: "ep-034",
+    doctorName: "Dr. Vivek Soham",
+    doctorSlug: "dr-vivek-soham",
+    alsoDoctorSlugs: ["dr-vivek-soham-carlsbad"],
+    clinicName: "Origin Modern Health & Wellness",
+    city: "San Diego",
+    state: "CA",
+    videoUrl: "https://www.youtube.com/embed/-7jGjpryUxI",
+    thumbnail: "https://img.youtube.com/vi/-7jGjpryUxI/hqdefault.jpg",
+    quote: "Your body is smarter than I am.",
+    description:
+      "Dr. Vivek Soham leads Origin Modern Health & Wellness in Ocean Beach, San Diego, and picked chiropractic at nine years old. He shares the Ayurvedic and Vedic roots that made a less is more approach click, the mentor who taught him that your body is smarter than he is, what golf taught him about adjusting, why he renamed his practice Origin, why his office doesn't take patients they can't help, why selling with integrity lets you sleep at night, the decision to keep serving through a tough move and financial stress, and why pain isn't normal but health is.",
+    episodeNumber: 34,
+    publishedAt: "2026-11-29T12:00:00Z",
+  },
 ];
 
 /** Patient-facing episodes first. Falls back to the newest episodes. */
@@ -444,5 +508,9 @@ export function normalizeDoctorSlug(slug: string): string {
 export function getEpisodeByDoctorSlug(slug: string): SpotlightEpisode | undefined {
   const target = normalizeDoctorSlug(slug);
   if (!target) return undefined;
-  return spotlightEpisodes.find((ep) => normalizeDoctorSlug(ep.doctorSlug) === target);
+  return spotlightEpisodes.find(
+    (ep) =>
+      normalizeDoctorSlug(ep.doctorSlug) === target ||
+      (ep.alsoDoctorSlugs ?? []).some((extra) => normalizeDoctorSlug(extra) === target),
+  );
 }

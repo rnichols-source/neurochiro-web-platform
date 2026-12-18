@@ -8,7 +8,7 @@ import { EUROPEAN_ISO, toDirectoryCountry } from '@/lib/directory-countries';
 import { excludeDemo } from '@/lib/directory/exclude-demo';
 import { applyPublicListing, excludeTestDoctors } from '@/lib/directory/visibility';
 import { ARTICLES } from '@/lib/articles';
-import { SPOTLIGHT_ARTICLE_DATE, spotlightArticles } from '@/lib/spotlight-articles';
+import { spotlightArticleDate, spotlightArticles } from '@/lib/spotlight-articles';
 
 export const dynamic = 'force-dynamic';
 
@@ -200,7 +200,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const spotlightArticleRoutes = spotlightArticles.map((article) => ({
     url: `${BASE_URL}/spotlight/${article.slug}`,
-    lastModified: new Date(SPOTLIGHT_ARTICLE_DATE).toISOString(),
+    lastModified: new Date(spotlightArticleDate(article)).toISOString(),
     changeFrequency: 'monthly' as const,
     priority: 0.7,
   }));

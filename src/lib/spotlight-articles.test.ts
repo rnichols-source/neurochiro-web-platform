@@ -3,10 +3,13 @@ import assert from 'node:assert/strict'
 import { spotlightEpisodes } from '../app/(public)/spotlight/spotlight-data.ts'
 import { ARTICLES } from './articles.ts'
 import {
+  SPOTLIGHT_ARTICLE_DATE,
   episodeForArticle,
   getSpotlightArticle,
+  spotlightArticleDate,
   spotlightArticleUrl,
   spotlightArticles,
+  spotlightFindPath,
   youTubeId,
 } from './spotlight-articles.ts'
 
@@ -15,7 +18,9 @@ const NEW_LEARN_SLUG = 'first-visit-nervous-system-chiropractor'
 function allCopy(): string[] {
   const out: string[] = []
   for (const a of spotlightArticles) {
-    out.push(a.title, a.description, ...a.intro, ...a.covers, ...a.about)
+    out.push(a.title, a.description, a.cityLabel, ...a.intro, ...a.covers, ...a.about)
+    if (a.profileLabel) out.push(a.profileLabel)
+    for (const profile of a.alsoProfiles ?? []) out.push(profile.name, profile.label)
     for (const t of a.takeaways) out.push(t.heading, t.quote)
   }
   const learn = ARTICLES.find((a) => a.slug === NEW_LEARN_SLUG)
@@ -43,9 +48,39 @@ test('slugs and episodes are unique', () => {
   assert.equal(new Set(ARTICLES.map((a) => a.slug)).size, ARTICLES.length)
 })
 
-test('city slugs look like city pages', () => {
+test('find-a-doctor links stay on site routes', () => {
   for (const article of spotlightArticles) {
-    assert.match(article.citySlug, /^[a-z0-9-]+-[a-z]{2}$/)
+    const path = spotlightFindPath(article)
+    assert.match(path, /^\/[a-z0-9/-]+$/, `${article.slug} find path ${path}`)
+    assert.equal(path.includes('://'), false)
+    if (article.citySlug) {
+      assert.equal(article.ctaPath, undefined, `${article.slug} uses a city page`)
+      assert.match(article.citySlug, /^[a-z0-9-]+-[a-z]{2}$/)
+      assert.equal(path, `/chiropractor/${article.citySlug}`)
+    } else {
+      assert.ok(article.ctaPath, `${article.slug} needs a find-a-doctor path`)
+      assert.equal(path, article.ctaPath)
+    }
+  }
+  assert.equal(spotlightFindPath(getSpotlightArticle('benjamin-martin-ballincollig')!), '/directory/locations/eu')
+  assert.equal(spotlightFindPath(getSpotlightArticle('hannah-emmett-kingston')!), '/directory/locations/uk')
+  assert.equal(spotlightFindPath(getSpotlightArticle('kirsten-jared-spitz-bothell')!), '/chiropractor/bothell-wa')
+  assert.equal(spotlightFindPath(getSpotlightArticle('vivek-soham-san-diego')!), '/chiropractor/san-diego-ca')
+})
+
+test('article dates stay put unless an article sets its own day', () => {
+  for (const article of spotlightArticles) {
+    const date = spotlightArticleDate(article)
+    assert.match(date, /^\d{4}-\d{2}-\d{2}$/)
+    if (!article.date) assert.equal(date, SPOTLIGHT_ARTICLE_DATE)
+  }
+  for (const slug of [
+    'benjamin-martin-ballincollig',
+    'hannah-emmett-kingston',
+    'kirsten-jared-spitz-bothell',
+    'vivek-soham-san-diego',
+  ]) {
+    assert.equal(spotlightArticleDate(getSpotlightArticle(slug)!), '2026-12-18')
   }
 })
 
