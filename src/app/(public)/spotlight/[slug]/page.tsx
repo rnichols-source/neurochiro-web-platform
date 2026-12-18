@@ -5,11 +5,12 @@ import { ArrowLeft, ArrowRight, MapPin, Quote, PlayCircle } from "lucide-react";
 import Footer from "@/components/landing/Footer";
 import SchemaMarkup from "@/components/seo/SchemaMarkup";
 import {
-  SPOTLIGHT_ARTICLE_DATE,
   episodeForArticle,
   getSpotlightArticle,
+  spotlightArticleDate,
   spotlightArticleUrl,
   spotlightArticles,
+  spotlightFindPath,
   youTubeId,
 } from "@/lib/spotlight-articles";
 
@@ -59,9 +60,28 @@ export default async function SpotlightArticlePage({ params }: Props) {
 
   const episode = episodeForArticle(article);
   const url = spotlightArticleUrl(article.slug);
+  const published = spotlightArticleDate(article);
   const profilePath = `/directory/${episode.doctorSlug}`;
   const profileUrl = `https://www.neurochiro.co${profilePath}`;
-  const cityPath = `/chiropractor/${article.citySlug}`;
+  const cityPath = spotlightFindPath(article);
+  const profileLinks = [
+    {
+      href: profilePath,
+      label: article.profileLabel ?? `View ${episode.doctorName}\u2019s profile`,
+    },
+    ...(article.alsoProfiles ?? []).map((profile) => ({
+      href: `/directory/${profile.slug}`,
+      label: profile.label,
+    })),
+  ];
+  const aboutPeople = [
+    { "@type": "Person", name: episode.doctorName, url: profileUrl },
+    ...(article.alsoProfiles ?? []).map((profile) => ({
+      "@type": "Person",
+      name: profile.name,
+      url: `https://www.neurochiro.co/directory/${profile.slug}`,
+    })),
+  ];
   const videoId = youTubeId(episode.videoUrl);
   const epLabel = `EP ${String(episode.episodeNumber).padStart(2, "0")}`;
   const others = spotlightArticles.filter((a) => a.slug !== article.slug);
@@ -74,15 +94,15 @@ export default async function SpotlightArticlePage({ params }: Props) {
     image: episode.thumbnail,
     url,
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    datePublished: SPOTLIGHT_ARTICLE_DATE,
-    dateModified: SPOTLIGHT_ARTICLE_DATE,
+    datePublished: published,
+    dateModified: published,
     author: { "@type": "Organization", name: "NeuroChiro", url: "https://www.neurochiro.co" },
     publisher: {
       "@type": "Organization",
       name: "NeuroChiro",
       logo: { "@type": "ImageObject", url: "https://www.neurochiro.co/logo.png" },
     },
-    about: { "@type": "Person", name: episode.doctorName, url: profileUrl },
+    about: aboutPeople.length === 1 ? aboutPeople[0] : aboutPeople,
   };
 
   const videoJsonLd = {
@@ -191,13 +211,16 @@ export default async function SpotlightArticlePage({ params }: Props) {
                 {paragraph}
               </p>
             ))}
-            <div className="flex flex-col sm:flex-row gap-4 pt-2">
-              <Link
-                href={profilePath}
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-neuro-orange text-white font-black uppercase tracking-widest text-xs rounded-xl hover:bg-neuro-navy transition-all"
-              >
-                View {episode.doctorName}&rsquo;s profile <ArrowRight className="w-4 h-4" />
-              </Link>
+            <div className="flex flex-col sm:flex-row flex-wrap gap-4 pt-2">
+              {profileLinks.map((profile) => (
+                <Link
+                  key={profile.href}
+                  href={profile.href}
+                  className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-neuro-orange text-white font-black uppercase tracking-widest text-xs rounded-xl hover:bg-neuro-navy transition-all"
+                >
+                  {profile.label} <ArrowRight className="w-4 h-4" />
+                </Link>
+              ))}
               <Link
                 href={cityPath}
                 className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-neuro-navy text-white font-black uppercase tracking-widest text-xs rounded-xl hover:bg-neuro-orange transition-all"
