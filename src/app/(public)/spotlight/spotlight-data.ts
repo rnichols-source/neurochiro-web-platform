@@ -520,6 +520,22 @@ export const spotlightEpisodes: SpotlightEpisode[] = [
     publishedAt: "2026-11-27T12:00:00Z",
   },
   {
+    id: "ep-033",
+    doctorName: "Drs. Kirsten and Jared Spitz",
+    doctorSlug: "dr-kirsten-spitz",
+    alsoDoctorSlugs: ["dr-jared-spitz"],
+    clinicName: "Apex Chiropractic",
+    city: "Bothell",
+    state: "WA",
+    videoUrl: "https://www.youtube.com/embed/hae6UHDwOdQ",
+    thumbnail: "https://img.youtube.com/vi/hae6UHDwOdQ/hqdefault.jpg",
+    quote: "I don't want my kid to be fine. I want them to thrive.",
+    description:
+      "Drs. Kirsten and Jared Spitz run Apex Chiropractic in Bothell, Washington, a family practice built around kids, pregnancy and the whole family. They share how an injured powerlifter asked so many questions he ended up in chiropractic school, growing up in a family full of chiropractors, moving home to the Pacific Northwest, what military leadership taught Dr. Jared about connecting with patients, why moms often cry at the first visit, why they love seeing moms and babies in the first two weeks, why preconception care matters for mom and dad, and their mission to change the health of generations to come.",
+    episodeNumber: 33,
+    publishedAt: "2026-11-28T12:00:00Z",
+  },
+  {
     id: "ep-034",
     doctorName: "Dr. Vivek Soham",
     doctorSlug: "dr-vivek-soham",
