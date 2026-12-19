@@ -1,12 +1,33 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import FoundingSpots from '@/components/student/FoundingSpots';
 import { STUDENT_CONFIG } from '@/config/students';
+import { DEFAULT_OG_IMAGE, DEFAULT_OG_IMAGE_PATH, SITE_ORIGIN } from '@/lib/og-image';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
-  title: 'Student membership',
-  description: 'NeuroChiro student membership is $33 a month or $333 a year.',
+const title = 'Student membership';
+const description = 'NeuroChiro student membership is $33 a month or $333 a year.';
+const url = `${SITE_ORIGIN}/pricing/students`;
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: url },
+  openGraph: {
+    title,
+    description,
+    url,
+    siteName: 'NeuroChiro',
+    images: [DEFAULT_OG_IMAGE],
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title,
+    description,
+    images: [DEFAULT_OG_IMAGE_PATH],
+  },
 };
 
 export default function StudentPricing() {
