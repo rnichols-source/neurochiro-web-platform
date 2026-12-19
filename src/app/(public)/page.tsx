@@ -8,6 +8,7 @@ import { getPublicDirectoryCounts } from "@/lib/directory/public-counts";
 import { doctorJoinMenuLabel } from "@/lib/applications/flag";
 import { homepageFaqs } from "@/lib/content/faq";
 import { isPracticeListing } from "@/lib/listing-display";
+import { DEFAULT_OG_IMAGE, DEFAULT_OG_IMAGE_PATH, SITE_ORIGIN } from "@/lib/og-image";
 import Footer from "@/components/landing/Footer";
 import HeroSearch from "@/components/landing/HeroSearch";
 import {
@@ -31,20 +32,13 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "https://www.neurochiro.co" },
+  alternates: { canonical: SITE_ORIGIN },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
-    url: "https://www.neurochiro.co",
+    url: SITE_ORIGIN,
     siteName: "NeuroChiro",
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: "Find a nervous system chiropractor near you",
-      },
-    ],
+    images: [DEFAULT_OG_IMAGE],
     locale: "en_US",
     type: "website",
   },
@@ -52,7 +46,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: TITLE,
     description: DESCRIPTION,
-    images: ["/opengraph-image"],
+    images: [DEFAULT_OG_IMAGE_PATH],
   },
 };
 

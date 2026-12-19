@@ -55,6 +55,19 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
   },
   transpilePackages: ["lucide-react", "framer-motion"],
+  async headers() {
+    return [
+      {
+        source: "/og-image.png",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       // Retired neurochirodirectory.com host: first, so its rules win over the shared ones below.
