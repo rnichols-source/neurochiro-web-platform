@@ -421,5 +421,55 @@ export const ARTICLES: Article[] = [
       { label: "Chiropractors in Raleigh, NC", href: "/chiropractor/raleigh-nc" },
       { label: "Watch the Spotlight interviews", href: "/spotlight" }
     ]
+  },
+  {
+    slug: "pediatric-chiropractic-care-babies-and-kids",
+    title: "Pediatric Chiropractic Care: How Gentle Nervous System Care Works for Babies, Kids, and Teens",
+    category: "Pediatrics",
+    readTime: "9 min",
+    img: "https://images.unsplash.com/photo-1476703993599-0035a21b17a9?auto=format&fit=crop&q=80&w=800",
+    intro: "A plain guide for parents: how pediatric techniques differ from adult visits, why families book, what an evaluation includes, and how care sits next to your pediatrician.",
+    sections: [
+      {
+        heading: "Is chiropractic care safe for babies, kids, and teens?",
+        body: "Parents often picture an adult visit: a twist, a pop, and a loud crack. Pediatric nervous system care is a different procedure. For infants, many doctors use light fingertip pressure, sometimes described as similar to checking whether a piece of fruit is ripe. The contact is brief and specific. It is not a forceful twist, and it is not meant to make a cracking sound.\n\nOlder children and teens get a calm, age-appropriate version of the same idea. A careful doctor explains what they will do, waits until the child is settled, and uses lighter, more specific contact than a typical adult adjustment. Some offices use their hands. Some use a small handheld instrument. You can ask which method they use for your child's age, and you can ask them to pause or stop.\n\nSafety also depends on screening. A doctor who sees children should ask about birth, injuries, fever, and anything a pediatrician is already following. If something looks medical, a responsible office refers you back to the pediatrician. Ask how the doctor decides when to adjust and when to wait. You stay in the room, and you can end the visit at any time."
+      },
+      {
+        heading: "Why parents bring babies, kids, and teens",
+        body: "Parents usually book for a practical reason. Common questions include a baby who prefers to turn the head one way, tightness in the neck after birth, trouble settling or sleeping, and a child who seems stuck in a high-alert state. School-age kids and teens often come in after sports, long days at a desk, or heavy backpacks, or because a parent notices posture, balance, or coordination that looks uneven.\n\nSome families are already working with a pediatrician, occupational therapist, or other specialist for focus or sensory challenges, including ADHD or AuDHD. They may ask whether nervous system chiropractic care can sit alongside that plan. That is a supportive conversation with the rest of the care team. Chiropractic care does not cure, treat, or reverse ADHD, autism, AuDHD, or any other medical or developmental diagnosis.\n\nInfant neck tension and a head-turning preference also belong in a medical conversation. Torticollis is a diagnosis a pediatrician or pediatric specialist makes. A chiropractor can describe what they see in posture and movement. They should not tell you they can cure, treat, or reverse torticollis."
+      },
+      {
+        heading: "What happens during a pediatric evaluation",
+        body: "The first visit starts with you. The doctor asks about pregnancy and birth, including a long labor, assisted delivery, or time in the NICU if that applies. They ask about feeding, sleep, developmental milestones, falls, sports, school, screens, and the daily stressors that show up at home. Bring a list of medications, recent notes from the pediatrician, and your own questions. Stay in the room. For an infant, the exam often happens on your lap or on the table while you stay close.\n\nThe physical exam is gentle. The doctor looks at how the baby or child holds the head, how they move, muscle tone, and spinal motion. They should not force a range of motion that makes the child fight through it. Offices that use non-invasive scans, such as heart rate variability, thermal, or surface muscle readings, may take a baseline. Those scans are not a diagnosis. They give you and the doctor something to compare later.\n\nBefore any care begins, a good office explains the findings in plain language: what they noticed, what they recommend, what they will not claim, how often they suggest visits, and what it would cost. You can take time to decide. If a finding is outside chiropractic care, they should say so and point you back to your pediatrician."
+      },
+      {
+        heading: "Working alongside your pediatrician",
+        body: "Chiropractic care does not replace pediatric medical care. Keep well visits, vaccines, sick visits, and specialist care with your pediatrician. If your child has a fever, trouble breathing, a head injury, a seizure, sudden weakness, or a change that worries you, contact the pediatrician or emergency care first.\n\nChiropractic care does not cure medical conditions. It does not cure, treat, or reverse ADHD, autism, AuDHD, torticollis, or any other diagnosis. If an office promises that, look for a different doctor.\n\nNever stop, skip, or change a prescribed medication because of a chiropractic visit, a scan, or a conversation about the nervous system. Families should never stop or change prescribed medications without their prescribing doctor. Tell both offices what the other is doing so the plan stays coordinated."
+      },
+      {
+        heading: "Questions to ask before you book",
+        body: "Ask how much of the doctor's week is spent with babies, kids, and teens, and what pediatric training they have completed. Ask which techniques they use for an infant, for a school-age child, and for a teen, and whether those methods involve twisting or cracking. Ask how they measure progress: parent notes, exam findings, scans, or a mix. Ask what the first visit costs, what later visits cost, and whether they suggest a care plan before you have seen the findings.\n\nAlso ask whether you can stay in the room, whether they will talk with your pediatrician if you want that, and what they do when a finding is outside chiropractic care. Read the doctor's profile for training, techniques, and any listed price. If the price is blank, ask the office. NeuroChiro does not set visit prices, and it does not charge patients to search the directory or to request an appointment."
+      },
+      {
+        heading: "How to find a pediatric-friendly office",
+        body: "Start with the NeuroChiro directory and look for doctors who list pediatric or family care. City pages for New York, Dallas, Austin, Nashville, San Diego, and Tampa list nervous system chiropractors in those areas. Each profile is the place to check who the doctor sees, which techniques they use, and whether they are accepting new patients before you request a visit."
+      }
+    ],
+    takeaways: [
+      "Pediatric techniques use light fingertip pressure for infants and calm, age-appropriate contact for kids and teens, without forceful twisting or cracking.",
+      "Parents often ask about infant neck tension, sleep and regulation, posture or sports strain, balance, and support alongside a pediatrician. Those questions are not a diagnosis.",
+      "A pediatric evaluation starts with birth history, milestones, and daily stressors, then a gentle exam and a plain language explanation before any care begins.",
+      "Chiropractic care does not replace pediatric medical care and does not cure medical conditions. Never stop or change a prescribed medication without the prescribing doctor.",
+      "Ask about pediatric training, age-specific techniques, how progress is measured, and visit pricing before you book."
+    ],
+    links: [
+      { label: "Search the NeuroChiro directory", href: "/directory" },
+      { label: "Chiropractors in New York, NY", href: "/chiropractor/new-york-ny" },
+      { label: "Chiropractors in Dallas, TX", href: "/chiropractor/dallas-tx" },
+      { label: "Chiropractors in Austin, TX", href: "/chiropractor/austin-tx" },
+      { label: "Chiropractors in Nashville, TN", href: "/chiropractor/nashville-tn" },
+      { label: "Chiropractors in San Diego, CA", href: "/chiropractor/san-diego-ca" },
+      { label: "Chiropractors in Tampa, FL", href: "/chiropractor/tampa-fl" }
+    ]
   }
 ];
