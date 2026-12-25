@@ -847,6 +847,69 @@ export const spotlightArticles: SpotlightArticle[] = [
       image: 'https://www.neurochiro.co/api/og/profile?slug=dr-nichole-lykens&format=landscape',
     },
   },
+  {
+    slug: 'kace-kaylee-groff-tampa-fl',
+    episodeId: 'ep-groff',
+    citySlug: 'tampa-fl',
+    cityLabel: 'Tampa, FL',
+    profileLabel: "View Drs. Kace and Kaylee Groff's profile",
+    title: 'Drs. Kace and Kaylee Groff: Tampa, FL Chiropractors',
+    description:
+      'Read the NeuroChiro Spotlight interview with Drs. Kace and Kaylee Groff of Navigate Health & Wellness in Tampa, FL on guiding multi-generational families.',
+    date: '2026-12-25',
+    duration: 'PT21M54S',
+    guest: {
+      doctorName: 'Drs. Kace and Kaylee Groff',
+      doctorSlug: 'navigate-health-wellness-tampa',
+      clinicName: 'Navigate Health & Wellness',
+      city: 'Tampa',
+      state: 'FL',
+      image:
+        'https://gddapefwrmucimpdhjrz.supabase.co/storage/v1/object/public/clinic-photos/navigate-health-wellness-tampa/profile.png',
+    },
+    intro: [
+      'Drs. Kace and Kaylee Groff lead Navigate Health & Wellness in Tampa, Florida, serving families from newborns through great-grandparents.',
+      'In this NeuroChiro Spotlight interview they share their different paths into chiropractic, why their lighthouse logo stands for clear guidance, and how they include both parents in family care.',
+    ],
+    covers: [
+      'How Dr. Kaylee grew up under chiropractic care and Dr. Kace found it after a basketball injury',
+      'Why they chose Tampa and care for four generations of family and neighbors',
+      'The meaning behind the Navigate Health & Wellness name and lighthouse logo',
+      'Why they focus on clear education on day one and getting both parents involved',
+    ],
+    takeaways: [
+      {
+        heading: 'Growing up under chiropractic care',
+        quote: 'I had an awesome childhood chiropractor growing up.',
+      },
+      {
+        heading: 'Focusing on function, not just how you feel',
+        quote:
+          'chiropractic care was always the thing that really helped me not only feel better but more importantly function better',
+      },
+      {
+        heading: 'Giving families clear guidance',
+        quote:
+          'we wanted to be able to give them that guidance that they were looking for',
+      },
+      {
+        heading: 'Supporting babies through early development',
+        quote: "all we're here to do is support their body along the way.",
+      },
+      {
+        heading: 'Keeping both parents in the loop',
+        quote: 'we always try to make sure that both parents are involved',
+      },
+      {
+        heading: 'Why they encourage patients not to wait',
+        quote: 'Action speaks louder than words. You have to do something about it too.',
+      },
+    ],
+    about: [
+      'Drs. Kace and Kaylee Groff met through mutual friends while attending Palmer College of Chiropractic in Davenport and Florida, and opened Navigate Health & Wellness in Tampa, a few blocks from where Dr. Kaylee went to elementary school.',
+      'Their office serves Tampa patients across every stage of life, including prenatal, pediatric, and multi-generational family care.',
+    ],
+  },
 ]
 
 export function getSpotlightArticle(slug: string): SpotlightArticle | undefined {
