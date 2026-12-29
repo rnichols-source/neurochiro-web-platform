@@ -19,20 +19,20 @@ export default async function DemoSessionPage({ params }: { params: Promise<{ ti
   const tier = tierByKey(key);
   if (!tier) notFound();
   const p = tier.partner;
-  const slots = tier.sessions === 4 ? QUARTERS : ["Q1 2027", "Q3 2027"];
+  const slots = QUARTERS;
 
   return (
-    <DemoPortalFrame tier={tier} active="sessions" title="Teaching sessions">
+    <DemoPortalFrame tier={tier} active="sessions" title="Live demos">
       <div className="space-y-6" data-demo-page="session">
         <header>
           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#D66829]">For member doctors</p>
-          <h1 className="font-heading text-3xl font-black text-[#1E2D3B]">Teaching sessions</h1>
-          <p className="mt-1 text-sm text-gray-600">Live classes from NeuroChiro partners. Register here, join live, or watch the replay any time.</p>
+          <h1 className="font-heading text-3xl font-black text-[#1E2D3B]">Live demos</h1>
+          <p className="mt-1 text-sm text-gray-600">Live Zoom demos from NeuroChiro partners. Register here, join live, or watch the replay any time.</p>
         </header>
 
         <section className="rounded-2xl border border-[#E7E2D8] bg-[#FCEBDF] p-4 text-sm text-[#15202B]">
-          <p className="font-bold">What a teaching session is</p>
-          <p className="mt-1">A partner teaches member doctors something useful for their office, live. It is a class, not a sales pitch. Members ask questions, and the replay stays here in the portal and on the partner page.</p>
+          <p className="font-bold">What a live demo is</p>
+          <p className="mt-1">A partner shows member doctors how the product works, live on Zoom. Members ask questions, and the replay stays here in the portal and on the partner page.</p>
         </section>
 
         <article className="space-y-4 rounded-2xl bg-white p-5" data-demo-card="upcoming">
@@ -79,7 +79,7 @@ export default async function DemoSessionPage({ params }: { params: Promise<{ ti
 
         <section className="rounded-2xl bg-white p-5">
           <h2 className="font-heading text-lg font-black text-[#1E2D3B]">{p.name} sessions this year</h2>
-          <p className="mt-1 text-sm text-gray-600">{tier.name} includes {tier.sessions} teaching sessions.</p>
+          <p className="mt-1 text-sm text-gray-600">{tier.name} includes 1 live Zoom demo each quarter.</p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {slots.map((q, i) => (
               <li key={q} className="rounded-xl bg-[#F5F3EF] p-3 text-sm">

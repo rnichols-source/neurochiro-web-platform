@@ -15,7 +15,7 @@ export default function DemoPortalFrame({ tier, active, title, children }: { tie
     { key: "synapse", label: "Member Discounts", href: demoHref(tier.key, "portal") },
     ...(tier.sessions > 0
       ? ([
-          { key: "sessions", label: "Teaching sessions", href: demoHref(tier.key, "session") },
+          { key: "sessions", label: "Live demos", href: demoHref(tier.key, "session") },
           { key: "weekly", label: "The Weekly Adjustment", href: demoHref(tier.key, "weekly-adjustment") },
         ] as const)
       : []),

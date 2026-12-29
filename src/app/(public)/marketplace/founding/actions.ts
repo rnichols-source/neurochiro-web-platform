@@ -90,7 +90,7 @@ export async function applyAsFoundingVendor(data: {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          content: `🏅 **NEW FOUNDING VENDOR APPLICATION**\n\n**Company:** ${data.companyName}\n**Contact:** ${data.contactName}\n**Email:** ${data.email}\n**Website:** ${data.website || 'N/A'}\n**Category:** ${data.category}\n**Description:** ${data.description.slice(0, 200)}`,
+          content: `**NEW NEUROCHIRO PARTNER APPLICATION**\n\n**Company:** ${data.companyName}\n**Contact:** ${data.contactName}\n**Email:** ${data.email}\n**Website:** ${data.website || 'N/A'}\n**Category:** ${data.category}\n**Description:** ${data.description.slice(0, 200)}`,
         }),
       }).catch(() => {});
     }

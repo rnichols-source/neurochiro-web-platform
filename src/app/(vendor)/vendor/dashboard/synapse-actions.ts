@@ -2,10 +2,9 @@
 
 import { createServerSupabase } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { stripe } from '@/lib/stripe'
 import { categoryByKey } from '@/lib/synapse/categories'
-import { addonByKey, loadVerifiedPrice } from '@/lib/synapse/checkout'
-import { ADDONS, ALLY_ANNUAL_CENTS, isSynapseCountry, marketplaceCountry, type SynapseCountry } from '@/lib/synapse/config'
+import { isSynapseCountry, marketplaceCountry, type SynapseCountry } from '@/lib/synapse/config'
+import { PARTNER_EXTRAS } from '@/lib/partners/offer'
 import { vendorDemand, type VendorDemand } from '@/lib/synapse/demand'
 import { anchorFeeCents } from '@/lib/synapse/fees'
 import { asLooseDb, asRow, asRows, type PostgrestError } from '@/lib/synapse/loose-db'
@@ -59,7 +58,7 @@ export type VendorSynapse = {
   seat: VendorSeatView | null
   requests: VendorRequestRow[]
   demand: VendorDemand
-  addons: { key: string; label: string; cents: number }[]
+  addons: { key: string; label: string; price: string }[]
   schemaReady: boolean
 }
 
@@ -101,7 +100,7 @@ export async function loadVendorSynapse(): Promise<VendorSynapse | { error: stri
       seat: null,
       requests: [],
       demand,
-      addons: ADDONS.map((addon) => ({ key: addon.key, label: addon.label, cents: addon.cents })),
+      addons: PARTNER_EXTRAS.map((extra) => ({ key: extra.name, label: extra.name, price: extra.price })),
       schemaReady: false,
     }
   }
@@ -135,8 +134,8 @@ export async function loadVendorSynapse(): Promise<VendorSynapse | { error: stri
       } catch {
         renewalCents = null
       }
-    } else if (live.tier === 'ally') {
-      renewalCents = ALLY_ANNUAL_CENTS
+    } else if (live.tier === 'ally' || live.tier === 'partner') {
+      renewalCents = live.fee_cents
     }
   }
 
@@ -221,7 +220,7 @@ export async function loadVendorSynapse(): Promise<VendorSynapse | { error: stri
       }
     }),
     demand,
-    addons: ADDONS.map((addon) => ({ key: addon.key, label: addon.label, cents: addon.cents })),
+    addons: PARTNER_EXTRAS.map((extra) => ({ key: extra.name, label: extra.name, price: extra.price })),
     schemaReady: true,
   }
 }
@@ -307,33 +306,6 @@ export async function replyToRequest(rfpId: string, text: string, price: string)
 export async function startAddonCheckout(addonKey: string) {
   const who = await vendorId()
   if ('error' in who) return who
-  const addon = addonByKey(addonKey)
-  if (!addon) return { error: 'That add-on is not available.' }
-  const price = await loadVerifiedPrice(addon.env, { unitAmount: addon.cents, interval: null })
-  if ('error' in price) return { error: price.error }
-  const site = process.env.NEXT_PUBLIC_SITE_URL || 'https://neurochiro.co'
-  const session = await stripe.checkout.sessions.create({
-    mode: 'payment',
-    line_items: [{ price: price.priceId, quantity: 1 }],
-    success_url: `${site}/vendor/dashboard?addon=paid`,
-    cancel_url: `${site}/vendor/dashboard`,
-    metadata: {
-      type: 'synapse_addon',
-      addon_key: addon.key,
-      vendor_id: who.id,
-      amount_cents: String(addon.cents),
-    },
-  })
-  if (!session.url || !session.id) return { error: 'Stripe did not return a checkout link.' }
-  const pending = await asLooseDb(createAdminClient()).from('synapse_addon_orders').insert({
-    vendor_id: who.id,
-    addon_key: addon.key,
-    stripe_checkout_session_id: session.id,
-    amount_cents: addon.cents,
-    status: 'pending',
-  })
-  if (pending.error && pending.error.code !== '23505' && !missing(pending.error)) {
-    return { error: 'Checkout was created, but the order could not be recorded. Use the link only if you still want to pay.', url: session.url }
-  }
-  return { url: session.url }
+  void addonKey
+  return { error: 'Optional extras are arranged on a partnership call. Book a 15-minute call from the partner pricing page.' }
 }

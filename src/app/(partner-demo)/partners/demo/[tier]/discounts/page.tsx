@@ -14,9 +14,9 @@ export function generateStaticParams() {
 
 // Made-up neighbors so the directory looks like it will with several partners.
 const OTHERS = [
-  { name: "Brightpath Software", initials: "BS", category: "Practice Software & EHR", blurb: "Scheduling and notes built for cash practices.", kind: "ally" as const },
-  { name: "Clearwave Marketing", initials: "CM", category: "Marketing & Branding", blurb: "Local marketing for family chiropractic offices.", kind: "ally" as const },
-  { name: "Kindred Pillows", initials: "KP", category: "Orthotics, Supports & Recovery", blurb: "Cervical pillows patients take home.", kind: "ally" as const },
+  { name: "Brightpath Software", initials: "BS", category: "Practice Software & EHR", blurb: "Scheduling and notes built for cash practices.", kind: "partner" as const },
+  { name: "Clearwave Marketing", initials: "CM", category: "Marketing & Branding", blurb: "Local marketing for family chiropractic offices.", kind: "partner" as const },
+  { name: "Kindred Pillows", initials: "KP", category: "Orthotics, Supports & Recovery", blurb: "Cervical pillows community members take home.", kind: "partner" as const },
 ];
 
 export default async function DemoDiscountsPage({ params }: { params: Promise<{ tier: string }> }) {
@@ -41,7 +41,7 @@ export default async function DemoDiscountsPage({ params }: { params: Promise<{ 
                 Partner with NeuroChiro <ArrowRight className="h-4 w-4" />
               </span>
               <span className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1E2D3B] px-6 py-3 text-sm font-bold text-white">
-                Apply for a seat <ArrowRight className="h-4 w-4" />
+                Apply as a partner <ArrowRight className="h-4 w-4" />
               </span>
             </div>
           </div>

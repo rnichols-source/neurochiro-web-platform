@@ -41,7 +41,7 @@ export default async function DemoPortalSynapse({ params }: { params: Promise<{ 
           <Link href={demoHref(tier.key, "session")} className="flex items-center gap-4 rounded-2xl bg-[#1E2D3B] p-4 text-white">
             <PlayCircle className="h-10 w-10 shrink-0 text-[#F4A86F]" />
             <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-widest text-[#F4A86F]">Teaching session from {p.name}</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#F4A86F]">Live demo from {p.name}</p>
               <p className="font-bold">{p.session.title}</p>
               <p className="text-xs text-white/70">{p.session.when}</p>
             </div>
@@ -66,7 +66,7 @@ export default async function DemoPortalSynapse({ params }: { params: Promise<{ 
             </div>
             <PartnerDisclosure kind={tier.disclosure} />
             <DemoPerkActions code={p.code} website={p.website} partnerName={p.name} />
-            {tier.key !== "ally" ? <PartnerSideLink href="/partners/demo/partner-portal/offer" label="see this claim in your portal" /> : null}
+            <PartnerSideLink href="/partners/demo/partner-portal/offer" label="see this claim in your portal" />
             <Link href={demoHref(tier.key, "partner-page")} className="inline-flex min-h-11 items-center text-sm font-bold text-[#1E2D3B] underline">
               See the {p.name} page
             </Link>

@@ -46,7 +46,7 @@ export default function MarketplacePage() {
           ) : activeSeats === 0 ? (
             <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">
               Partner perks are coming. Want to be one of our first partners?{" "}
-              <Link href="/marketplace/pricing" className="font-bold text-[#B4501A] underline">See partner packages</Link>
+              <Link href="/marketplace/pricing" className="font-bold text-[#B4501A] underline">See the partner package</Link>
             </p>
           ) : (
             <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">
@@ -62,14 +62,14 @@ export default function MarketplacePage() {
                 <Link href="/marketplace/request" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1E2D3B] px-6 py-3 text-sm font-bold text-white">
                   Tell us which tools you want member deals on <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link href="/marketplace/founding" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1E2D3B] bg-transparent px-6 py-3 text-sm font-bold text-[#1E2D3B]">
-                  Apply for a founding seat
+                <Link href="/marketplace/apply" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1E2D3B] bg-transparent px-6 py-3 text-sm font-bold text-[#1E2D3B]">
+                  Apply as a partner
                 </Link>
               </>
             ) : null}
             {!loading && activeSeats > 0 ? (
-              <Link href="/marketplace/founding" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1E2D3B] px-6 py-3 text-sm font-bold text-white">
-                Apply for a seat <ArrowRight className="h-4 w-4" />
+              <Link href="/marketplace/apply" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1E2D3B] px-6 py-3 text-sm font-bold text-white">
+                Apply as a partner <ArrowRight className="h-4 w-4" />
               </Link>
             ) : null}
           </div>

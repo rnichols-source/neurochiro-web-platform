@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ADDONS, formatDollars } from "@/lib/synapse/config";
+import { formatDollars } from "@/lib/synapse/config";
+import { PARTNER_CALL_CTA, PARTNER_CALL_URL } from "@/lib/partners/offer";
 import PartnerDisclosure from "@/components/synapse/PartnerDisclosure";
-import { loadVendorSynapse, replyToRequest, saveVendorPerk, startAddonCheckout, type VendorSynapse } from "./synapse-actions";
+import { loadVendorSynapse, replyToRequest, saveVendorPerk, type VendorSynapse } from "./synapse-actions";
 
 export default function SynapsePanel({ initial }: { initial: VendorSynapse | { error: string } }) {
   const [data, setData] = useState<VendorSynapse | null>("error" in initial ? null : initial);
@@ -28,12 +29,12 @@ export default function SynapsePanel({ initial }: { initial: VendorSynapse | { e
         <h2 className="font-heading text-xl font-black text-[#1E2D3B]">Seat</h2>
         {data.seat ? (
           <>
-            <p className="text-sm">{data.seat.tier} · {data.seat.categoryKey} · {data.seat.country} · {data.seat.status}</p>
-            <p className="text-sm text-gray-600">Term {data.seat.termStart ? new Date(data.seat.termStart).toLocaleDateString() : "not started"} to {data.seat.termEnd ? new Date(data.seat.termEnd).toLocaleDateString() : "—"}</p>
-            <p className="text-sm">Current fee {data.seat.feeCents != null ? formatDollars(data.seat.feeCents) : "—"} · Renewal preview {data.seat.renewalCents != null ? formatDollars(data.seat.renewalCents) : "unavailable"}</p>
+            <p className="text-sm">NeuroChiro Partner · {data.seat.categoryKey} · {data.seat.country} · {data.seat.status}</p>
+            <p className="text-sm text-gray-600">Term {data.seat.termStart ? new Date(data.seat.termStart).toLocaleDateString() : "not started"} to {data.seat.termEnd ? new Date(data.seat.termEnd).toLocaleDateString() : "not set"}</p>
+            <p className="text-sm">Current fee {data.seat.feeCents != null ? formatDollars(data.seat.feeCents) : "not set"}</p>
             <p className="text-sm">Proof Score {data.seat.proofScore ?? "n/a"} ({data.seat.proofFlag}). Pledge {data.seat.pledgedAt || "not recorded"}.</p>
             {atRisk ? <p className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">This seat is at risk or in review. NeuroChiro does not remove it automatically.</p> : null}
-            <PartnerDisclosure kind={data.seat.tier === "ally" ? "ally" : "anchor"} />
+            <PartnerDisclosure kind={data.seat.tier === "anchor" ? "anchor" : "partner"} />
           </>
         ) : <p className="text-sm text-gray-500">No seat is reserved yet.</p>}
       </section>
@@ -47,7 +48,7 @@ export default function SynapsePanel({ initial }: { initial: VendorSynapse | { e
           <article key={perk.id} className="rounded-xl bg-[#F5F3EF] p-3 text-sm">
             <p className="font-bold">{perk.title}</p>
             <p>Code {perk.code} · {perk.audience} · {perk.active ? "active" : "hidden"}</p>
-            <PartnerDisclosure kind={data.seat?.tier === "ally" ? "ally" : "anchor"} />
+            <PartnerDisclosure kind={data.seat?.tier === "anchor" ? "anchor" : "partner"} />
           </article>
         ))}
       </section>
@@ -60,7 +61,7 @@ export default function SynapsePanel({ initial }: { initial: VendorSynapse | { e
             <p className="font-bold">{request.category}</p>
             <p className="text-sm">{request.description}</p>
             <p className="text-xs text-gray-500">{request.budget} · {request.timeline} · {request.state || "State hidden"} · {request.country}</p>
-            {request.firstLookUntil ? <p className="text-xs">Exclusive Founding Partner first look until {new Date(request.firstLookUntil).toLocaleString()}</p> : null}
+            {request.firstLookUntil ? <p className="text-xs">Category Lock partner first look until {new Date(request.firstLookUntil).toLocaleString()}</p> : null}
             {request.canReply ? (
               <form className="grid gap-2" onSubmit={async (event) => {
                 event.preventDefault();
@@ -74,7 +75,7 @@ export default function SynapsePanel({ initial }: { initial: VendorSynapse | { e
                 <input name="price" placeholder="Price, optional" className="min-h-11 rounded-xl border px-3 text-sm" />
                 <button type="submit" className="min-h-11 rounded-xl bg-[#1E2D3B] px-4 text-sm font-bold text-white">Reply in the portal</button>
               </form>
-            ) : <p className="text-sm text-gray-600">The Exclusive Founding Partner has first look. You can reply when that window ends.</p>}
+            ) : <p className="text-sm text-gray-600">The Category Lock partner has first look. You can reply when that window ends.</p>}
           </article>
         ))}
       </section>
@@ -90,14 +91,15 @@ export default function SynapsePanel({ initial }: { initial: VendorSynapse | { e
       </section>
 
       <section className="space-y-2 rounded-2xl bg-white p-4">
-        <h2 className="font-heading text-xl font-black">Add-ons</h2>
-        {ADDONS.map((addon) => (
-          <button key={addon.key} type="button" className="flex min-h-11 w-full items-center justify-between rounded-xl bg-[#F5F3EF] px-3 text-left text-sm font-bold" onClick={async () => {
-            const result = await startAddonCheckout(addon.key);
-            if ("url" in result && result.url) window.location.href = result.url;
-            if ("error" in result && result.error) setNote(result.error);
-          }}>{addon.label}<span>{formatDollars(addon.cents)}</span></button>
+        <h2 className="font-heading text-xl font-black">Optional extras</h2>
+        <p className="text-sm text-gray-600">Live Lecture and Category Lock are arranged on a partnership call. There is no checkout on this page.</p>
+        {data.addons.map((addon) => (
+          <div key={addon.key} className="flex min-h-11 w-full items-center justify-between rounded-xl bg-[#F5F3EF] px-3 text-sm font-bold">
+            <span>{addon.label}</span>
+            <span>{addon.price}</span>
+          </div>
         ))}
+        <a href={PARTNER_CALL_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-[#1E2D3B] px-4 text-sm font-bold text-white">{PARTNER_CALL_CTA}</a>
       </section>
     </div>
   );

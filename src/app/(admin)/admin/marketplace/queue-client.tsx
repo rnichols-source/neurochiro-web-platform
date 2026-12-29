@@ -111,8 +111,8 @@ function VendorCard({ vendor, onDone }: { vendor: VettingVendor; onDone: (messag
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <select value={tier} onChange={(event) => setTier(event.target.value as "anchor" | "ally")} className="min-h-11 rounded-xl border px-3">
-          <option value="anchor">Anchor</option>
-          <option value="ally">Ally</option>
+          <option value="anchor">Category Lock</option>
+          <option value="ally">NeuroChiro Partner</option>
         </select>
         <select value={categoryKey} onChange={(event) => setCategoryKey(event.target.value)} className="min-h-11 rounded-xl border px-3">
           {SYNAPSE_CATEGORIES.map((category) => <option key={category.key} value={category.key}>{category.label}</option>)}
@@ -132,7 +132,7 @@ function VendorCard({ vendor, onDone }: { vendor: VettingVendor; onDone: (messag
         } else {
           onDone(result.error || "Seat reserved.");
         }
-      }}>Approve and copy checkout link</button>
+      }}>Approve partner</button>
     </li>
   );
 }
