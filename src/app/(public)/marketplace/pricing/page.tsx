@@ -102,8 +102,19 @@ export default async function MarketplacePricingPage() {
 
         <section id="optional-extras" className="mt-10 rounded-3xl bg-white p-6 md:p-8">
           <h2 className="text-2xl font-black text-neuro-navy">Optional extras, only if you want them</h2>
-          <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[32rem] text-left text-sm">
+          <div className="mt-5 space-y-4 md:hidden">
+            {PARTNER_EXTRAS.map((extra) => (
+              <article key={extra.name} className="rounded-2xl border border-black/5 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-black text-neuro-navy">{extra.name}</h3>
+                  <p className="shrink-0 font-black text-neuro-orange-ink">{extra.price}</p>
+                </div>
+                <p className="mt-2 text-sm text-gray-700">{extra.detail}</p>
+              </article>
+            ))}
+          </div>
+          <div className="mt-5 hidden overflow-x-auto md:block">
+            <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-black/10 text-xs font-black uppercase tracking-widest text-gray-500">
                   <th className="py-3 pr-4">Extra</th>
