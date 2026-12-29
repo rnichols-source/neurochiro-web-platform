@@ -8,7 +8,7 @@ import { TRANSACTIONAL_FROM, logResendResult } from '@/lib/email-sender'
 import { wrapEmail } from '@/lib/email-template'
 import { rateLimit } from '@/lib/rate-limit'
 import { asLooseDb, asRow } from '@/lib/synapse/loose-db'
-import { cleanInfoRequest, INFO_REQUEST_NOTIFY_TO, noticeEmail, partnerEmail, type InfoRequestInput } from '@/lib/partners/info-request'
+import { cleanInfoRequest, INFO_REQUEST_NOTIFY_TO, noticeEmail, partnerEmail, partnerPortalNotice, type InfoRequestInput } from '@/lib/partners/info-request'
 
 const limiter = rateLimit('vendor-info-request', { maxRequests: 5, windowMs: 10 * 60_000 })
 const DASHBOARD_URL = 'https://www.neurochiro.co/vendor/dashboard'
@@ -59,7 +59,7 @@ export async function submitVendorInfoRequest(vendorSlug: string, input: Partial
   }
 
   const key = process.env.RESEND_API_KEY
-  const partnerTo = (vendor.contact_email || vendor.email || '').trim() || null
+  const partnerTo = (vendor.contact_email || '').trim() || null
   let partnerSent = false
   let noticeSent = false
   if (key) {
@@ -69,10 +69,21 @@ export async function submitVendorInfoRequest(vendorSlug: string, input: Partial
       partnerSent = await sendOne(resend, '[vendor-info-request] partner', { to: [partnerTo], replyTo: clean.shareContact ? clean.email : INFO_REQUEST_NOTIFY_TO, ...mail })
     }
     const notice = noticeEmail(vendor.name, clean, partnerTo, partnerSent)
-    noticeSent = await sendOne(resend, '[vendor-info-request] notice', { to: [(process.env.PARTNER_REQUEST_NOTIFY_TO || INFO_REQUEST_NOTIFY_TO).trim()], replyTo: clean.email, ...notice })
+    noticeSent = await sendOne(resend, '[vendor-info-request] notice', { to: [INFO_REQUEST_NOTIFY_TO], replyTo: clean.email, ...notice })
   } else {
     console.error('[vendor-info-request] RESEND_API_KEY missing; request saved without email')
   }
+
+  const portal = partnerPortalNotice(clean)
+  const note = await createAdminClient().from('notifications').insert({
+    user_id: vendor.id,
+    title: portal.title,
+    body: portal.body,
+    type: 'system',
+    priority: 'important',
+    link: '/vendor/dashboard',
+  })
+  if (note.error) console.error('[vendor-info-request] portal notice failed', note.error.code || 'insert')
 
   const now = new Date().toISOString()
   await db.from('vendor_info_requests').update({
@@ -84,27 +95,34 @@ export async function submitVendorInfoRequest(vendorSlug: string, input: Partial
   return { ok: true, shared: clean.shareContact }
 }
 
-export type VendorInfoRequestView = { id: string; name: string; email: string; clinic: string | null; message: string | null; createdAt: string }
+export type VendorInfoRequestView = {
+  id: string
+  shared: boolean
+  name: string | null
+  email: string | null
+  clinic: string | null
+  message: string | null
+  createdAt: string
+}
 
-/** For the signed-in partner: opted-in requests with details, plus a count of private ones. */
-export async function loadVendorInfoRequests(): Promise<{ shared: VendorInfoRequestView[]; privateCount: number } | { error: string }> {
+/** For the signed-in partner: every request. Contact details appear only when the doctor opted in. */
+export async function loadVendorInfoRequests(): Promise<{ requests: VendorInfoRequestView[] } | { error: string }> {
   const { data: { user } } = await createServerSupabase().auth.getUser()
   if (!user) return { error: 'Sign in to see requests.' }
   const db = asLooseDb(createAdminClient())
   const { data: vendorData } = await db.from('vendors').select('id').eq('id', user.id).maybeSingle()
   if (!asRow<{ id: string }>(vendorData)) return { error: 'No vendor profile is attached to this account.' }
-  const shared = await db
+  const result = await db
     .from('vendor_info_requests')
-    .select('id, name, email, clinic, message, created_at')
+    .select('id, name, email, clinic, message, share_contact, created_at')
     .eq('vendor_id', user.id)
-    .eq('share_contact', true)
     .order('created_at', { ascending: false })
     .limit(100)
-  const hidden = await db.from('vendor_info_requests').select('id', { count: 'exact', head: true }).eq('vendor_id', user.id).eq('share_contact', false)
-  if (shared.error) return { error: 'Requests are unavailable right now.' }
-  const rows = (shared.data as { id: string; name: string; email: string; clinic: string | null; message: string | null; created_at: string }[] | null) || []
+  if (result.error) return { error: 'Requests are unavailable right now.' }
+  const rows = (result.data as { id: string; name: string; email: string; clinic: string | null; message: string | null; share_contact: boolean; created_at: string }[] | null) || []
   return {
-    shared: rows.map((r) => ({ id: r.id, name: r.name, email: r.email, clinic: r.clinic, message: r.message, createdAt: r.created_at })),
-    privateCount: hidden.count || 0,
+    requests: rows.map((r) => r.share_contact
+      ? { id: r.id, shared: true, name: r.name, email: r.email, clinic: r.clinic, message: r.message, createdAt: r.created_at }
+      : { id: r.id, shared: false, name: null, email: null, clinic: null, message: null, createdAt: r.created_at }),
   }
 }

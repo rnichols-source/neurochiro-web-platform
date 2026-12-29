@@ -35,6 +35,7 @@ export const primaryNav: AdminNavItem[] = [
   { name: 'Revenue', href: '/admin/revenue', icon: Wallet },
   { name: 'Content', href: '/admin/content', icon: Clapperboard },
   { name: 'Synapse', href: '/admin/marketplace', icon: Store },
+  { name: 'Partners', href: '/admin/partners', icon: Store },
 ]
 
 export const moreNav: AdminNavItem[] = [

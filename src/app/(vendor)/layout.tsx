@@ -28,7 +28,7 @@ export default async function VendorLayout({
           <nav className="ml-auto flex gap-1 md:ml-0 md:mt-6 md:block md:space-y-2 md:px-0">
             <Link href="/vendor/dashboard" className="flex min-h-11 items-center gap-2 rounded-lg bg-neuro-orange px-3 text-white md:gap-3">
               <LayoutDashboard className="h-5 w-5 text-white" />
-              <span className="text-sm font-medium">Dashboard</span>
+              <span className="text-sm font-medium">Partner portal</span>
               <ChevronRight className="ml-auto hidden h-4 w-4 md:block" />
             </Link>
             <Link href={profileHref} className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-gray-400 transition-colors hover:bg-white/5 hover:text-white md:gap-3">
@@ -43,7 +43,7 @@ export default async function VendorLayout({
             V
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold text-white">Partner Vendor</p>
+            <p className="truncate text-xs font-bold text-white">NeuroChiro Partner</p>
             <p className="truncate text-[10px] text-gray-400">Settings</p>
           </div>
           <button className="text-gray-400 hover:text-white" type="button" aria-label="Sign out">

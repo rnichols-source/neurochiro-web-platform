@@ -98,7 +98,7 @@ export async function loadWallet(): Promise<WalletData | { error: string }> {
   const ratings = await db.from('vendor_reviews').select('vendor_id, rating').eq('doctor_user_id', who.userId)
   const redemptions = await db.from('perk_redemptions').select('amount_saved_cents, created_at').eq('doctor_user_id', who.userId)
 
-  const vendorById = new Map(asRows<{ id: string; name: string; categories: string[] | null; is_active: boolean | null }>(vendors.data).filter((vendor) => vendor.is_active !== false).map((vendor) => [vendor.id, vendor]))
+  const vendorById = new Map(asRows<{ id: string; name: string; categories: string[] | null; is_active: boolean | null }>(vendors.data).filter((vendor) => vendor.is_active === true).map((vendor) => [vendor.id, vendor]))
   const seatByVendor = new Map(asRows<{ vendor_id: string; tier: string; category_key: string; status: string }>(seats.data).map((seat) => [seat.vendor_id, seat]))
   const used = new Set(asRows<{ vendor_id: string }>(usage.data).map((row) => row.vendor_id))
   const ratingByVendor = new Map(asRows<{ vendor_id: string; rating: number }>(ratings.data).map((row) => [row.vendor_id, row.rating]))

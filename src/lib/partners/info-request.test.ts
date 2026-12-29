@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanInfoRequest, noticeEmail, partnerEmail } from './info-request.ts'
+import { cleanInfoRequest, INFO_REQUEST_NOTIFY_TO, noticeEmail, partnerEmail, partnerPortalNotice, PRIVATE_INTEREST_COPY } from './info-request.ts'
 
 test('request info needs a name and a valid email, and opt-in defaults to off', () => {
   assert.deepEqual(cleanInfoRequest({ name: '', email: 'a@b.co' }), { error: 'Add your name.' })
@@ -17,10 +17,14 @@ test('partner email names the doctor only after opt-in', () => {
   const base = { name: 'Dr. Jane Q', email: 'jane@example.com', clinic: 'Q Chiro', message: 'Pricing?' }
   const hidden = partnerEmail('Acme', { ...base, shareContact: false }, 'https://www.neurochiro.co/vendor/dashboard')
   assert.doesNotMatch(hidden.html + hidden.subject, /Jane|jane@example\.com|Q Chiro|Pricing/)
+  assert.match(hidden.html, /A member doctor is interested/)
+  assert.match(hidden.html, /Dr\. Ray will make the introduction/)
   const shared = partnerEmail('Acme', { ...base, shareContact: true }, 'https://www.neurochiro.co/vendor/dashboard')
   assert.match(shared.html, /Dr\. Jane Q/)
   assert.match(shared.html, /jane@example\.com/)
   assert.match(shared.html, /Q Chiro/)
+  assert.equal(partnerPortalNotice({ ...base, shareContact: false }).body, PRIVATE_INTEREST_COPY)
+  assert.equal(INFO_REQUEST_NOTIFY_TO, 'drray@neurochirodirectory.com')
 })
 
 test('emails escape html and use no long dashes', () => {
