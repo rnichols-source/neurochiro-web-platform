@@ -21,7 +21,7 @@ export const PARTNER_PACKAGE = {
 export const PARTNER_INCLUDES = [
   { cadence: "Always on", detail: "Your partner page on neurochiro.co, with a perk only our member doctors can use" },
   { cadence: "Every month", detail: "1 feature in the monthly doctor email" },
-  { cadence: "Every other week", detail: "1 post or story on NeuroChiro's social media pages promoting your business, for a total of 2 a month" },
+  { cadence: "Every day", detail: "1 post or story on NeuroChiro's social media pages promoting your business" },
   { cadence: "Every quarter", detail: "1 guest spot on The Weekly Adjustment, Dr. Ray's Instagram Live show" },
   { cadence: "Every quarter", detail: "1 live demo on Zoom for our member doctors, with the replay shared afterward" },
   { cadence: "Every quarter", detail: "1 results report from your tracking link, showing clicks and doctor requests" },

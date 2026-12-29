@@ -184,7 +184,7 @@ export const DEMO_TIERS: DemoTier[] = [
     includes: [
       "Your partner page on neurochiro.co, with a perk only member doctors can use",
       "1 feature in the monthly doctor email",
-      "1 post or story on NeuroChiro social media every other week, 2 a month",
+      "1 post or story on NeuroChiro's social media pages promoting your business, every day",
       "1 guest spot each quarter on The Weekly Adjustment",
       "1 live Zoom demo each quarter for member doctors, with the replay shared",
       "1 results report each quarter from your tracking link",
@@ -305,7 +305,7 @@ export const PORTAL_FEATURES = [
   { date: "Jan 21, 2027", what: "Live Zoom demo", where: "Member portal, live on Zoom, replay shared", status: "Included", ok: true },
   { date: "Feb 4, 2027", what: "Weekly Adjustment guest spot", where: "Dr. Ray's Instagram Live", status: "Included", ok: true },
   { date: "Feb 2027", what: "Monthly doctor email feature", where: "NeuroChiro doctor email", status: "Included", ok: true },
-  { date: "Feb 2027", what: "Social post or story", where: "NeuroChiro social media, 2 a month", status: "Included", ok: true },
+  { date: "Feb 2027", what: "Social post or story", where: "NeuroChiro social media, every day", status: "Included", ok: true },
   { date: "Mar 2027", what: "Quarterly results report", where: "Your tracking link", status: "Included", ok: true },
   { date: "Apr 22, 2027", what: "Live Zoom demo", where: "Member portal, live on Zoom, replay shared", status: "Included", ok: true },
   { date: "May 2027", what: "Live Lecture extra", where: "One-hour Zoom lecture with Q&A", status: "Optional extra", ok: true },

@@ -14,6 +14,8 @@ test("the public partner offer is one package at the approved prices", () => {
   assert.equal(PARTNER_PACKAGE.monthlyPrice, "$500");
   assert.equal(PARTNER_PACKAGE.annualPrice, "$5,000");
   assert.equal(PARTNER_INCLUDES.length, 6);
+  assert.equal(PARTNER_INCLUDES[2]?.cadence, "Every day");
+  assert.equal(PARTNER_INCLUDES[2]?.detail, "1 post or story on NeuroChiro's social media pages promoting your business");
   assert.equal(PARTNER_EXTRAS[0]?.name, "Live Lecture");
   assert.equal(PARTNER_EXTRAS[0]?.price, "$1,000");
   assert.equal(PARTNER_EXTRAS[1]?.name, "Category Lock");
@@ -28,4 +30,5 @@ test("partner offer copy has no dash punctuation or retired tier names", () => {
   assert.doesNotMatch(blob, /[\u2013\u2014]/);
   assert.doesNotMatch(blob, /Founding Partner|Exclusive Founding|\bAlly\b|Proof Panel|Student Launch Kit|revenue share|pay per result/i);
   assert.doesNotMatch(blob, /patients/i);
+  assert.doesNotMatch(blob, /every other week|2 a month/i);
 });
