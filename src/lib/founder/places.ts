@@ -21,6 +21,7 @@ export const PLACES: Place[] = [
 export const MORE = [
   { label: 'Content', href: '/admin/content' },
   { label: 'Marketplace', href: '/admin/marketplace' },
+  { label: 'Partners', href: '/admin/partners' },
   { label: 'Seminars and jobs', href: '/admin/work' },
   { label: 'Audit log', href: '/admin/audit' },
   { label: 'New doctor setup', href: '/admin/go-live' },

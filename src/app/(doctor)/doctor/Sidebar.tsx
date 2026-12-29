@@ -51,6 +51,8 @@ const coreNavSections = [
       { name: "Students", href: "/doctor/students", icon: GraduationCap, tier: "pro" as const },
       { name: "Seminars", href: "/doctor/seminars", icon: Calendar },
       { name: "Community", href: "/doctor/community", icon: Users },
+      { name: "Partners", href: "/doctor/partners", icon: ShoppingBag },
+      { name: "Events", href: "/doctor/events", icon: Video },
       { name: "Member Discounts", href: "/doctor/marketplace", icon: ShoppingBag },
     ],
   },
