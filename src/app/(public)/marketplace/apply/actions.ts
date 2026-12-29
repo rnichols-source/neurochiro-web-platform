@@ -5,6 +5,10 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { categoryKeyFromAlias } from '@/lib/synapse/categories'
 import { isSynapseCountry, type SynapseCountry } from '@/lib/synapse/config'
 import { asLooseDb, asRow } from '@/lib/synapse/loose-db'
+import { Resend } from 'resend'
+import { wrapEmail } from '@/lib/email-template'
+import { TRANSACTIONAL_FROM, logResendResult } from '@/lib/email-sender'
+import { PARTNER_APPLICATION_NOTIFY_TO, applicantEmail, applicationNoticeEmail } from '@/lib/partners/application-email'
 
 export async function submitSynapseApplication(formData: {
   companyName: string
@@ -14,7 +18,6 @@ export async function submitSynapseApplication(formData: {
   category: string
   country: string
   description: string
-  tier: 'anchor' | 'ally'
   pledged: boolean
 }) {
   const categoryKey = categoryKeyFromAlias(formData.category)
@@ -35,7 +38,7 @@ export async function submitSynapseApplication(formData: {
     short_description: formData.description.slice(0, 280),
     categories: [categoryKey],
     country: formData.country as SynapseCountry,
-    tier: formData.tier,
+    tier: 'partner',
     is_active: false,
     vetting_status: 'applied',
     contact_email: formData.email,
@@ -60,13 +63,50 @@ export async function submitSynapseApplication(formData: {
         is_active: false,
       })
       if (legacy.error) return { error: 'Could not save the application.' }
+      await sendPartnerApplicationEmails(formData)
       return { success: true, pendingColumns: true }
     }
     if (write.error) return { error: 'Could not save the application.' }
+    await sendPartnerApplicationEmails(formData)
     return { success: true }
   }
 
   const { error } = await admin.from('vendors').insert({ ...row, id: crypto.randomUUID() })
   if (error) return { error: 'Create a NeuroChiro account, then apply again so we can attach the company to you.' }
+  await sendPartnerApplicationEmails(formData)
   return { success: true }
+}
+
+async function sendPartnerApplicationEmails(formData: {
+  companyName: string
+  email: string
+  contactName: string
+  website: string
+  category: string
+  country: string
+  description: string
+}) {
+  if (!process.env.RESEND_API_KEY) return
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const applicant = applicantEmail(formData)
+  const notice = applicationNoticeEmail(formData)
+  try {
+    const applicantResult = await resend.emails.send({
+      from: TRANSACTIONAL_FROM,
+      to: formData.email,
+      subject: applicant.subject,
+      html: wrapEmail(applicant.html),
+    })
+    logResendResult('[partner-application] applicant', applicantResult)
+    const noticeResult = await resend.emails.send({
+      from: TRANSACTIONAL_FROM,
+      to: PARTNER_APPLICATION_NOTIFY_TO,
+      replyTo: formData.email,
+      subject: notice.subject,
+      html: wrapEmail(notice.html),
+    })
+    logResendResult('[partner-application] notice', noticeResult)
+  } catch (error) {
+    console.error('[partner-application] email failed', error instanceof Error ? error.name : 'error')
+  }
 }

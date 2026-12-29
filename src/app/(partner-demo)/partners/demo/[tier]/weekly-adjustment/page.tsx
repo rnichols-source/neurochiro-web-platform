@@ -91,7 +91,7 @@ export default async function DemoWeeklyAdjustmentPage({ params }: { params: Pro
         </div>
 
         <p className="text-sm text-gray-600">
-          {tier.name} includes {tier.features} Weekly Adjustment features a year. Members who want the perk after the show go straight to{" "}
+          {tier.name} includes 1 guest spot each quarter on The Weekly Adjustment. Members who want the perk after the show go straight to{" "}
           <Link href={demoHref(tier.key, "portal")} className="font-bold text-[#D66829] underline">Member Discounts</Link>.
         </p>
       </div>

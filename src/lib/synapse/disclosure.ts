@@ -1,18 +1,15 @@
 /**
- * Member-facing partner labels. They use the package names on /marketplace/pricing.
- * Internal seat tiers map like this: 'ally' is Ally, 'anchor' (the category-exclusive seat)
- * is Exclusive Founding Partner, 'founding' is Founding Partner, 'performance' is
- * Founding Partner, Performance. 'partner' is a listed partner with no Synapse seat.
+ * Member-facing partner labels. They use the package name on /marketplace/pricing.
+ * Internal seat tiers still exist for older records: 'ally', 'anchor', 'founding',
+ * and 'performance'. Public copy now says NeuroChiro Partner, or Category Lock
+ * partner when a lane is locked.
  */
 export type PartnerTierKind = 'anchor' | 'ally' | 'founding' | 'performance' | 'partner'
 export type DisclosureKind = PartnerTierKind | 'sponsored' | 'proof-panel'
 
 export function partnerTierLabel(kind: PartnerTierKind): string {
-  if (kind === 'ally') return 'Ally'
-  if (kind === 'anchor') return 'Exclusive Founding Partner'
-  if (kind === 'founding') return 'Founding Partner'
-  if (kind === 'performance') return 'Founding Partner, Performance'
-  return 'NeuroChiro partner'
+  if (kind === 'anchor') return 'Category Lock partner'
+  return 'NeuroChiro Partner'
 }
 
 /** Seat tier from the database to a label kind. Unknown or missing seats are plain partners. */

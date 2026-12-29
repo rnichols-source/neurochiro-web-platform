@@ -19,8 +19,8 @@ export default async function DemoPartnerPage({ params }: { params: Promise<{ ti
   const tier = tierByKey(key);
   if (!tier) notFound();
   const p = tier.partner;
-  const isPartner = tier.key !== "ally";
-  const showArticle = tier.key === "founding" || tier.key === "exclusive";
+  const isPartner = true;
+  const showArticle = true;
 
   return (
     <DemoSiteChrome>
@@ -142,9 +142,9 @@ export default async function DemoPartnerPage({ params }: { params: Promise<{ ti
                 <div className="rounded-2xl border border-gray-100 bg-white p-6 md:p-8" data-demo-section="sessions">
                   <div className="mb-4 flex items-center gap-2">
                     <Video className="h-5 w-5 text-neuro-orange" />
-                    <h2 className="text-lg font-black text-neuro-navy">Teaching sessions for member doctors</h2>
+                    <h2 className="text-lg font-black text-neuro-navy">Live Zoom demos for member doctors</h2>
                   </div>
-                  <p className="text-sm text-gray-600">{tier.sessions} live sessions a year. Members register and watch replays in the NeuroChiro portal.</p>
+                  <p className="text-sm text-gray-600">One live demo each quarter. Members register and watch the replay in the NeuroChiro portal.</p>
                   <Link href={demoHref(tier.key, "session")} className="mt-4 flex items-center gap-4 rounded-xl border border-gray-100 bg-gray-50 p-4 hover:border-neuro-orange/40">
                     <PlayCircle className="h-10 w-10 shrink-0 text-neuro-orange" />
                     <div>
@@ -191,7 +191,7 @@ export default async function DemoPartnerPage({ params }: { params: Promise<{ ti
                 <p className="flex items-center justify-center gap-1 text-center text-[11px] text-gray-400"><Globe className="h-3 w-3" /> Clicks are tracked for {p.name}</p>
                 <p className="flex items-center justify-center gap-1 text-center text-xs text-gray-400"><CheckCircle2 className="h-3 w-3" /> Verified NeuroChiro vendor</p>
                 <DemoContact partnerName={p.name} />
-                {tier.key !== "ally" ? <PartnerSideLink href="/partners/demo/partner-portal/doctors" label="where this question lands" /> : null}
+                <PartnerSideLink href="/partners/demo/partner-portal/doctors" label="where this question lands" />
               </div>
             </div>
           </div>

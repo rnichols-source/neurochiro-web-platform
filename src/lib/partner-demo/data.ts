@@ -3,7 +3,7 @@ import type { PartnerTierKind } from "@/lib/synapse/disclosure";
 // Every partner, doctor and number here is made up. Nothing reads or writes Supabase.
 // Tier contents mirror /marketplace/pricing. Do not add deliverables that page does not promise.
 
-export type DemoTierKey = "ally" | "founding" | "performance" | "exclusive";
+export type DemoTierKey = "partner" | "category-lock";
 export type DemoPageKey = "partner-page" | "discounts" | "portal" | "session" | "weekly-adjustment" | "report";
 
 export type DemoPartner = {
@@ -37,7 +37,7 @@ export const SUMMIT: DemoPartner = {
   category: "Professional Supplements",
   shortDescription: "Practitioner-grade supplements made for nervous system focused offices.",
   about:
-    "Summit Supplements makes practitioner-grade formulas for chiropractic offices. Doctors order for the office, keep a small shelf for patients, and can set up home delivery so patients reorder without calling the front desk.\n\nThis is a made-up company for the NeuroChiro partner walkthrough.",
+    "Summit Supplements makes practitioner-grade formulas for chiropractic offices. Doctors order for the office, keep a small shelf for community members, and can set up home delivery so community members reorder without calling the front desk.\n\nThis is a made-up company for the NeuroChiro partner walkthrough.",
   location: "Boulder, CO",
   founded: "2014",
   perkTitle: "20% off your first office order, plus free shipping",
@@ -56,10 +56,10 @@ export const SUMMIT: DemoPartner = {
     { name: "Calm Magnesium", description: "Magnesium glycinate blend for evening routines.", price: "Office price $18" },
     { name: "Omega Focus", description: "High EPA fish oil, lemon flavor, 60 servings.", price: "Office price $24" },
     { name: "Kids Daily D3", description: "Liquid vitamin D3 drops for families.", price: "Office price $12" },
-    { name: "Recovery Electrolytes", description: "Sugar free electrolyte mix for active patients.", price: "Office price $20" },
+    { name: "Recovery Electrolytes", description: "Sugar free electrolyte mix for active community members.", price: "Office price $20" },
   ],
   faq: [
-    { question: "Do patients order directly?", answer: "Yes. You can share your office link so patients order for home delivery and your office is credited." },
+    { question: "Do community members order directly?", answer: "Yes. You can share your office link so community members order for home delivery and your office is credited." },
     { question: "Is there a minimum order?", answer: "No. Order what fits your shelf." },
     { question: "How does the member discount work?", answer: "Members reveal the code inside the NeuroChiro portal and use it at checkout." },
   ],
@@ -70,7 +70,7 @@ export const SUMMIT: DemoPartner = {
       "A short look at where our magnesium comes from, how every batch is tested, and what doctors told us during the NeuroChiro doctor-tested trial. Example article for the walkthrough.",
   },
   session: {
-    title: "Building a supplement shelf your patients actually use",
+    title: "Building a supplement shelf your community members actually use",
     host: "Dana Park, ND",
     hostTitle: "Head of Clinical Education, Summit Supplements",
     when: "Thursday, January 21, 2027 at 12:00 PM ET",
@@ -78,7 +78,7 @@ export const SUMMIT: DemoPartner = {
     outline: [
       "What a simple three product shelf looks like",
       "How to talk about supplements without overpromising",
-      "Setting up home delivery so patients reorder on their own",
+      "Setting up home delivery so community members reorder on their own",
       "Live questions from member doctors",
     ],
   },
@@ -86,7 +86,7 @@ export const SUMMIT: DemoPartner = {
     doctors: 12,
     weeks: 8,
     quotes: [
-      { doctor: "Dr. Jamie Kessler", city: "Denver, CO", text: "Patients actually reorder. Home delivery took the follow up off my front desk." },
+      { doctor: "Dr. Jamie Kessler", city: "Denver, CO", text: "Community members actually reorder. Home delivery took the follow up off my front desk." },
       { doctor: "Dr. Priya Shah", city: "Raleigh, NC", text: "Clean labels and the team answered every question within a day." },
       { doctor: "Dr. Marcus Tate", city: "Tampa, FL", text: "Easy to stock, easy to explain. We kept it on the shelf after the trial." },
     ],
@@ -170,82 +170,42 @@ export type DemoTier = {
 
 export const DEMO_TIERS: DemoTier[] = [
   {
-    key: "ally",
-    name: "Ally",
-    price: "$1,490 / year",
-    disclosure: "ally",
+    key: "partner",
+    name: "NeuroChiro Partner",
+    price: "$500 / month, or $5,000 / year paid up front",
+    disclosure: "partner",
     partner: SUMMIT,
     doctorTested: false,
-    sessions: 0,
-    features: 0,
-    fullReports: false,
-    revShare: false,
-    laneLocked: false,
-    includes: ["A vendor page", "A member-wallet perk", "A Member Discounts listing", "Basic link tracking"],
-    pages: ["partner-page", "discounts", "portal", "report"],
-  },
-  {
-    key: "founding",
-    name: "Founding Partner",
-    price: "$750 / month, or $8,100 a year up front",
-    disclosure: "founding",
-    partner: SUMMIT,
-    doctorTested: true,
     sessions: 4,
     features: 4,
     fullReports: true,
     revShare: false,
     laneLocked: false,
     includes: [
-      "Everything in Ally",
-      "A doctor-tested trial with a Doctor-Tested badge",
-      "4 teaching sessions (one a quarter)",
-      "4 Weekly Adjustment features",
-      "Behind-the-product content",
-      "A NeuroChiro tracking link",
-      "Quarterly results reports",
-      "A 12-month price lock",
+      "Your partner page on neurochiro.co, with a perk only member doctors can use",
+      "1 feature in the monthly doctor email",
+      "1 post or story on NeuroChiro social media every other week, 2 a month",
+      "1 guest spot each quarter on The Weekly Adjustment",
+      "1 live Zoom demo each quarter for member doctors, with the replay shared",
+      "1 results report each quarter from your tracking link",
     ],
     pages: ["partner-page", "discounts", "portal", "session", "weekly-adjustment", "report"],
   },
   {
-    key: "performance",
-    name: "Founding Partner, Performance",
-    price: "$500 / month + a share of tracked sales",
-    disclosure: "performance",
-    partner: SUMMIT,
-    doctorTested: false,
-    sessions: 2,
-    features: 2,
-    fullReports: true,
-    revShare: true,
-    laneLocked: false,
-    includes: [
-      "Everything in Ally",
-      "2 teaching sessions",
-      "2 Weekly Adjustment features",
-      "A NeuroChiro tracking link",
-      "Quarterly results reports",
-      "A 12-month price lock",
-    ],
-    pages: ["partner-page", "discounts", "portal", "session", "weekly-adjustment", "report"],
-  },
-  {
-    key: "exclusive",
-    name: "Exclusive Founding Partner",
-    price: "from $15,000 / year, paid up front",
+    key: "category-lock",
+    name: "Category Lock",
+    price: "From $15,000 / year",
     disclosure: "anchor",
     partner: NORTHLINE,
-    doctorTested: true,
+    doctorTested: false,
     sessions: 4,
     features: 4,
     fullReports: true,
     revShare: false,
     laneLocked: true,
     includes: [
-      "Everything in Founding Partner",
-      "Your product lane locked for 12 months",
-      "Renewal can rise no more than 25%",
+      "Everything in NeuroChiro Partner",
+      "Be the only partner in one narrow product lane for 12 months",
     ],
     pages: ["partner-page", "discounts", "portal", "session", "weekly-adjustment", "report"],
   },
@@ -255,7 +215,7 @@ export const PAGE_INFO: Record<DemoPageKey, { label: string; who: string }> = {
   "partner-page": { label: "Your partner page", who: "What doctors see" },
   discounts: { label: "Member Discounts listing", who: "What doctors see" },
   portal: { label: "Member Discounts in the member portal", who: "What members see" },
-  session: { label: "Teaching session", who: "What members see" },
+  session: { label: "Live Zoom demo", who: "What members see" },
   "weekly-adjustment": { label: "Weekly Adjustment feature", who: "What members and followers see" },
   report: { label: "Your results", who: "What you see" },
 };
@@ -266,8 +226,6 @@ export function talkTrack(tier: DemoTier, page: DemoPageKey): string {
   switch (page) {
     case "partner-page":
       if (tier.laneLocked) return `This is your page. You are the only ${tier.partner.lane?.toLowerCase()} partner on NeuroChiro for 12 months, and the page says so.`;
-      if (tier.doctorTested) return `This is your page. Member doctors tried ${p} first, so you carry the Doctor-Tested badge, real doctor quotes, and your teaching sessions.`;
-      if (tier.key === "performance") return `This is your page, with your perk, your products and your teaching sessions. You pay less up front and share tracked sales.`;
       return `This is your page on neurochiro.co. Doctors read about you, see your products, and ask you questions right here.`;
     case "discounts":
       return tier.laneLocked
@@ -276,13 +234,11 @@ export function talkTrack(tier: DemoTier, page: DemoPageKey): string {
     case "portal":
       return `This is inside the member portal. A paying member reveals your code here, clicks through to buy, and tells us what they saved.`;
     case "session":
-      return `This is a teaching session. You teach member doctors live, they register in the portal, and the replay stays there and on your page.`;
+      return `This is a live Zoom demo. You show member doctors how your product works, they register in the portal, and the replay stays there and on your page.`;
     case "weekly-adjustment":
-      return `This is The Weekly Adjustment, my live show every Thursday. You get featured ${tier.features} times a year, and it is labeled as a paid partnership.`;
+      return `This is The Weekly Adjustment, my live show every Thursday. You get a guest spot each quarter, and it is labeled as a paid partnership.`;
     case "report":
-      return tier.fullReports
-        ? `This is what you get every quarter: page views, code reveals, tracked clicks, sales and session numbers.`
-        : `Ally gets basic link tracking, so you see how many doctors clicked through to you.`;
+      return `This is what you get every quarter: clicks and doctor requests from your tracking link.`;
   }
 }
 
@@ -300,13 +256,11 @@ export function neighbors(tier: DemoTier, page: DemoPageKey): { prev: DemoPageKe
 }
 
 export const ADDON_NOTES = [
-  { name: "Spotlight feature", price: "$500", note: "Your brand read on a NeuroChiro Spotlight interview.", href: "/spotlight", built: true },
-  { name: "Proof Panel (doctor-tested trial)", price: "$2,500", note: "Member doctors try the product and you earn the Doctor-Tested badge. Shown on the Founding Partner page.", href: "/partners/demo/founding/partner-page#doctor-tested", built: false },
-  { name: "Seminar teaching slot", price: "$1,000", note: "A teaching slot at a NeuroChiro seminar.", href: "/seminars", built: true },
-  { name: "Student Launch Kit", price: "$2,500", note: "Your offer in front of chiropractic students starting their careers.", href: null, built: false },
+  { name: "Live Lecture", price: "$1,000", note: "A one-hour Zoom lecture to our member doctors, with time for their questions.", href: "/partners/demo/partner/session", built: true },
+  { name: "Category Lock", price: "From $15,000 / year", note: "Be the only partner in one narrow product lane for 12 months, such as adjusting tables, scanning tech or AI reception software.", href: "/partners/demo/category-lock/partner-page", built: true },
 ];
 
-// Partner portal (the logged-in view a partner sees). Example data for Summit Supplements on Founding Partner.
+// Partner portal (the logged-in view a partner sees). Example data for Summit Supplements on NeuroChiro Partner.
 export type PortalSectionKey = "home" | "doctors" | "sessions" | "offer" | "features" | "assets" | "library" | "report";
 
 // status: "promised" = a package on /marketplace/pricing includes it. "code" = exists in the repo today.
@@ -314,7 +268,7 @@ export type PortalSectionKey = "home" | "doctors" | "sessions" | "offer" | "feat
 export const PORTAL_SECTIONS: { key: PortalSectionKey; label: string; status: "promised" | "code" | "preview"; say: string }[] = [
   { key: "home", label: "Home", status: "preview", say: "This is your home base. Every doctor who sees you, claims your perk or joins your session shows up here, live." },
   { key: "doctors", label: "Doctor connections", status: "preview", say: "These are doctors who raised their hand: asked a question, booked a call, or asked for a follow up. They chose to share their contact, we never sell a list." },
-  { key: "sessions", label: "Teaching sessions", status: "promised", say: "Post a session here, members register in their portal, and you watch the registrants come in. After, you see who attended and who wants a follow up." },
+  { key: "sessions", label: "Live demos", status: "promised", say: "Post a live Zoom demo here, members register in their portal, and you watch the registrants come in. After, you see who attended and who wants a follow up." },
   { key: "offer", label: "Member offer", status: "code", say: "This is your member perk. Change it any time, and it updates on your page, in Member Discounts and in the member portal." },
   { key: "features", label: "Feature calendar", status: "preview", say: "Here is every time you are in front of doctors this year: Weekly Adjustment features, sessions, and the add-ons you pick." },
   { key: "assets", label: "Co-marketing kit", status: "preview", say: "Everything you need to tell your own audience you partner with NeuroChiro, already labeled the right way." },
@@ -348,12 +302,12 @@ export const PORTAL_DOCTORS = [
 ];
 
 export const PORTAL_FEATURES = [
-  { date: "Jan 21, 2027", what: "Teaching session 1 of 4", where: "Member portal, live on Zoom", status: "Included", ok: true },
-  { date: "Feb 4, 2027", what: "Weekly Adjustment feature 1 of 4", where: "Dr. Ray's Instagram Live", status: "Included", ok: true },
-  { date: "Feb 2027", what: "Member newsletter feature", where: "NeuroChiro member email", status: "Preview", ok: false },
-  { date: "Mar 2027", what: "NeuroChiro TV slide", where: "Waiting room TVs in member offices", status: "Preview", ok: false },
-  { date: "Apr 2027", what: "Spotlight feature", where: "NeuroChiro Spotlight interview", status: "Add-on", ok: true },
-  { date: "Apr 22, 2027", what: "Teaching session 2 of 4", where: "Member portal, live on Zoom", status: "Included", ok: true },
-  { date: "May 2027", what: "Seminar teaching slot", where: "NeuroChiro seminar", status: "Add-on", ok: true },
+  { date: "Jan 21, 2027", what: "Live Zoom demo", where: "Member portal, live on Zoom, replay shared", status: "Included", ok: true },
+  { date: "Feb 4, 2027", what: "Weekly Adjustment guest spot", where: "Dr. Ray's Instagram Live", status: "Included", ok: true },
+  { date: "Feb 2027", what: "Monthly doctor email feature", where: "NeuroChiro doctor email", status: "Included", ok: true },
+  { date: "Feb 2027", what: "Social post or story", where: "NeuroChiro social media, 2 a month", status: "Included", ok: true },
+  { date: "Mar 2027", what: "Quarterly results report", where: "Your tracking link", status: "Included", ok: true },
+  { date: "Apr 22, 2027", what: "Live Zoom demo", where: "Member portal, live on Zoom, replay shared", status: "Included", ok: true },
+  { date: "May 2027", what: "Live Lecture extra", where: "One-hour Zoom lecture with Q&A", status: "Optional extra", ok: true },
   { date: "Jun 2027", what: "Booth at a NeuroChiro event", where: "In person", status: "Preview", ok: false },
 ];

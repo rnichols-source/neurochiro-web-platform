@@ -69,15 +69,15 @@ export default function PartnerPortal({ section }: { section: PortalSectionKey }
             })}
           </nav>
           <div className="rounded-2xl bg-white/10 p-3 text-xs" data-demo-card="upgrade">
-            <p className="font-black uppercase tracking-widest text-[#F4A86F]">Next tier: Exclusive</p>
-            <p className="mt-1 text-white/80">Lock the supplements lane for 12 months so no other supplement partner can join.</p>
-            <Link href={demoHref("exclusive", "partner-page")} className="mt-2 inline-flex min-h-11 items-center font-bold text-white underline">See what unlocks</Link>
+            <p className="font-black uppercase tracking-widest text-[#F4A86F]">Optional extra: Category Lock</p>
+            <p className="mt-1 text-white/80">Be the only partner in one narrow product lane for 12 months.</p>
+            <Link href={demoHref("category-lock", "partner-page")} className="mt-2 inline-flex min-h-11 items-center font-bold text-white underline">See what unlocks</Link>
           </div>
           <div className="mt-4 flex items-center gap-2.5 border-t border-white/10 pt-3">
             <span className="grid h-11 w-11 place-items-center rounded-full bg-[#D66829] text-sm font-extrabold">SS</span>
             <div className="min-w-0">
               <p className="truncate text-[13px] font-extrabold">{SUMMIT.name}</p>
-              <p className="truncate text-[12px] text-white/60">Founding Partner · example</p>
+              <p className="truncate text-[12px] text-white/60">NeuroChiro Partner · example</p>
             </div>
           </div>
         </aside>
@@ -129,7 +129,7 @@ function HomeView() {
       <div className="rounded-3xl bg-gradient-to-br from-[#1E2D3B] to-[#2C3E50] p-6 text-white">
         <p className="text-[10px] font-black uppercase tracking-widest text-[#F4A86F]">Good morning, Summit team</p>
         <h1 className="mt-1 font-heading text-3xl font-black text-white">23 member doctors raised a hand this month.</h1>
-        <p className="mt-2 max-w-2xl text-white/80">6 are new this week. Your next teaching session is Thursday, January 21 at 12 PM ET, and 64 doctors are registered.</p>
+        <p className="mt-2 max-w-2xl text-white/80">6 are new this week. Your next live Zoom demo is Thursday, January 21 at 12 PM ET, and 64 doctors are registered.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href={portalHref("doctors")} className="inline-flex min-h-11 items-center rounded-xl bg-[#D66829] px-4 text-sm font-bold">See who</Link>
           <Link href={portalHref("sessions")} className="inline-flex min-h-11 items-center rounded-xl bg-white/10 px-4 text-sm font-bold">Open your session</Link>
@@ -164,10 +164,10 @@ function HomeView() {
           <H2>How you reach doctors</H2>
           <ol className="mt-3 space-y-3 text-sm">
             {[
-              { t: "Your partner page", d: "Public on neurochiro.co", href: demoHref("founding", "partner-page") },
-              { t: "Member Discounts in the member portal", d: "Members reveal your code", href: demoHref("founding", "portal") },
-              { t: "Your teaching session", d: "Members register and watch", href: demoHref("founding", "session") },
-              { t: "The Weekly Adjustment", d: "Dr. Ray's live show", href: demoHref("founding", "weekly-adjustment") },
+              { t: "Your partner page", d: "Public on neurochiro.co", href: demoHref("partner", "partner-page") },
+              { t: "Member Discounts in the member portal", d: "Members reveal your code", href: demoHref("partner", "portal") },
+              { t: "Your live Zoom demo", d: "Members register and watch", href: demoHref("partner", "session") },
+              { t: "The Weekly Adjustment", d: "Dr. Ray's live show", href: demoHref("partner", "weekly-adjustment") },
             ].map((x, n) => (
               <li key={x.t}>
                 <Link href={x.href} className="flex items-center gap-3 rounded-xl bg-[#F5F3EF] p-3 hover:bg-[#FCEBDF]">
@@ -183,10 +183,10 @@ function HomeView() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Lock className="h-6 w-6 shrink-0 text-[#B4501A]" />
           <div className="flex-1">
-            <p className="font-bold">Unlock with Exclusive: be the only supplements partner on NeuroChiro for 12 months.</p>
-            <p className="text-sm text-gray-600">Renewal can rise no more than 25%.</p>
+            <p className="font-bold">Optional extra: Category Lock. Be the only partner in one narrow product lane for 12 months.</p>
+            <p className="text-sm text-gray-600">From $15,000 a year. Examples include adjusting tables, scanning tech or AI reception software.</p>
           </div>
-          <Link href={demoHref("exclusive", "partner-page")} className="inline-flex min-h-11 items-center rounded-xl bg-[#1E2D3B] px-4 text-sm font-bold text-white">See Exclusive</Link>
+          <Link href={demoHref("category-lock", "partner-page")} className="inline-flex min-h-11 items-center rounded-xl bg-[#1E2D3B] px-4 text-sm font-bold text-white">See Category Lock</Link>
         </div>
       </Card>
     </>
@@ -227,8 +227,8 @@ function DoctorsView() {
         {sent ? <p className="mt-3 rounded-xl bg-green-50 p-3 text-sm font-bold text-green-700">Example only. Nothing was sent to {sent}. Messages go through the NeuroChiro portal, so doctors reply on their terms.</p> : null}
       </Card>
       <div className="flex flex-wrap gap-2">
-        <MemberSide href={demoHref("founding", "partner-page")} label="Member side: where Dr. Priya asked her question" />
-        <MemberSide href={demoHref("founding", "portal")} label="Member side: where doctors claim" />
+        <MemberSide href={demoHref("partner", "partner-page")} label="Member side: where Dr. Priya asked her question" />
+        <MemberSide href={demoHref("partner", "portal")} label="Member side: where doctors claim" />
       </div>
     </>
   );
@@ -249,8 +249,8 @@ function SessionsView() {
         </form>
         {posted ? (
           <div className="mt-3 flex flex-col gap-2 rounded-xl bg-green-50 p-3 text-sm sm:flex-row sm:items-center">
-            <p className="flex-1 font-bold text-green-700"><CheckCircle2 className="mr-1 inline h-4 w-4" /> Posted (example only, nothing was saved). Members see it in Member Discounts and Teaching sessions.</p>
-            <MemberSide href={demoHref("founding", "session")} label="2. See it as a member" />
+            <p className="flex-1 font-bold text-green-700"><CheckCircle2 className="mr-1 inline h-4 w-4" /> Posted (example only, nothing was saved). Members see it in Member Discounts and Live demos.</p>
+            <MemberSide href={demoHref("partner", "session")} label="2. See it as a member" />
           </div>
         ) : null}
       </Card>
@@ -334,7 +334,7 @@ function OfferView() {
             ))}
           </div>
         </Card>
-        <MemberSide href={demoHref("founding", "portal")} label="Member side: claim this perk" />
+        <MemberSide href={demoHref("partner", "portal")} label="Member side: claim this perk" />
       </div>
     </div>
   );
@@ -345,7 +345,7 @@ function FeaturesView() {
     <>
       <Card>
         <H2>Your year in front of doctors</H2>
-        <p className="mt-1 text-sm text-gray-600">Included items come with Founding Partner. Add-ons are on the pricing page. Preview items are ideas we are testing.</p>
+        <p className="mt-1 text-sm text-gray-600">Included items come with NeuroChiro Partner. Optional extras are on the pricing page. Preview items are ideas we are testing.</p>
         <ul className="mt-4 space-y-2">
           {PORTAL_FEATURES.map((f) => (
             <li key={f.what} className="flex flex-col gap-1 rounded-xl bg-[#F5F3EF] p-3 sm:flex-row sm:items-center sm:gap-4">
@@ -358,13 +358,13 @@ function FeaturesView() {
           ))}
         </ul>
       </Card>
-      <MemberSide href={demoHref("founding", "weekly-adjustment")} label="Member side: your Weekly Adjustment feature" />
+      <MemberSide href={demoHref("partner", "weekly-adjustment")} label="Member side: your Weekly Adjustment guest spot" />
     </>
   );
 }
 
 function AssetsView() {
-  const tier = tierByKey("founding")!;
+  const tier = tierByKey("partner")!;
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
@@ -384,7 +384,7 @@ function AssetsView() {
       <Card>
         <H2>Ready-to-post captions</H2>
         <div className="mt-3 rounded-xl bg-[#F5F3EF] p-4 text-sm">
-          <p>We are now a NeuroChiro partner. Member doctors get {SUMMIT.perkTitle.toLowerCase()} in their NeuroChiro portal. Join our live teaching session on {SUMMIT.session.when}.</p>
+          <p>We are now a NeuroChiro partner. Member doctors get {SUMMIT.perkTitle.toLowerCase()} in their NeuroChiro portal. Join our live Zoom demo on {SUMMIT.session.when}.</p>
           <p className="mt-2 text-xs text-gray-500">{socialDisclosure(SUMMIT.name)}</p>
         </div>
         <p className="mt-2 text-xs text-gray-500">Every asset carries the paid partnership label. Package: {tier.name}.</p>
@@ -397,7 +397,7 @@ function LibraryView() {
   const [pushed, setPushed] = useState<string | null>(null);
   const items = [
     { t: SUMMIT.article.title, k: "Article", where: "Your page and Member Discounts", icon: FileText },
-    { t: "Replay: " + SUMMIT.session.title, k: "Session replay", where: "Teaching sessions and your page", icon: Video },
+    { t: "Replay: " + SUMMIT.session.title, k: "Demo replay", where: "Live demos and your page", icon: Video },
     { t: "Office ordering guide (PDF)", k: "Resource", where: "Your page", icon: BookOpen },
   ];
   return (
@@ -413,7 +413,7 @@ function LibraryView() {
         ))}
       </ul>
       {pushed ? <p className="mt-3 rounded-xl bg-green-50 p-3 text-sm font-bold text-green-700">Example only. &ldquo;{pushed}&rdquo; was not sent. NeuroChiro reviews every item before members see it.</p> : null}
-      <div className="mt-4"><MemberSide href={`${demoHref("founding", "partner-page")}#behind-the-product`} label="Member side: Articles and Resources on your page" /></div>
+      <div className="mt-4"><MemberSide href={`${demoHref("partner", "partner-page")}#behind-the-product`} label="Member side: Articles and Resources on your page" /></div>
     </Card>
   );
 }
@@ -425,16 +425,16 @@ function ReportView() {
         <H2>This month <Preview /></H2>
         <p className="text-xs text-gray-500">January 2027 · example numbers</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-4">
-          {[["Your fee", "$750"], ["Tracked sales", "$6,200"], ["Member savings logged", "$3,410"], ["Doctors engaged", "128"]].map(([l, v]) => (
+          {[["Your fee", "$500"], ["Tracked clicks", "412"], ["Doctor requests", "23"], ["Doctors engaged", "128"]].map(([l, v]) => (
             <div key={l} className="rounded-xl bg-[#F5F3EF] p-4"><p className="text-[10px] font-black uppercase tracking-widest text-gray-500">{l}</p><p className="mt-1 text-2xl font-black">{v}</p></div>
           ))}
         </div>
-        <p className="mt-4 text-sm"><strong>Return on your fee: 8.3x</strong> in tracked sales. Cost per engaged doctor: $5.86.</p>
+        <p className="mt-4 text-sm">Example numbers only. Your quarterly report shows clicks and doctor requests from your tracking link.</p>
       </Card>
       <Card>
         <H2>Quarterly results report</H2>
-        <p className="mt-1 text-sm text-gray-600">Included with Founding Partner. Reach, claims, clicks, member savings, sessions and features, every quarter.</p>
-        <Link href={demoHref("founding", "report")} className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#1E2D3B] px-4 text-sm font-bold text-white">Open the Q1 report</Link>
+        <p className="mt-1 text-sm text-gray-600">Included with NeuroChiro Partner. Clicks and doctor requests from your tracking link, every quarter.</p>
+        <Link href={demoHref("partner", "report")} className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#1E2D3B] px-4 text-sm font-bold text-white">Open the Q1 report</Link>
       </Card>
     </>
   );

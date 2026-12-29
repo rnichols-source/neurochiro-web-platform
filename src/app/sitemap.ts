@@ -114,6 +114,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/seminars',
     '/tv',
     '/marketplace',
+    '/marketplace/pricing',
     '/nervous-system',
     '/learn',
     '/learn/faq',

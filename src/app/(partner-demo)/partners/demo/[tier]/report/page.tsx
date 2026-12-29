@@ -50,53 +50,15 @@ export default async function DemoReportPage({ params }: { params: Promise<{ tie
             </section>
           ) : null}
 
-          {tier.fullReports ? (
-            <>
-              <h2 className="mt-8 text-xl font-black text-neuro-navy">Reach</h2>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <Stat label="Partner page views" value="1,240" />
-                <Stat label="Directory card views" value="2,310" />
-                <Stat label="Codes revealed" value="86" note="Paying members only" />
-              </div>
-              <h2 className="mt-8 text-xl font-black text-neuro-navy">Action</h2>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <Stat label="Tracked clicks to you" value="412" />
-                <Stat label="Member-reported savings" value="$9,860" note="Logged by members in Member Discounts" />
-                <Stat label="Member rating" value="4.7 / 5" note="From 31 ratings" />
-              </div>
-              {tier.revShare ? (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <Stat label="Tracked sales" value="$18,400" note="From your tracking link" />
-                  <Stat label="Revenue share due" value="Set on our call" note="Your rate times tracked sales" />
-                </div>
-              ) : null}
-              <h2 className="mt-8 text-xl font-black text-neuro-navy">Teaching and features</h2>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <Stat label="Session registrations" value="64" note={`Session 1 of ${tier.sessions}`} />
-                <Stat label="Live plus replay views" value="118" />
-                <Stat label="Weekly Adjustment features" value={`1 of ${tier.features}`} note="Delivered this quarter" />
-              </div>
-              {tier.doctorTested ? (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <Stat label="Doctor-tested trial" value={`${p.trial.doctors} doctors`} note={`${p.trial.weeks} weeks, quotes on your page`} />
-                  <Stat label="Badge" value="Doctor-Tested" note="Shown on your page, card and perk" />
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <h2 className="mt-8 text-xl font-black text-neuro-navy">Clicks to your site</h2>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <Stat label="From your partner page" value="96" />
-                <Stat label="From Member Discounts" value="41" />
-                <Stat label="From the member portal" value="58" />
-              </div>
-              <p className="mt-6 flex items-start gap-2 rounded-2xl bg-white p-4 text-sm text-gray-700">
-                <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-neuro-orange" />
-                Full quarterly results reports, with code reveals, member savings, sessions and features, come with the Founding Partner packages.
-              </p>
-            </>
-          )}
+          <h2 className="mt-8 text-xl font-black text-neuro-navy">Tracking link results</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Stat label="Clicks" value="412" note="From your tracking link" />
+            <Stat label="Doctor requests" value="23" note="Doctors who asked to connect" />
+          </div>
+          <p className="mt-6 flex items-start gap-2 rounded-2xl bg-white p-4 text-sm text-gray-700">
+            <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-neuro-orange" />
+            NeuroChiro Partner includes 1 results report each quarter from your tracking link, showing clicks and doctor requests.
+          </p>
         </main>
         <Footer />
         <DemoBar tier={tier} page="report" />

@@ -52,7 +52,7 @@ export const VETTING_CHECKS = [
   { key: 'fit', label: 'Nervous-system or practice fit' },
   { key: 'no_disease_claims', label: 'No disease-cure or fear claims' },
   { key: 'cgmp', label: 'cGMP and third-party testing for supplements' },
-  { key: 'member_users_or_proof', label: '3+ member users, or a Proof Panel is agreed' },
+  { key: 'member_users_or_proof', label: '3+ member users, or a doctor trial is agreed' },
   { key: 'best_price_pledge', label: 'Best-member-price pledge' },
   { key: 'support_reply', label: 'Support reply within 1 business day' },
   { key: 'shares_redemption', label: 'Shares redemption data' },
