@@ -38,7 +38,7 @@ export default function PreviewPartnerPortalPage() {
       <section className="rounded-2xl bg-white p-5">
         <h2 className="font-heading text-lg font-black">Doctor requests</h2>
         <p className="mt-2 text-sm text-gray-600">You see a doctor&apos;s name, practice, and email only when they choose to share them.</p>
-        <p className="mt-2 text-sm text-gray-500">No example requests on this screen.</p>
+        <p className="mt-2 text-sm text-gray-500">If a doctor keeps contact private, this list says a member doctor is interested and Dr. Ray will make the introduction.</p>
       </section>
     </div>
   )

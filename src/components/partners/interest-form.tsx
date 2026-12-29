@@ -54,7 +54,7 @@ export default function InterestForm({
         <p className="mt-1 text-sm text-green-800">
           {done.shared
             ? `${vendorName} has your name, practice, and email, and will follow up.`
-            : `Your details stay private. NeuroChiro will follow up with you about ${vendorName}.`}
+            : `Your details stay private. Dr. Ray will make the introduction to ${vendorName}.`}
         </p>
       </div>
     )

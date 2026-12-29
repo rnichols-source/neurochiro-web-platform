@@ -17,8 +17,8 @@ export default async function DoctorPartnersPage() {
       <PartnerCards
         partners={partners}
         hrefFor={(slug) => `/doctor/partners/${slug}`}
-        emptyTitle="Partner pages are being set up"
-        emptyBody="When a partner is live, you will see their member deal here, plus a simple way to say you are interested."
+        emptyTitle="Partner deals are on the way"
+        emptyBody="There are no live partners yet. When a partner is ready, you will see their member deal here, plus a simple way to say you are interested."
       />
       <p className="text-sm text-gray-600">
         Looking for a saved perk code?{' '}
