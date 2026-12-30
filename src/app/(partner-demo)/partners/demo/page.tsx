@@ -2,23 +2,22 @@ import Link from "next/link";
 import Footer from "@/components/landing/Footer";
 import DemoSiteChrome from "@/components/partner-demo/site-chrome";
 import { ExampleBadge } from "@/components/partner-demo/demo-bar";
-import { ADDON_NOTES, DEMO_TIERS, demoHref, PAGE_INFO, PORTAL_SECTIONS, talkTrack } from "@/lib/partner-demo/data";
+import { DEMO_TIERS, demoHref, PAGE_INFO, PLAN_NOTES, PORTAL_SECTIONS, talkTrack } from "@/lib/partner-demo/data";
 import {
   PARTNER_CALL_CTA,
   PARTNER_CALL_URL,
-  PARTNER_INCLUDES,
   PARTNER_INTRO,
-  PARTNER_PACKAGE,
   PARTNER_PROTECT,
   PARTNER_SUBHEAD,
   PARTNER_TERMS,
+  PARTNER_TIERS,
 } from "@/lib/partners/offer";
 
 const FLOW = [
-  { step: "1", title: "Your partner page", body: "Public on neurochiro.co. Doctors read about you, see your products and ask you questions.", href: demoHref("partner", "partner-page") },
-  { step: "2", title: "Member portal", body: "Inside Member Discounts, paying members reveal your code. It is never on the public page.", href: demoHref("partner", "portal") },
-  { step: "3", title: "Live Zoom demo", body: "You show member doctors how your product works. They register in the portal and the replay stays there.", href: demoHref("partner", "session") },
-  { step: "4", title: "Doctor action", body: "Claim the perk, contact you, or buy through your tracking link.", href: demoHref("partner", "portal") },
+  { step: "1", title: "Your partner page", body: "Inside the doctor portal. Doctors read about you, see your member perk, and tap I am interested.", href: demoHref("growth", "partner-page") },
+  { step: "2", title: "Member portal", body: "Inside Member Discounts, paying members reveal your code. It is never on the public page.", href: demoHref("growth", "portal") },
+  { step: "3", title: "Live Zoom demo", body: "Growth Partner and Category Owner show member doctors how the product works. The replay stays in Events.", href: demoHref("growth", "session") },
+  { step: "4", title: "Doctor action", body: "Claim the perk, contact you, or buy through your tracking link.", href: demoHref("growth", "portal") },
 ];
 
 export default function PartnerDemoHub() {
@@ -31,7 +30,7 @@ export default function PartnerDemoHub() {
           <h1 className="mt-2 text-4xl font-black text-neuro-navy md:text-5xl">See exactly what partners get</h1>
           <p className="mt-3 text-xl font-bold text-neuro-orange-ink md:text-2xl">{PARTNER_SUBHEAD}</p>
           <p className="mt-4 max-w-2xl text-gray-600">
-            {PARTNER_INTRO} Summit Supplements and Northline Tables are made-up example partners. Every doctor and number on these pages is an example too.
+            {PARTNER_INTRO} Harbor Notes, Summit Supplements, and Northline Tables are made-up example partners. Every doctor and number on these pages is an example too.
           </p>
 
           <section className="mt-10" aria-labelledby="flow-title" data-demo-section="flow">
@@ -54,31 +53,42 @@ export default function PartnerDemoHub() {
               ))}
             </ol>
             <div className="mt-3 rounded-3xl bg-neuro-navy p-5 text-white">
-              <p className="text-sm font-bold">Every quarter you get a results report from your tracking link, showing clicks and doctor requests.</p>
+              <p className="text-sm font-bold">Every plan includes live click and lead tracking in the partner portal, plus a quarterly summary.</p>
               <div className="mt-2 flex flex-wrap gap-4">
-                <Link href={demoHref("partner", "report")} className="inline-flex min-h-11 items-center text-sm font-bold text-[#F4A86F] underline">See the example report</Link>
+                <Link href={demoHref("growth", "report")} className="inline-flex min-h-11 items-center text-sm font-bold text-[#F4A86F] underline">See the example report</Link>
                 <Link href="/partners/demo/partner-portal" className="inline-flex min-h-11 items-center text-sm font-bold text-[#F4A86F] underline">See the partner portal</Link>
               </div>
             </div>
           </section>
 
-          <section className="mt-10 rounded-3xl bg-white p-6">
-            <h2 className="text-2xl font-black text-neuro-navy">{PARTNER_PACKAGE.name}</h2>
-            <p className="mt-2 text-lg font-black text-neuro-orange-ink">{PARTNER_PACKAGE.monthlyPrice} / month, or {PARTNER_PACKAGE.annualPrice} / year paid up front</p>
-            <ul className="mt-4 space-y-2 text-sm text-gray-700">
-              {PARTNER_INCLUDES.map((item) => (
-                <li key={item.detail} className="flex gap-2"><span className="font-black text-neuro-orange-ink">{item.cadence}:</span><span>{item.detail}</span></li>
-              ))}
-            </ul>
+          <section className="mt-10 grid gap-6 lg:grid-cols-3">
+            {PARTNER_TIERS.map((tier) => (
+              <article key={tier.key} className={`rounded-3xl bg-white p-6 ${tier.recommended ? "shadow-lg ring-4 ring-neuro-orange-ink" : "border border-black/5"}`}>
+                <p className="text-[11px] font-black uppercase tracking-widest text-gray-500">{tier.recommended ? "Main plan" : "Plan"}</p>
+                <h2 className="mt-1 text-2xl font-black text-neuro-navy">{tier.name}</h2>
+                <p className="mt-2 text-lg font-black text-neuro-orange-ink">
+                  {tier.key === "category-owner"
+                    ? `${tier.annualPrice} / year, paid annually`
+                    : `${tier.monthlyPrice} / month, or ${tier.annualPrice} / year paid up front`}
+                </p>
+                <p className="mt-2 text-sm text-gray-600">{tier.bestFor}</p>
+                <ul className="mt-4 space-y-2 text-sm text-gray-700">
+                  {tier.includesLead ? <li className="font-bold text-neuro-navy">{tier.includesLead}</li> : null}
+                  {tier.includes.map((item) => (
+                    <li key={item} className="flex gap-2"><span aria-hidden className="font-black text-neuro-orange-ink">+</span><span>{item}</span></li>
+                  ))}
+                </ul>
+              </article>
+            ))}
           </section>
 
           <section id="packages" className="mt-14">
-            <h2 className="text-3xl font-black text-neuro-navy">The package and the pages it gets</h2>
-            <p className="mt-2 max-w-2xl text-gray-600">Click the pages in order on the call. Each line is what to say on that page.</p>
-            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <h2 className="text-3xl font-black text-neuro-navy">The plans and the pages they get</h2>
+            <p className="mt-2 max-w-2xl text-gray-600">Click the pages in order on the call. Each line is what to say on that page. Every partner and number is example data.</p>
+            <div className="mt-6 grid gap-6 lg:grid-cols-3">
               {DEMO_TIERS.map((tier) => (
-                <article key={tier.key} id={tier.key} className={`flex flex-col rounded-3xl bg-white p-6 ${tier.key === "partner" ? "shadow-lg ring-4 ring-neuro-orange-ink" : "border border-black/5"}`} data-demo-tier={tier.key}>
-                  <p className="text-[11px] font-black uppercase tracking-widest text-gray-500">{tier.key === "partner" ? "One package" : "Optional extra"}</p>
+                <article key={tier.key} id={tier.key} className={`flex flex-col rounded-3xl bg-white p-6 ${tier.key === "growth" ? "shadow-lg ring-4 ring-neuro-orange-ink" : "border border-black/5"}`} data-demo-tier={tier.key}>
+                  <p className="text-[11px] font-black uppercase tracking-widest text-gray-500">{tier.key === "growth" ? "Main plan" : "Plan"}</p>
                   <h3 className="mt-1 text-2xl font-black text-neuro-navy">{tier.name}</h3>
                   <p className="mt-1 text-lg font-black text-neuro-orange-ink">{tier.price}</p>
                   <p className="mt-1 text-xs text-gray-500">Example partner: {tier.partner.name}</p>
@@ -111,13 +121,13 @@ export default function PartnerDemoHub() {
           <section id="partner-portal" className="mt-14 rounded-3xl bg-neuro-navy p-6 text-white md:p-8" data-demo-section="partner-portal">
             <p className="text-xs font-black uppercase tracking-widest text-[#F4A86F]">The partner side</p>
             <h2 className="mt-1 text-3xl font-black text-white">Your partner portal</h2>
-            <p className="mt-2 max-w-2xl text-white/80">What a partner sees when they log in: who saw them, who claimed, who registered, and which doctors raised a hand. Example portal for Summit Supplements on NeuroChiro Partner. Items marked Preview are ideas, not part of a package yet.</p>
+            <p className="mt-2 max-w-2xl text-white/80">What a partner sees when they log in: who saw them, who claimed, who registered, and which doctors raised a hand. Example portal for Summit Supplements on Growth Partner. Items marked Preview are ideas, not part of a plan yet.</p>
             <Link href="/partners/demo/partner-portal" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#D66829] px-5 text-sm font-bold">Open the partner portal</Link>
             <div className="mt-6 rounded-2xl bg-white/10 p-4">
               <p className="text-sm font-black">Show both sides of one moment</p>
               <ol className="mt-3 grid gap-2 text-sm md:grid-cols-3">
                 <li><Link href="/partners/demo/partner-portal/sessions" className="block rounded-xl bg-white/10 p-3 hover:bg-white/20"><strong>1. Partner posts a live demo</strong><span className="block text-white/70">Partner portal, Live demos</span></Link></li>
-                <li><Link href={demoHref("partner", "session")} className="block rounded-xl bg-white/10 p-3 hover:bg-white/20"><strong>2. A member sees it and registers</strong><span className="block text-white/70">Member portal, Live demos</span></Link></li>
+                <li><Link href={demoHref("growth", "session")} className="block rounded-xl bg-white/10 p-3 hover:bg-white/20"><strong>2. A member sees it and registers</strong><span className="block text-white/70">Member portal, Live demos</span></Link></li>
                 <li><Link href="/partners/demo/partner-portal/sessions#registrants" className="block rounded-xl bg-white/10 p-3 hover:bg-white/20"><strong>3. Partner sees the registrant</strong><span className="block text-white/70">Partner portal, registrants list</span></Link></li>
               </ol>
             </div>
@@ -143,14 +153,14 @@ export default function PartnerDemoHub() {
           </section>
 
           <section className="mt-12 rounded-3xl bg-white p-6">
-            <h2 className="text-2xl font-black text-neuro-navy">Optional extras, only if you want them</h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {ADDON_NOTES.map((addon) => (
-                <div key={addon.name} className="flex flex-col rounded-2xl border border-black/5 p-4">
-                  <p className="font-black text-neuro-navy">{addon.name}</p>
-                  <p className="mt-1 text-2xl font-black text-neuro-orange-ink">{addon.price}</p>
-                  <p className="mt-2 flex-1 text-sm text-gray-600">{addon.note}</p>
-                  {addon.href ? <Link href={addon.href} className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange-ink">Show it</Link> : null}
+            <h2 className="text-2xl font-black text-neuro-navy">Walk through each plan</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              {PLAN_NOTES.map((plan) => (
+                <div key={plan.name} className="flex flex-col rounded-2xl border border-black/5 p-4">
+                  <p className="font-black text-neuro-navy">{plan.name}</p>
+                  <p className="mt-1 text-2xl font-black text-neuro-orange-ink">{plan.price}</p>
+                  <p className="mt-2 flex-1 text-sm text-gray-600">{plan.note}</p>
+                  {plan.href ? <Link href={plan.href} className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-neuro-orange-ink">Show it</Link> : null}
                 </div>
               ))}
             </div>

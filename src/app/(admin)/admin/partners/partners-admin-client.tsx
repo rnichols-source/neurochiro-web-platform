@@ -81,7 +81,7 @@ export default function PartnersAdminClient({
                 <option value="annual">Annual</option>
               </select>
               <select name="status" className="min-h-11 rounded-xl border px-3">
-                <option value="trial">Trial</option>
+                <option value="trial">6-month minimum</option>
                 <option value="active">Active</option>
                 <option value="paused">Paused</option>
                 <option value="ended">Ended</option>
@@ -156,7 +156,7 @@ export default function PartnersAdminClient({
             <option value="weekly_adjustment">Weekly Adjustment guest spot</option>
             <option value="demo">Live Zoom demo</option>
             <option value="report">Quarterly results report</option>
-            <option value="lecture">Live lecture extra</option>
+            <option value="lecture">Live lecture or co-branded training</option>
           </select>
           <input name="period" required placeholder="January 2027 or Q1 2027" className="min-h-11 rounded-xl border px-3 text-sm" />
           <input name="date" type="date" className="min-h-11 rounded-xl border px-3 text-sm" />

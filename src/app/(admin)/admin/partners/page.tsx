@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { listAdminPartners, listAdminRequests, listPartnerEvents } from '@/lib/partners/member-flow-data'
 import { partnerEventKindLabel, partnerPlanLabel } from '@/lib/partners/member-flow'
+import { PARTNER_TIERS, partnerPlansSummary } from '@/lib/partners/offer'
 import PartnersAdminClient from './partners-admin-client'
 
 export const dynamic = 'force-dynamic'
@@ -18,6 +19,12 @@ export default async function AdminPartnersPage() {
         <div>
           <h1 className="font-heading text-2xl font-black text-[#1E2D3B]">Partners</h1>
           <p className="mt-1 text-sm text-gray-600">Add a partner, set the member deal, schedule events, and read doctor requests.</p>
+          <p className="mt-2 text-sm text-gray-600">{partnerPlansSummary()}</p>
+          <ul className="mt-2 space-y-1 text-sm text-gray-600">
+            {PARTNER_TIERS.map((tier) => (
+              <li key={tier.key}>{tier.name}: {tier.bestFor}</li>
+            ))}
+          </ul>
         </div>
         <Link href="/admin/partners/email" className="inline-flex min-h-11 items-center rounded-xl bg-[#1E2D3B] px-4 text-sm font-bold text-white">
           Monthly doctor email

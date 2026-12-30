@@ -116,7 +116,7 @@ test('saved this year sums the calendar year against the membership goal', () =>
 })
 
 test('disclosure copy names the paid relationship', () => {
-  assert.match(disclosureText('anchor'), /^Category Lock partner · Paid partner/)
+  assert.match(disclosureText('anchor'), /^Category Owner · Paid partner/)
   assert.match(disclosureText('ally'), /^NeuroChiro Partner · Paid partner/)
   assert.match(disclosureText('founding'), /^NeuroChiro Partner · Paid partner/)
   assert.match(disclosureText('performance'), /^NeuroChiro Partner · Paid partner/)

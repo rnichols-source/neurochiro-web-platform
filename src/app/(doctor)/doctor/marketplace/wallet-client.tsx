@@ -78,7 +78,7 @@ export default function SynapseWallet({ initial }: { initial: WalletData }) {
             <p className="font-bold text-[#1E2D3B]">{request.category}</p>
             <p className="mt-1 text-sm text-gray-600">{request.description}</p>
             <p className="mt-2 text-xs text-gray-400">{request.budget} · {request.timeline} · {request.country}</p>
-            {request.firstLookUntil ? <p className="mt-1 text-xs text-gray-500">Category Lock partner first look until {new Date(request.firstLookUntil).toLocaleString()}</p> : null}
+            {request.firstLookUntil ? <p className="mt-1 text-xs text-gray-500">Category Owner first look until {new Date(request.firstLookUntil).toLocaleString()}</p> : null}
             <ul className="mt-3 space-y-2">
               {request.responses.map((response) => (
                 <li key={response.id} className="rounded-xl bg-[#F5F3EF] p-3 text-sm">
@@ -166,7 +166,7 @@ function RequestForm({ country, onDone }: { country: string; onDone: (message: s
       if (result.error) onDone(result.error);
       else {
         setDescription("");
-        onDone(result.firstLook ? "Request sent. The Category Lock partner in this category has 48 hours of first look." : "Request sent.");
+        onDone(result.firstLook ? "Request sent. The Category Owner in this category has 48 hours of first look." : "Request sent.");
       }
     }}>
       <select value={category} onChange={(event) => setCategory(event.target.value)} className="min-h-11 rounded-xl border px-3">

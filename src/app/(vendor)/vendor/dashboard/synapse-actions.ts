@@ -4,7 +4,7 @@ import { createServerSupabase } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { categoryByKey } from '@/lib/synapse/categories'
 import { isSynapseCountry, marketplaceCountry, type SynapseCountry } from '@/lib/synapse/config'
-import { PARTNER_EXTRAS } from '@/lib/partners/offer'
+import { PARTNER_TIERS } from '@/lib/partners/offer'
 import { vendorDemand, type VendorDemand } from '@/lib/synapse/demand'
 import { anchorFeeCents } from '@/lib/synapse/fees'
 import { asLooseDb, asRow, asRows, type PostgrestError } from '@/lib/synapse/loose-db'
@@ -100,7 +100,7 @@ export async function loadVendorSynapse(): Promise<VendorSynapse | { error: stri
       seat: null,
       requests: [],
       demand,
-      addons: PARTNER_EXTRAS.map((extra) => ({ key: extra.name, label: extra.name, price: extra.price })),
+      addons: PARTNER_TIERS.map((tier) => ({ key: tier.name, label: tier.name, price: tier.key === 'category-owner' ? `${tier.annualPrice} / year` : `${tier.monthlyPrice} / month` })),
       schemaReady: false,
     }
   }
@@ -220,7 +220,7 @@ export async function loadVendorSynapse(): Promise<VendorSynapse | { error: stri
       }
     }),
     demand,
-    addons: PARTNER_EXTRAS.map((extra) => ({ key: extra.name, label: extra.name, price: extra.price })),
+    addons: PARTNER_TIERS.map((tier) => ({ key: tier.name, label: tier.name, price: tier.key === 'category-owner' ? `${tier.annualPrice} / year` : `${tier.monthlyPrice} / month` })),
     schemaReady: true,
   }
 }
@@ -307,5 +307,5 @@ export async function startAddonCheckout(addonKey: string) {
   const who = await vendorId()
   if ('error' in who) return who
   void addonKey
-  return { error: 'Optional extras are arranged on a partnership call. Book a 15-minute call from the partner pricing page.' }
+  return { error: 'Partner plans are arranged on a partnership call. Book a 15-minute call from the partner pricing page.' }
 }

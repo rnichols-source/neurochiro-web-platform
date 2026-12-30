@@ -57,7 +57,7 @@ export default async function DemoReportPage({ params }: { params: Promise<{ tie
           </div>
           <p className="mt-6 flex items-start gap-2 rounded-2xl bg-white p-4 text-sm text-gray-700">
             <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-neuro-orange" />
-            NeuroChiro Partner includes 1 results report each quarter from your tracking link, showing clicks and doctor requests.
+            Every partner plan includes live click and lead tracking in the partner portal, plus a quarterly summary.
           </p>
         </main>
         <Footer />

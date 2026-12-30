@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { saveVendorPerk } from './synapse-actions'
 import { savePartnerAsset, savePartnerPage } from './partner-actions'
 import { partnerDeliverableLabel, partnerEventKindLabel, partnerPlanLabel, trackingUrl } from '@/lib/partners/member-flow'
+import { partnerPlansSummary } from '@/lib/partners/offer'
 import type { PartnerDeliverableView, PartnerEventView } from '@/lib/partners/member-flow'
 
 type Home = {
@@ -59,7 +60,7 @@ export default function PartnerHome({ data, infoRequests }: { data: Home; infoRe
       <section className="rounded-2xl bg-white p-5">
         <h2 className="font-heading text-lg font-black">Plan</h2>
         <p className="mt-2 text-sm">{partnerPlanLabel(data.plan, data.planStatus)}</p>
-        <p className="mt-1 text-sm text-gray-600">NeuroChiro Partner is $500 a month or $5,000 a year. Billing questions go to Dr. Ray.</p>
+        <p className="mt-1 text-sm text-gray-600">{partnerPlansSummary()} Billing questions go to Dr. Ray.</p>
         {data.slug ? (
           <p className="mt-3 text-sm">
             Tracking link:{' '}
@@ -116,7 +117,7 @@ export default function PartnerHome({ data, infoRequests }: { data: Home; infoRe
 
       <section className="rounded-2xl bg-white p-5">
         <h2 className="font-heading text-lg font-black">Your schedule</h2>
-        {data.deliverables.length === 0 ? <p className="mt-2 text-sm text-gray-500">Dr. Ray will add your email feature, social posts, Live spot, demo, and report here.</p> : (
+        {data.deliverables.length === 0 ? <p className="mt-2 text-sm text-gray-500">Dr. Ray will add the items in your plan here, such as the monthly email listing, social posts, Live spot, demo, and quarterly summary.</p> : (
           <ul className="mt-3 space-y-2">
             {data.deliverables.map((item) => (
               <li key={item.id} className="rounded-xl bg-[#F5F3EF] p-3 text-sm">

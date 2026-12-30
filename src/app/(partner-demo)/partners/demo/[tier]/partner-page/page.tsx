@@ -44,7 +44,7 @@ export default async function DemoPartnerPage({ params }: { params: Promise<{ ti
                   <span className="text-[10px] font-black uppercase tracking-[0.2em] text-neuro-orange">{p.category}</span>
                   {isPartner ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-neuro-orange/20 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-neuro-orange">
-                      <Star className="h-3 w-3" /> NeuroChiro Partner
+                      <Star className="h-3 w-3" /> {tier.name}
                     </span>
                   ) : null}
                   {tier.doctorTested ? (

@@ -6,9 +6,9 @@ export default function PreviewPartnerPortalPage() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-[10px] font-black uppercase tracking-widest text-[#D66829]">NeuroChiro Partner</p>
+        <p className="text-[10px] font-black uppercase tracking-widest text-[#D66829]">Growth Partner · example</p>
         <h1 className="font-heading text-3xl font-black">Partner portal</h1>
-        <p className="mt-2 text-sm text-gray-600">Your page, member perk, schedule, doctor requests, and results.</p>
+        <p className="mt-2 text-sm text-gray-600">Example screen. Your page, member perk, schedule, doctor requests, and results. Summit Supplements is a made-up partner.</p>
       </header>
       <section className="grid gap-3 md:grid-cols-3">
         <Stat label="Page views" value="No live count on this example" />

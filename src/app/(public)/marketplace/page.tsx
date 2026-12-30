@@ -46,7 +46,7 @@ export default function MarketplacePage() {
           ) : activeSeats === 0 ? (
             <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">
               Partner perks are coming. Want to be one of our first partners?{" "}
-              <Link href="/marketplace/pricing" className="font-bold text-[#B4501A] underline">See the partner package</Link>
+              <Link href="/marketplace/pricing" className="font-bold text-[#B4501A] underline">See the partner plans</Link>
             </p>
           ) : (
             <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">

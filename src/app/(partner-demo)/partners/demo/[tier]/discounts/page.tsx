@@ -32,7 +32,7 @@ export default async function DemoDiscountsPage({ params }: { params: Promise<{ 
         <section className="bg-[#F5F3EF] px-6 pb-16 pt-32">
           <div className="mx-auto max-w-3xl text-center">
             <ExampleBadge className="mb-4" />
-            <p className="mb-4 text-[10px] font-black uppercase tracking-[0.4em] text-[#D66829]">NeuroChiro Synapse</p>
+            <p className="mb-4 text-[10px] font-black uppercase tracking-[0.4em] text-[#D66829]">NeuroChiro partners</p>
             <h1 className="mb-4 font-heading text-4xl font-black text-[#1E2D3B] md:text-6xl">Member Discounts</h1>
             <p className="mx-auto mb-4 max-w-xl text-lg text-gray-600">Members get exclusive discounts from vetted NeuroChiro partners.</p>
             <p className="mx-auto mb-8 max-w-xl text-lg text-gray-600">4 active seats across 4 categories.</p>
