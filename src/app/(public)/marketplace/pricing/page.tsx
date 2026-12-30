@@ -5,20 +5,19 @@ import { partnerNetworkCount } from "@/lib/partners/member-count";
 import {
   PARTNER_CALL_CTA,
   PARTNER_CALL_URL,
-  PARTNER_EXTRAS,
   PARTNER_HEADLINE,
-  PARTNER_INCLUDES,
   PARTNER_INTRO,
-  PARTNER_PACKAGE,
   PARTNER_PROTECT,
   PARTNER_SUBHEAD,
   PARTNER_TERMS,
+  PARTNER_TIERS,
+  partnerLockNote,
   partnerNetworkLabel,
 } from "@/lib/partners/offer";
 
 export const metadata: Metadata = {
   title: "Partner with NeuroChiro | NeuroChiro",
-  description: "One package for brands that want to reach nervous system chiropractors. NeuroChiro Partner is $500 a month, or $5,000 a year paid up front.",
+  description: "Three partner plans for brands that want to reach nervous system chiropractors. Portal Partner starts at $250 a month. Growth Partner is $750 a month. Category Owner is $20,000 a year.",
   alternates: { canonical: "https://www.neurochiro.co/marketplace/pricing" },
 };
 
@@ -42,7 +41,7 @@ export default async function MarketplacePricingPage() {
 
   return (
     <div className="min-h-dvh bg-neuro-cream">
-      <main data-nc-partner-pricing="ready" className="mx-auto max-w-5xl px-5 pb-20 pt-28">
+      <main data-nc-partner-pricing="ready" className="mx-auto max-w-6xl px-5 pb-20 pt-28">
         <p className="text-xs font-black uppercase tracking-widest text-neuro-orange-ink">NeuroChiro partners</p>
         <h1 className="mt-2 text-4xl font-black text-neuro-navy md:text-5xl">{PARTNER_HEADLINE}</h1>
         <p className="mt-3 text-xl font-bold text-neuro-orange-ink md:text-2xl">{PARTNER_SUBHEAD}</p>
@@ -53,43 +52,69 @@ export default async function MarketplacePricingPage() {
         </div>
 
         <p className="mt-6 max-w-3xl text-gray-600">{PARTNER_INTRO}</p>
+        <p className="mt-3 max-w-3xl text-sm font-bold text-neuro-navy">{partnerLockNote(networkCount)}</p>
 
-        <article className="mt-10 rounded-3xl bg-white p-6 shadow-lg ring-4 ring-neuro-orange-ink md:p-8">
-          <p className="text-[11px] font-black uppercase tracking-widest text-gray-500">One package</p>
-          <h2 className="mt-1 text-3xl font-black text-neuro-navy">{PARTNER_PACKAGE.name}</h2>
-          <p className="mt-2 max-w-2xl text-gray-600">{PARTNER_PACKAGE.summary}</p>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl bg-neuro-cream p-5">
-              <p className="text-4xl font-black text-neuro-orange-ink">
-                {PARTNER_PACKAGE.monthlyPrice}
-                <span className="text-sm font-bold text-gray-500">{PARTNER_PACKAGE.monthlyPer}</span>
+        <section className="mt-10 grid gap-6 lg:grid-cols-3" aria-label="Partner plans">
+          {PARTNER_TIERS.map((tier) => (
+            <article
+              key={tier.key}
+              id={tier.key}
+              className={`flex flex-col rounded-3xl bg-white p-6 ${tier.recommended ? "shadow-lg ring-4 ring-neuro-orange-ink" : "border border-black/5"}`}
+            >
+              <p className="text-[11px] font-black uppercase tracking-widest text-gray-500">
+                {tier.recommended ? "Main plan" : tier.key === "category-owner" ? "Own your lane" : "Always on"}
               </p>
-              <p className="mt-1 text-sm font-bold text-neuro-navy">{PARTNER_PACKAGE.monthlyNote}</p>
-            </div>
-            <div className="rounded-2xl bg-neuro-cream p-5">
-              <p className="text-4xl font-black text-neuro-orange-ink">
-                {PARTNER_PACKAGE.annualPrice}
-                <span className="text-sm font-bold text-gray-500">{PARTNER_PACKAGE.annualPer}</span>
-              </p>
-              <p className="mt-1 text-sm font-bold text-neuro-navy">{PARTNER_PACKAGE.annualNote}</p>
-            </div>
-          </div>
+              <h2 className="mt-1 text-2xl font-black text-neuro-navy">{tier.name}</h2>
+              <p className="mt-2 text-sm text-gray-600">{tier.bestFor}</p>
 
-          <p className="mt-8 text-xs font-black uppercase tracking-widest text-neuro-navy">What is included</p>
-          <ul className="mt-4 space-y-3">
-            {PARTNER_INCLUDES.map((item) => (
-              <li key={item.detail} className="grid gap-1 rounded-2xl border border-black/5 p-4 sm:grid-cols-[10rem_1fr] sm:items-start">
-                <span className="text-xs font-black uppercase tracking-widest text-neuro-orange-ink">{item.cadence}</span>
-                <span className="text-sm text-gray-700">{item.detail}</span>
-              </li>
-            ))}
-          </ul>
+              <div className="mt-5 rounded-2xl bg-neuro-cream p-4">
+                {tier.key === "category-owner" ? (
+                  <>
+                    <p className="text-3xl font-black text-neuro-orange-ink">
+                      {tier.annualPrice}
+                      <span className="text-sm font-bold text-gray-500">{tier.annualPer}</span>
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-neuro-navy">{tier.monthlyPrice} a month, paid annually</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-3xl font-black text-neuro-orange-ink">
+                      {tier.monthlyPrice}
+                      <span className="text-sm font-bold text-gray-500">{tier.monthlyPer}</span>
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-neuro-navy">{tier.monthlyNote}</p>
+                    <p className="mt-3 text-2xl font-black text-neuro-orange-ink">
+                      {tier.annualPrice}
+                      <span className="text-sm font-bold text-gray-500">{tier.annualPer}</span>
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-neuro-navy">{tier.annualNote}</p>
+                  </>
+                )}
+              </div>
 
-          <div className="mt-6 max-w-md">
-            <CallButton primary />
-          </div>
-        </article>
+              <p className="mt-6 text-xs font-black uppercase tracking-widest text-neuro-navy">What is included</p>
+              {tier.includesLead ? <p className="mt-3 text-sm font-bold text-neuro-navy">{tier.includesLead}</p> : null}
+              <ul className="mt-3 flex-1 space-y-2 text-sm text-gray-700">
+                {tier.includes.map((item) => (
+                  <li key={item} className="flex gap-2">
+                    <span aria-hidden className="font-black text-neuro-orange-ink">+</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <ul className="mt-5 space-y-1 text-xs text-gray-600">
+                {tier.terms.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+
+              <div className="mt-6">
+                <CallButton primary={tier.recommended} />
+              </div>
+            </article>
+          ))}
+        </section>
 
         <section className="mt-10 rounded-3xl bg-white p-6 md:p-8">
           <h2 className="text-2xl font-black text-neuro-navy">Simple terms</h2>
@@ -98,41 +123,6 @@ export default async function MarketplacePricingPage() {
               <li key={item} className="flex gap-2"><span aria-hidden className="font-black text-neuro-orange-ink">+</span><span>{item}</span></li>
             ))}
           </ul>
-        </section>
-
-        <section id="optional-extras" className="mt-10 rounded-3xl bg-white p-6 md:p-8">
-          <h2 className="text-2xl font-black text-neuro-navy">Optional extras, only if you want them</h2>
-          <div className="mt-5 space-y-4 md:hidden">
-            {PARTNER_EXTRAS.map((extra) => (
-              <article key={extra.name} className="rounded-2xl border border-black/5 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="font-black text-neuro-navy">{extra.name}</h3>
-                  <p className="shrink-0 font-black text-neuro-orange-ink">{extra.price}</p>
-                </div>
-                <p className="mt-2 text-sm text-gray-700">{extra.detail}</p>
-              </article>
-            ))}
-          </div>
-          <div className="mt-5 hidden overflow-x-auto md:block">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-black/10 text-xs font-black uppercase tracking-widest text-gray-500">
-                  <th className="py-3 pr-4">Extra</th>
-                  <th className="py-3 pr-4">What it is</th>
-                  <th className="py-3">Price</th>
-                </tr>
-              </thead>
-              <tbody>
-                {PARTNER_EXTRAS.map((extra) => (
-                  <tr key={extra.name} className="border-b border-black/5 align-top">
-                    <td className="py-4 pr-4 font-black text-neuro-navy">{extra.name}</td>
-                    <td className="py-4 pr-4 text-gray-700">{extra.detail}</td>
-                    <td className="py-4 font-black text-neuro-orange-ink">{extra.price}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </section>
 
         <section className="mt-10 rounded-3xl bg-white p-6 md:p-8">

@@ -14,6 +14,7 @@ export default function PartnerPreviewHub() {
     <div className="space-y-4">
       <h1 className="font-heading text-3xl font-black">Partner flow preview</h1>
       <p className="text-sm text-gray-600">{PREVIEW_BANNER}</p>
+      <p className="text-sm text-gray-600">These screens show a sample Growth Partner flow. There are no live partners yet.</p>
       <ul className="space-y-2">
         {LINKS.map((link) => (
           <li key={link.href}>

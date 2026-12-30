@@ -61,7 +61,7 @@ export default async function VendorProfilePage({ params, searchParams }: { para
   const vendor = await getVendorBySlug(slug);
 
   if (!vendor) {
-    // A company we have not partnered with yet (inactive record): send visitors to the partner package.
+    // A company we have not partnered with yet (inactive record): send visitors to the partner plans.
     const { data: hidden } = await createAdminClient().from('vendors').select('id').eq('slug', slug).limit(1);
     if (hidden && hidden.length > 0) redirect('/marketplace/pricing');
     notFound();

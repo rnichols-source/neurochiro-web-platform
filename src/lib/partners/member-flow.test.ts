@@ -17,6 +17,8 @@ test('event and plan labels stay plain', () => {
   assert.equal(partnerEventKindLabel('weekly_adjustment'), 'The Weekly Adjustment')
   assert.equal(partnerDeliverableLabel('email_feature'), 'Monthly email feature')
   assert.equal(partnerPlanLabel('annual', 'active'), 'Annual · active')
+  assert.equal(partnerPlanLabel('monthly', 'trial'), 'Monthly · 6-month minimum')
+  assert.equal(partnerDeliverableLabel('lecture'), 'Live lecture or co-branded training')
   assert.equal(trackingUrl('summit-supplements'), 'https://www.neurochiro.co/go/partner/summit-supplements')
   assert.equal(slugifyPartnerName('Summit Supplements'), 'summit-supplements')
 })

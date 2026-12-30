@@ -5,7 +5,7 @@ import Link from "next/link";
 import Footer from "@/components/landing/Footer";
 import { SYNAPSE_COUNTRIES, COUNTRY_LABELS } from "@/lib/synapse/config";
 import { SYNAPSE_CATEGORIES } from "@/lib/synapse/categories";
-import { PARTNER_CALL_CTA, PARTNER_CALL_URL, PARTNER_PACKAGE } from "@/lib/partners/offer";
+import { PARTNER_CALL_CTA, PARTNER_CALL_URL, partnerPlansSummary } from "@/lib/partners/offer";
 import { submitSynapseApplication } from "./actions";
 
 export default function ApplyPage() {
@@ -36,10 +36,10 @@ export default function ApplyPage() {
     <div className="min-h-dvh bg-[#F5F3EF]">
       <div className="px-4 pb-16 pt-24">
         <form onSubmit={onSubmit} className="mx-auto max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-xs font-black uppercase tracking-widest text-[#B4501A]">{PARTNER_PACKAGE.name}</p>
+          <p className="text-xs font-black uppercase tracking-widest text-[#B4501A]">NeuroChiro partners</p>
           <h1 className="font-heading text-3xl font-black text-[#1E2D3B]">Apply as a partner</h1>
           <p className="text-sm text-gray-600">
-            One package: {PARTNER_PACKAGE.monthlyPrice} a month, or {PARTNER_PACKAGE.annualPrice} a year paid up front. No payment now. The fastest next step is a 15-minute partnership call.
+            {partnerPlansSummary()} No payment now. The fastest next step is a 15-minute partnership call.
           </p>
           <a
             href={PARTNER_CALL_URL}
@@ -69,7 +69,7 @@ export default function ApplyPage() {
           <button type="submit" disabled={pending} className="min-h-11 w-full rounded-xl bg-[#D66829] font-bold text-white disabled:opacity-60">
             {pending ? "Sending..." : "Submit application"}
           </button>
-          <Link href="/marketplace/pricing" className="block text-center text-sm font-bold text-[#B4501A]">Read the partner package</Link>
+          <Link href="/marketplace/pricing" className="block text-center text-sm font-bold text-[#B4501A]">Read the partner plans</Link>
         </form>
       </div>
       <Footer />

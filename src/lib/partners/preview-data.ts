@@ -6,7 +6,7 @@
 import type { PartnerCard, PartnerDeliverableView, PartnerEventView } from './member-flow.ts'
 import type { MonthlyEmailDraft } from './monthly-email.ts'
 
-export const PREVIEW_BANNER = 'Example screens for review. Summit Supplements and Northline Tables are made-up partners. Nothing here is a live listing.'
+export const PREVIEW_BANNER = 'Example screens for review. Summit Supplements and Northline Tables are made-up partners. Nothing here is a live listing. There are no live partners yet.'
 
 export const PREVIEW_PARTNERS: PartnerCard[] = [
   {

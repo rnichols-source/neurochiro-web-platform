@@ -39,14 +39,14 @@ export function partnerDeliverableLabel(kind: string): string {
   if (kind === 'weekly_adjustment') return 'Weekly Adjustment guest spot'
   if (kind === 'demo') return 'Live Zoom demo'
   if (kind === 'report') return 'Quarterly results report'
-  if (kind === 'lecture') return 'Live lecture extra'
+  if (kind === 'lecture') return 'Live lecture or co-branded training'
   return 'Partner deliverable'
 }
 
 export function partnerPlanLabel(plan: string | null | undefined, status: string | null | undefined): string {
   const cadence = plan === 'annual' ? 'Annual' : plan === 'monthly' ? 'Monthly' : 'Plan not set'
   const state =
-    status === 'trial' ? 'trial' :
+    status === 'trial' ? '6-month minimum' :
     status === 'active' ? 'active' :
     status === 'paused' ? 'paused' :
     status === 'ended' ? 'ended' :

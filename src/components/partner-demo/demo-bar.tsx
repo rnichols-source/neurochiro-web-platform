@@ -24,7 +24,7 @@ export default function DemoBar({ tier, page }: { tier: DemoTier; page: DemoPage
             <p className="mt-1 text-sm leading-snug text-white/90">{talkTrack(tier, page)}</p>
           </div>
           <nav className="flex shrink-0 flex-wrap items-center gap-2 text-sm font-bold" aria-label="Walkthrough">
-            <Link href="/partners/demo" className="inline-flex min-h-11 items-center rounded-xl bg-white/10 px-3">The package</Link>
+            <Link href="/partners/demo" className="inline-flex min-h-11 items-center rounded-xl bg-white/10 px-3">The plans</Link>
             {prev ? (
               <Link href={demoHref(tier.key, prev)} className="inline-flex min-h-11 items-center rounded-xl bg-white/10 px-3">
                 Back: {PAGE_INFO[prev].label}
@@ -35,7 +35,7 @@ export default function DemoBar({ tier, page }: { tier: DemoTier; page: DemoPage
                 Next: {PAGE_INFO[next].label}
               </Link>
             ) : (
-              <Link href="/partners/demo#packages" className="inline-flex min-h-11 items-center rounded-xl bg-[#D66829] px-3">Done: back to the package</Link>
+              <Link href="/partners/demo#packages" className="inline-flex min-h-11 items-center rounded-xl bg-[#D66829] px-3">Done: back to the plans</Link>
             )}
           </nav>
         </div>

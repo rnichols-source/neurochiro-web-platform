@@ -90,13 +90,13 @@ export async function approveSeat(input: {
 }) {
   await checkAdminAuth()
   void input
-  return { error: 'New partner seats are closed on the 15-minute partnership call. Stripe prices for NeuroChiro Partner ($500 a month or $5,000 a year) still need to be added before a checkout link can be sent. Old Ally and Anchor prices are not used.', url: null as string | null, feeCents: null as number | null }
+  return { error: 'New partner seats are closed on the 15-minute partnership call. Stripe prices for Portal Partner ($250 a month or $2,500 a year), Growth Partner ($750 a month or $7,500 a year), and Category Owner ($20,000 a year) still need to be added before a checkout link can be sent. Old Ally and Anchor prices are not used.', url: null as string | null, feeCents: null as number | null }
 }
 
 export async function createSeatCheckout(seatId: string) {
   await checkAdminAuth()
   void seatId
-  return { error: 'Partner checkout is paused. Close new partners on the 15-minute partnership call. Stripe prices for NeuroChiro Partner ($500 a month or $5,000 a year) still need to be added before a checkout link can be sent. Old Ally and Anchor prices are not used.', url: null as string | null }
+  return { error: 'Partner checkout is paused. Close new partners on the 15-minute partnership call. Stripe prices for Portal Partner ($250 a month or $2,500 a year), Growth Partner ($750 a month or $7,500 a year), and Category Owner ($20,000 a year) still need to be added before a checkout link can be sent. Old Ally and Anchor prices are not used.', url: null as string | null }
 }
 
 export async function setSeatStatus(seatId: string, status: SeatStatus) {

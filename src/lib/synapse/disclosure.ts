@@ -1,14 +1,14 @@
 /**
  * Member-facing partner labels. They use the package name on /marketplace/pricing.
  * Internal seat tiers still exist for older records: 'ally', 'anchor', 'founding',
- * and 'performance'. Public copy now says NeuroChiro Partner, or Category Lock
- * partner when a lane is locked.
+ * and 'performance'. Public copy now says NeuroChiro Partner, or Category Owner
+ * when a lane is locked.
  */
 export type PartnerTierKind = 'anchor' | 'ally' | 'founding' | 'performance' | 'partner'
 export type DisclosureKind = PartnerTierKind | 'sponsored' | 'proof-panel'
 
 export function partnerTierLabel(kind: PartnerTierKind): string {
-  if (kind === 'anchor') return 'Category Lock partner'
+  if (kind === 'anchor') return 'Category Owner'
   return 'NeuroChiro Partner'
 }
 
