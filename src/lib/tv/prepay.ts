@@ -1,8 +1,8 @@
 /**
  * NeuroChiro TV prepay reservations (Dr. Ray, Dec 8, 2026). Pure: safe in client code, server code and node tests.
  *
- * Before January 1, 2027 an office reserves by paying today: the one-time setup or build fee plus its first billing
- * period. The plan term starts January 1, 2027 (midnight Eastern):
+ * Before January 1, 2027 an office reserves by paying today: the one-time setup or build fee, $199 for each extra TV,
+ * plus its first billing period. The plan term starts January 1, 2027 (midnight Eastern):
  *   Annual:  the first year covers Jan 1, 2027 to Jan 1, 2028. The next charge is Jan 1, 2028.
  *   Monthly: the first month is January 2027. The next charge is Feb 1, 2027.
  * Extra TVs follow the same rule. Nothing is charged for December.
@@ -47,7 +47,7 @@ export function prepaidLineName(tierLabel: string, billing: TvBilling, extra = f
 }
 
 export const TV_RESERVE_HEADLINE = 'Reserve today. Your plan starts January 1, 2027.'
-export const TV_SHIPS_COPY = 'Your player box ships in late December so it is ready by launch.'
+export const TV_SHIPS_COPY = 'We ship your player box directly to your US office and send tracking when it ships.'
 export const TV_REFUND_COPY = 'Cancel before January 1, 2027 for a full refund.'
 
 /** "Next charge: $290 on January 1, 2028." for the plan card and the checkout page. */

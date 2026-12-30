@@ -171,7 +171,7 @@ export function tvPromoCopy(foundingOpen: boolean, now: Date = new Date()): TvPr
   const priceLead = foundingOpen
     ? `Founding price for the first ${TV_FOUNDING_CAP} offices: ${TIER_LABEL.branded} ${dollars(basic)}/mo or ${TIER_LABEL.custom} ${dollars(custom)}/mo for members.`
     : `Member price: ${TIER_LABEL.branded} ${dollars(basic)}/mo or ${TIER_LABEL.custom} ${dollars(custom)}/mo.`
-  const setup = `Setup is ${dollars(setupBasic)} for ${TIER_LABEL.branded} and ${dollars(setupCustom)} for ${TIER_LABEL.custom}.`
+  const setup = `Setup is ${dollars(setupBasic)} for ${TIER_LABEL.branded} and ${dollars(setupCustom)} for ${TIER_LABEL.custom}. Each extra TV has an additional ${dollars(TV_PRICES.extraScreenSetup)} one-time setup fee.`
   return {
     banner: `NeuroChiro TV ${when}. ${offer}`,
     bannerCta: 'See NeuroChiro TV',

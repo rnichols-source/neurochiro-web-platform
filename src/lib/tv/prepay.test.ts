@@ -19,19 +19,31 @@ test('the subscription first bills when the prepaid period ends: Jan 1, 2028 ann
 
 test('today = one-time fee + first period, next = one period, for each audience (founding)', () => {
   const cases = [
-    ['member', 'annual', 'branded', 389, 290],
-    ['member', 'monthly', 'branded', 128, 29],
-    ['member', 'annual', 'custom', 1239, 990],
-    ['member', 'monthly', 'custom', 348, 99],
-    ['nonmember', 'annual', 'branded', 689, 490],
-    ['nonmember', 'monthly', 'branded', 248, 49],
-    ['nonmember', 'annual', 'custom', 1889, 1490],
-    ['nonmember', 'monthly', 'custom', 548, 149],
+    ['member', 'annual', 'branded', 539, 290],
+    ['member', 'monthly', 'branded', 278, 29],
+    ['member', 'annual', 'custom', 1339, 990],
+    ['member', 'monthly', 'custom', 448, 99],
+    ['nonmember', 'annual', 'branded', 789, 490],
+    ['nonmember', 'monthly', 'branded', 348, 49],
+    ['nonmember', 'annual', 'custom', 1989, 1490],
+    ['nonmember', 'monthly', 'custom', 648, 149],
   ] as const
   for (const [audience, billing, tier, today, next] of cases) {
     const q = tvQuote({ tier, audience, billing, screens: 1, founding: true })
     assert.equal(q.dueTodayDollars, today, `${audience} ${billing} ${tier} today`)
     assert.equal(q.recurringDollars, next, `${audience} ${billing} ${tier} next`)
+    assert.equal(q.lines.some((l) => l.key === 'setup_extra_screen'), false)
+  }
+})
+
+test('prepay due today includes $199 for each extra TV, once, on monthly and annual', () => {
+  for (const billing of ['monthly', 'annual'] as const) {
+    const one = tvQuote({ tier: 'custom', audience: 'member', billing, screens: 1, founding: true })
+    const three = tvQuote({ tier: 'custom', audience: 'member', billing, screens: 3, founding: true })
+    assert.equal(one.lines.filter((l) => l.key === 'setup_extra_screen').length, 0)
+    assert.equal(three.lines.find((l) => l.key === 'setup_extra_screen')?.quantity, 2)
+    assert.equal(three.oneTimeDollars, one.oneTimeDollars + 199 * 2)
+    assert.equal(three.dueTodayDollars, three.recurringDollars + three.oneTimeDollars)
   }
 })
 

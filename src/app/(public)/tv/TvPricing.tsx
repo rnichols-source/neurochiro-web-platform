@@ -207,7 +207,7 @@ export function TvPricing({
           </button>
         </div>
         <p className="text-center text-sm text-gray-600">
-          Extra TVs in the same office are {dollars(extraRate)}{period} each, with their own player box. The one-time fee is charged once per office.
+          Extra TVs in the same office are {dollars(extraRate)}{period} each, with their own player box. Each extra TV has an additional {dollars(TV_PRICES.extraScreenSetup)} one-time setup fee.
           {billing === 'annual' ? ' Pay once a year and get 2 months free.' : ' Switch to annual to get 2 months free.'}
         </p>
       </div>
@@ -252,6 +252,7 @@ export function TvPricing({
               <p className={`mt-1 text-sm ${muted}`}>
                 {tvCardPriceLine({ tier, audience, founding: foundingNow, billing })}
                 {` Plus a ${dollars(TV_PRICES.oneTime[tier][audience])} one-time ${tier === 'branded' ? 'setup fee' : 'build fee'}.`}
+                {screens > 1 ? ` Each extra TV has an additional ${dollars(TV_PRICES.extraScreenSetup)} one-time setup fee.` : ''}
               </p>
               {ANNUAL_BILLING_OPEN ? (
                 <div className={`mt-4 rounded-2xl p-3 text-sm ${featured ? 'bg-white/10' : 'bg-neuro-cream'}`} data-tv-annual-option>
@@ -299,8 +300,8 @@ export function TvPricing({
                 </p>
                 <p className={`mt-1 text-xs ${featured ? 'text-white/70' : 'text-gray-600'}`}>
                   {prepay
-                    ? `Covers ${billing === 'annual' ? 'your first year, Jan 1, 2027 to Jan 1, 2028' : 'your first month, January 2027'}, plus the one-time ${tier === 'branded' ? 'setup' : 'build'} fee. ${nextChargeLine(quote.recurringDollars, billing)} Nothing is charged for December.`
-                    : `First ${billing === 'annual' ? 'year' : 'month'} plus the one-time ${tier === 'branded' ? 'setup' : 'build'} fee (${ONE_TIME_LABEL[tier].toLowerCase()}). ${nextChargeLine(quote.recurringDollars, billing)} Cancel any time.`}
+                    ? `Covers ${billing === 'annual' ? 'your first year, Jan 1, 2027 to Jan 1, 2028' : 'your first month, January 2027'}, plus the one-time ${tier === 'branded' ? 'setup' : 'build'} fee${screens > 1 ? ` and the extra TV setup fee` : ''}. ${nextChargeLine(quote.recurringDollars, billing)} Nothing is charged for December.`
+                    : `First ${billing === 'annual' ? 'year' : 'month'} plus the one-time ${tier === 'branded' ? 'setup' : 'build'} fee (${ONE_TIME_LABEL[tier].toLowerCase()})${screens > 1 ? ` and the extra TV setup fee` : ''}. ${nextChargeLine(quote.recurringDollars, billing)} Cancel any time.`}
                 </p>
               </div>
 

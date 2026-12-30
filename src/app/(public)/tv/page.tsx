@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 
 const STEPS = [
   { icon: Tv, title: 'Pick your plan', body: 'Basic or Custom, annual or monthly. Reserve today, and your plan starts January 1, 2027.' },
-  { icon: Package, title: 'We ship the box', body: 'A small player box ships to your US office in late December, set up for you, so it is ready by launch. No apps, no logins, nothing to configure.' },
+  { icon: Package, title: 'We ship the box', body: 'We ship your player box directly to your US office and send tracking when it ships. It is set up for you. No apps, no logins, nothing to configure.' },
   { icon: Plug, title: 'Plug in', body: "Plug it into your TV's HDMI port and connect to Wi-Fi. That is the whole setup." },
   { icon: RefreshCw, title: 'It runs itself', body: 'A full loop of about 5 to 9 minutes plays all day and keeps itself fresh. There is nothing to download or schedule.' },
 ]
@@ -67,8 +67,8 @@ function buildFaq(prepay: boolean) {
     {
       q: 'When does NeuroChiro TV launch?',
       a: prepay
-        ? `${TV_LAUNCH_LABEL}. You can reserve your spot today. Your plan starts ${TV_PLAN_START_LABEL}, and your player box ships in late December so it is ready by launch.`
-        : `It launched on ${TV_LAUNCH_LABEL}. Pick a plan below and your player box ships right away.`,
+        ? `${TV_LAUNCH_LABEL}. You can reserve your spot today. Your plan starts ${TV_PLAN_START_LABEL}. We ship your player box directly to your US office and send tracking when it ships.`
+        : `It launched on ${TV_LAUNCH_LABEL}. Pick a plan below. We ship your player box directly to your US office and send tracking when it ships.`,
     },
     {
       q: 'What do I pay when I reserve?',
@@ -120,11 +120,11 @@ function buildFaq(prepay: boolean) {
     },
     {
       q: 'What is the one-time fee?',
-      a: `Every plan has a one-time fee, charged at checkout with your first month or year. Basic has a setup fee of ${dollars(f.oneTime.branded.member)} for members and ${dollars(f.oneTime.branded.nonmember)} for non-members. Custom has a build fee of ${dollars(f.oneTime.custom.member)} for members and ${dollars(f.oneTime.custom.nonmember)} for non-members. It covers your player box, shipping and getting your screen set up.`,
+      a: `Every plan has a one-time fee, charged at checkout with your first month or year. Basic has a setup fee of ${dollars(f.oneTime.branded.member)} for members and ${dollars(f.oneTime.branded.nonmember)} for non-members. Custom has a build fee of ${dollars(f.oneTime.custom.member)} for members and ${dollars(f.oneTime.custom.nonmember)} for non-members. Each extra TV has an additional ${dollars(f.extraScreenSetup)} one-time setup fee. It covers your player box, shipping and getting your screen set up.`,
     },
     {
       q: 'I have more than one TV.',
-      a: `Add them at checkout. Each extra TV in the same office is ${dollars(f.extraScreenMonthly)}/mo or ${dollars(f.extraScreenAnnual)}/yr and ships with its own player box. The one-time fee is charged once per office.`,
+      a: `Add them at checkout. Each extra TV in the same office is ${dollars(f.extraScreenMonthly)}/mo or ${dollars(f.extraScreenAnnual)}/yr and ships with its own player box. Each extra TV has an additional ${dollars(f.extraScreenSetup)} one-time setup fee.`,
     },
     {
       q: 'Is the content safe to show patients?',
@@ -327,11 +327,11 @@ export default async function NeuroChiroTvPage() {
           <div className="mt-10 grid gap-4 text-sm text-gray-700 md:grid-cols-3">
             <div className="rounded-2xl bg-white p-5 ring-1 ring-neuro-navy/10">
               <p className="font-black text-neuro-navy">One-time fee</p>
-              <p className="mt-1">Charged at checkout with your first month or year{prepay ? `, and refunded in full if you cancel before ${TV_PLAN_START_LABEL}` : ''}. Basic setup is {dollars(TV_PRICES.oneTime.branded.member)} for members, {dollars(TV_PRICES.oneTime.branded.nonmember)} for non-members. Custom build is {dollars(TV_PRICES.oneTime.custom.member)} for members, {dollars(TV_PRICES.oneTime.custom.nonmember)} for non-members.</p>
+              <p className="mt-1">Charged at checkout with your first month or year{prepay ? `, and refunded in full if you cancel before ${TV_PLAN_START_LABEL}` : ''}. Basic setup is {dollars(TV_PRICES.oneTime.branded.member)} for members, {dollars(TV_PRICES.oneTime.branded.nonmember)} for non-members. Custom build is {dollars(TV_PRICES.oneTime.custom.member)} for members, {dollars(TV_PRICES.oneTime.custom.nonmember)} for non-members. Each extra TV has an additional {dollars(TV_PRICES.extraScreenSetup)} one-time setup fee.</p>
             </div>
             <div className="rounded-2xl bg-white p-5 ring-1 ring-neuro-navy/10">
               <p className="font-black text-neuro-navy">Extra TVs</p>
-              <p className="mt-1">{dollars(TV_PRICES.extraScreenMonthly)}/mo or {dollars(TV_PRICES.extraScreenAnnual)}/yr for each extra TV in the same office. It ships with its own player box.</p>
+              <p className="mt-1">{dollars(TV_PRICES.extraScreenMonthly)}/mo or {dollars(TV_PRICES.extraScreenAnnual)}/yr for each extra TV in the same office. It ships with its own player box. Each extra TV has an additional {dollars(TV_PRICES.extraScreenSetup)} one-time setup fee.</p>
             </div>
             <div className="rounded-2xl bg-white p-5 ring-1 ring-neuro-navy/10">
               <p className="font-black text-neuro-navy">Join NeuroChiro later</p>

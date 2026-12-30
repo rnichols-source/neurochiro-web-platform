@@ -111,7 +111,7 @@ export async function startTvCheckout(input: { tier: string; screens: number; em
       },
       metadata: { ...meta, ...(userId ? { userId } : {}), ...(doctorId ? { doctorId } : {}), ...(viewer.practiceName ? { practiceName: viewer.practiceName.slice(0, 200) } : {}), ...(viewer.name ? { contactName: viewer.name.slice(0, 200) } : {}) },
       custom_text: {
-        shipping_address: { message: prepay ? `Your NeuroChiro TV player box ships here in late December so it is ready by ${TV_PLAN_START_LABEL}. Use your office address.` : 'Your NeuroChiro TV player box ships here. Use your office address.' },
+        shipping_address: { message: 'We ship your player box directly to your US office and send tracking when it ships. Use your office address.' },
         submit: { message: prepay ? prepayCheckoutMessage(quote.billing, quote.recurringDollars) : `Your first payment is the first ${quote.billing === 'annual' ? 'year' : 'month'} plus the one-time fee shown above. After payment you will get a short setup form for your practice details.` },
       },
       success_url: `${base}/tv/welcome?session_id={CHECKOUT_SESSION_ID}`,

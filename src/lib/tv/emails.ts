@@ -86,8 +86,7 @@ async function sendOwner(subject: string, body: string): Promise<boolean> {
 }
 
 function boxShipsCopy(): string {
-  if (isPrepayPeriod()) return `We set up your player box and ship it in late December to the US office address you gave at checkout, so it is ready by ${TV_PLAN_START_LABEL}. Shipping is US only.`
-  return 'We set up your player box and ship it to the US office address you gave at checkout. Shipping is US only.'
+  return 'We ship your player box directly to your US office and send tracking when it ships. Shipping is US only.'
 }
 
 /** Plan dates line for the welcome email during the prepay period. Empty after the plan start. */

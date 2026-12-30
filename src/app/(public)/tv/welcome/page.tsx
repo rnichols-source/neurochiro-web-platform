@@ -45,9 +45,7 @@ export default async function TvWelcomePage({ searchParams }: { searchParams: Pr
   }
 
   const prelaunch = isPrepayPeriod()
-  const ships = prelaunch
-    ? `We set up your player box and ship it in late December to the US office address you gave at checkout, so it is ready by ${TV_PLAN_START_LABEL}. Shipping is US only.`
-    : 'We set up your player box and ship it to the US office address you gave at checkout. Shipping is US only.'
+  const ships = 'We ship your player box directly to your US office and send tracking when it ships. Shipping is US only.'
   const dates = prelaunch
     ? `Your plan starts ${TV_PLAN_START_LABEL}. ${billing === 'monthly' ? `Today's payment covers January 2027, and your next charge is on ${TV_PREPAID_ENDS_LABEL.monthly}.` : billing === 'annual' ? `Today's payment covers January 1, 2027 to January 1, 2028, and your next charge is on ${TV_PREPAID_ENDS_LABEL.annual}.` : ''} Nothing is charged for December.`
     : null

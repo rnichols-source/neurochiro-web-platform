@@ -126,6 +126,7 @@ test('promo copy uses TV prices and dates, with no dashes, no cure, and neurochi
   assert.ok(open.priceLine.includes(dollars(TV_PRICES.annual.founding.custom)))
   assert.ok(open.priceLine.includes(dollars(TV_PRICES.oneTime.branded.member)))
   assert.ok(open.priceLine.includes(dollars(TV_PRICES.oneTime.custom.member)))
+  assert.ok(open.priceLine.includes(`Each extra TV has an additional ${dollars(TV_PRICES.extraScreenSetup)} one-time setup fee`))
   assert.ok(open.priceLine.includes(`${TV_PRICES.annual.founding.branded / TV_PRICES.monthly.founding.branded} times`))
   assert.equal(open.launchLine, `Launches ${TV_PLAN_START_LABEL}. Reserve now and your plan starts then.`)
   assert.ok(text.includes('neurochiro.co'))

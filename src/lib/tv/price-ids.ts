@@ -49,7 +49,8 @@ async function recurringAmount(priceId: string): Promise<{ cents: number; curren
  * Prepay reservation line items (before January 1, 2027). The recurring prices stay on the subscription (which
  * trials until the end of the prepaid period), and each recurring line is ALSO charged today once, as a one-time
  * line at the exact amount Stripe has on the recurring price, named with the prepaid dates. The setup or build fee
- * is charged today as usual. Throws if Stripe's amount does not match the page, so checkout never opens wrong.
+ * and any extra TV setup fees are charged today as usual, once. Throws if Stripe's amount does not match the page,
+ * so checkout never opens wrong.
  */
 export async function prepayCheckoutLineItems(quote: TvQuote): Promise<CheckoutLine[]> {
   const base = await checkoutLineItems(quote)

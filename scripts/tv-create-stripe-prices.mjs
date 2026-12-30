@@ -52,11 +52,17 @@ const PRICES = [
   { lookup: 'nctv_custom_nonmember_monthly_v2', product: P.customNon, cents: 19900, recurring: monthly, nick: 'NeuroChiro TV Custom, Non-Member, monthly' },
   { lookup: 'nctv_basic_nonmember_annual_v2', product: P.basicNon, cents: 69000, recurring: annual, nick: 'NeuroChiro TV Basic, Non-Member, annual' },
   { lookup: 'nctv_custom_nonmember_annual_v2', product: P.customNon, cents: 199000, recurring: annual, nick: 'NeuroChiro TV Custom, Non-Member, annual' },
-  // One time fees (unchanged amounts)
+  // Dec 8, 2026 one-time fees. Left active for older checkouts. Checkout now uses the Dec 30 v2 prices below.
   { lookup: 'nctv_basic_setup_member', product: P.box, cents: 9900, nick: 'NeuroChiro TV Basic setup, Member (one time)' },
   { lookup: 'nctv_basic_setup_nonmember', product: P.box, cents: 19900, nick: 'NeuroChiro TV Basic setup, Non-Member (one time)' },
   { lookup: 'nctv_custom_build_member', product: P.setupMember, cents: 24900, nick: 'NeuroChiro TV Custom build, Member (one time)' },
   { lookup: 'nctv_custom_build_nonmember', product: P.setupNon, cents: 39900, nick: 'NeuroChiro TV Custom build, Non-Member (one time)' },
+  // Dec 30, 2026 one-time fees. Already created in Stripe. Listed so a dry run reports them. Never create a second price.
+  { lookup: 'nctv_basic_setup_member_v2', product: P.box, cents: 24900, nick: 'NeuroChiro TV Basic setup, Member (one time, Dec 30)' },
+  { lookup: 'nctv_basic_setup_nonmember_v2', product: P.box, cents: 29900, nick: 'NeuroChiro TV Basic setup, Non-Member (one time, Dec 30)' },
+  { lookup: 'nctv_custom_build_member_v2', product: P.setupMember, cents: 34900, nick: 'NeuroChiro TV Custom build, Member (one time, Dec 30)' },
+  { lookup: 'nctv_custom_build_nonmember_v2', product: P.setupNon, cents: 49900, nick: 'NeuroChiro TV Custom build, Non-Member (one time, Dec 30)' },
+  { lookup: 'nctv_extra_screen_setup', product: 'prod_Vjk3ManUlQz7Vt', cents: 19900, nick: 'NeuroChiro TV Extra TV setup (one time)' },
   // Already exist at these amounts (unchanged); listed so a dry run reports them. Never create a second price.
   { lookup: 'nctv_extra_screen_monthly', product: 'prod_Vjk3ManUlQz7Vt', cents: 1900, recurring: monthly, nick: 'NeuroChiro TV Extra Screen, monthly' },
   { lookup: 'nctv_extra_screen_annual', product: 'prod_Vjk3ManUlQz7Vt', cents: 19000, recurring: annual, nick: 'NeuroChiro TV Extra Screen, annual' },
