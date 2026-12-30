@@ -11,8 +11,8 @@ const F = TV_PRICES.monthly.founding
 const FA = TV_PRICES.annual.founding
 const N = TV_PRICES.monthly.nonmemberFounding
 const NA = TV_PRICES.annual.nonmemberFounding
-const FOUNDING_LINE = `The first ${TV_FOUNDING_CAP} offices lock in the founding price, whether or not you are a NeuroChiro member. Members pay Basic $${n(F.branded)}/mo or $${n(FA.branded)}/yr and Custom $${n(F.custom)}/mo or $${n(FA.custom)}/yr. Non-members pay Basic $${n(N.branded)}/mo or $${n(NA.branded)}/yr and Custom $${n(N.custom)}/mo or $${n(NA.custom)}/yr. Each plan has a one-time setup or build fee, charged in the same checkout. The page shows how many founding spots are left.`
-const RESERVE_LINE = `You can reserve today. You pay the one-time fee and your first year (or first month) now, and your plan starts January 1, 2027. Your player box ships in late December so it is ready by launch, and nothing is charged for December. Cancel before January 1, 2027 for a full refund.`
+const FOUNDING_LINE = `The first ${TV_FOUNDING_CAP} offices lock in the founding price, whether or not you are a NeuroChiro member. Members pay Basic $${n(F.branded)}/mo or $${n(FA.branded)}/yr and Custom $${n(F.custom)}/mo or $${n(FA.custom)}/yr. Non-members pay Basic $${n(N.branded)}/mo or $${n(NA.branded)}/yr and Custom $${n(N.custom)}/mo or $${n(NA.custom)}/yr. Each plan has a one-time setup or build fee, charged in the same checkout. Each extra TV has an additional $${n(TV_PRICES.extraScreenSetup)} one-time setup fee. The page shows how many founding spots are left.`
+const RESERVE_LINE = `You can reserve today. You pay the one-time fee and your first year (or first month) now, and your plan starts January 1, 2027. We ship your player box directly to your US office and send tracking when it ships. Nothing is charged for December. Cancel before January 1, 2027 for a full refund.`
 
 export const TV_LAUNCH_EMAIL_SUBJECT = 'NeuroChiro TV: reserve your founding spot (plans start January 1, 2027)'
 

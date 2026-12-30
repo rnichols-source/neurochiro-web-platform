@@ -4,17 +4,17 @@ import { annualPayLine, clampScreens, knownLineItems, priceEnvName, TV_LOOKUP_KE
 
 const cases = [
   // tier, audience, founding, monthly, one-time
-  ['branded', 'member', true, 29, 99],
-  ['custom', 'member', true, 99, 249],
-  ['branded', 'member', false, 39, 99],
-  ['custom', 'member', false, 129, 249],
-  ['branded', 'nonmember', false, 69, 199],
-  ['custom', 'nonmember', false, 199, 399],
-  ['branded', 'nonmember', true, 49, 199],
-  ['custom', 'nonmember', true, 149, 399],
+  ['branded', 'member', true, 29, 249],
+  ['custom', 'member', true, 99, 349],
+  ['branded', 'member', false, 39, 249],
+  ['custom', 'member', false, 129, 349],
+  ['branded', 'nonmember', false, 69, 299],
+  ['custom', 'nonmember', false, 199, 499],
+  ['branded', 'nonmember', true, 49, 299],
+  ['custom', 'nonmember', true, 149, 499],
 ] as const
 
-test('every tier, audience and founding state matches the Dec 8 pricing card', () => {
+test('every tier, audience and founding state matches the Dec 8 recurring prices and Dec 30 setup fees', () => {
   for (const [tier, audience, founding, monthly, oneTime] of cases) {
     const q = tvQuote({ tier, audience, screens: 1, founding })
     assert.equal(q.recurringDollars, monthly, `${tier} ${audience} founding=${founding} monthly`)
@@ -42,8 +42,11 @@ test('annual checkout carries the setup or build fee as a one-time line in the s
       for (const tier of ['branded', 'custom'] as const) {
         const q = tvQuote({ tier, audience, screens: 2, founding, billing: 'annual' })
         const setup = q.lines.filter((l) => !l.recurring)
-        assert.equal(setup.length, 1)
+        assert.equal(setup.length, 2)
         assert.equal(setup[0].key, `setup_${tier}_${audience}`)
+        assert.equal(setup[1].key, 'setup_extra_screen')
+        assert.equal(setup[1].quantity, 1)
+        assert.equal(setup[1].unitDollars, 199)
         const items = knownLineItems(q, {})
         assert.equal(items.length, q.lines.length)
         assert.ok(items.every((i) => i.price && i.price.startsWith('price_')), 'every line has a recorded price id')
@@ -54,21 +57,37 @@ test('annual checkout carries the setup or build fee as a one-time line in the s
 })
 
 test('the pay-annually line adds the fee in, for members and non-members', () => {
-  assert.equal(annualPayLine({ tier: 'branded', audience: 'member', founding: true }), 'Pay annually: $290/yr + $99 setup = $389 today')
-  assert.equal(annualPayLine({ tier: 'custom', audience: 'member', founding: true }), 'Pay annually: $990/yr + $249 build = $1,239 today')
-  assert.equal(annualPayLine({ tier: 'branded', audience: 'nonmember', founding: true }), 'Pay annually: $490/yr + $199 setup = $689 today')
-  assert.equal(annualPayLine({ tier: 'custom', audience: 'nonmember', founding: true }), 'Pay annually: $1,490/yr + $399 build = $1,889 today')
-  assert.equal(annualPayLine({ tier: 'branded', audience: 'nonmember' }), 'Pay annually: $690/yr + $199 setup = $889 today')
-  assert.equal(annualPayLine({ tier: 'custom', audience: 'member' }), 'Pay annually: $1,290/yr + $249 build = $1,539 today')
+  assert.equal(annualPayLine({ tier: 'branded', audience: 'member', founding: true }), 'Pay annually: $290/yr + $249 setup = $539 today')
+  assert.equal(annualPayLine({ tier: 'custom', audience: 'member', founding: true }), 'Pay annually: $990/yr + $349 build = $1,339 today')
+  assert.equal(annualPayLine({ tier: 'branded', audience: 'nonmember', founding: true }), 'Pay annually: $490/yr + $299 setup = $789 today')
+  assert.equal(annualPayLine({ tier: 'custom', audience: 'nonmember', founding: true }), 'Pay annually: $1,490/yr + $499 build = $1,989 today')
+  assert.equal(annualPayLine({ tier: 'branded', audience: 'nonmember' }), 'Pay annually: $690/yr + $299 setup = $989 today')
+  assert.equal(annualPayLine({ tier: 'custom', audience: 'member' }), 'Pay annually: $1,290/yr + $349 build = $1,639 today')
 })
 
-test('there is no hardware fee and no trial: the first invoice is month one plus the one-time fee', () => {
+test('there is no hardware fee and no trial: the first invoice is month one plus the one-time fees', () => {
   const q = tvQuote({ tier: 'custom', audience: 'member', screens: 3, founding: true })
   assert.equal(q.lines.some((l) => /hardware|box/i.test(l.key + l.label)), false)
-  // $99 + 2 extra TVs at $19, plus the $249 build fee once per office
+  // $99 + 2 extra TVs at $19, plus the $349 build fee and $199 for each extra TV
   assert.equal(q.recurringDollars, 99 + 38)
-  assert.equal(q.oneTimeDollars, 249)
+  assert.equal(q.oneTimeDollars, 349 + 199 * 2)
   assert.equal(q.lines.find((l) => l.key === 'extra_monthly')?.quantity, 2)
+  assert.equal(q.lines.find((l) => l.key === 'setup_extra_screen')?.quantity, 2)
+})
+
+test('a one-screen order has no extra TV setup fee, and extra TVs add $199 each on monthly and annual', () => {
+  const one = tvQuote({ tier: 'branded', audience: 'member', screens: 1, founding: true, billing: 'monthly' })
+  assert.equal(one.lines.some((l) => l.key === 'setup_extra_screen'), false)
+  assert.equal(one.oneTimeDollars, 249)
+  for (const billing of ['monthly', 'annual'] as const) {
+    const extras = tvQuote({ tier: 'branded', audience: 'nonmember', screens: 3, founding: false, billing })
+    const extraSetup = extras.lines.find((l) => l.key === 'setup_extra_screen')
+    assert.equal(extraSetup?.quantity, 2)
+    assert.equal(extraSetup?.unitDollars, 199)
+    assert.equal(extraSetup?.recurring, false)
+    assert.equal(extras.oneTimeDollars, 299 + 199 * 2)
+    assert.equal(extras.dueTodayDollars, extras.recurringDollars + extras.oneTimeDollars)
+  }
 })
 
 test('labels say Basic, never Branded', () => {
@@ -80,14 +99,14 @@ test('labels say Basic, never Branded', () => {
 test('annual billing is 10 months for the price of 12, and setup fees stay the same', () => {
   assert.equal(ANNUAL_BILLING_OPEN, true)
   const cases = [
-    ['branded', 'member', true, 290, 99],
-    ['custom', 'member', true, 990, 249],
-    ['branded', 'member', false, 390, 99],
-    ['custom', 'member', false, 1290, 249],
-    ['branded', 'nonmember', false, 690, 199],
-    ['custom', 'nonmember', false, 1990, 399],
-    ['branded', 'nonmember', true, 490, 199],
-    ['custom', 'nonmember', true, 1490, 399],
+    ['branded', 'member', true, 290, 249],
+    ['custom', 'member', true, 990, 349],
+    ['branded', 'member', false, 390, 249],
+    ['custom', 'member', false, 1290, 349],
+    ['branded', 'nonmember', false, 690, 299],
+    ['custom', 'nonmember', false, 1990, 499],
+    ['branded', 'nonmember', true, 490, 299],
+    ['custom', 'nonmember', true, 1490, 499],
   ] as const
   for (const [tier, audience, founding, annual, oneTime] of cases) {
     const q = tvQuote({ tier, audience, screens: 1, founding, billing: 'annual' })
@@ -100,7 +119,8 @@ test('annual billing is 10 months for the price of 12, and setup fees stay the s
   const extras = tvQuote({ tier: 'custom', audience: 'member', screens: 3, founding: true, billing: 'annual' })
   assert.equal(extras.recurringDollars, 990 + 380)
   assert.equal(extras.lines.find((l) => l.key === 'extra_annual')?.unitDollars, 190)
-  assert.equal(extras.oneTimeDollars, 249)
+  assert.equal(extras.oneTimeDollars, 349 + 199 * 2)
+  assert.equal(extras.lines.find((l) => l.key === 'setup_extra_screen')?.quantity, 2)
 })
 
 test('the new Dec 8 prices are recorded, and the old $490 and $990 member prices are not used', () => {
@@ -110,6 +130,14 @@ test('the new Dec 8 prices are recorded, and the old $490 and $990 member prices
   assert.equal(tvPriceId('extra_annual', {}), 'price_1UiGaJQ4WJOENoxrBfFWni0F')
   assert.equal(TV_LOOKUP_KEYS.plan_branded_nonmember_annual, 'nctv_basic_nonmember_annual_v2')
   assert.equal(TV_LOOKUP_KEYS.plan_custom_nonmember_annual, 'nctv_custom_nonmember_annual_v2')
+  assert.equal(tvPriceId('setup_branded_member', {}), 'price_1UsN1AQ4WJOENoxrvBbODwic')
+  assert.equal(tvPriceId('setup_branded_nonmember', {}), 'price_1UsN1CQ4WJOENoxrj3TTjJDM')
+  assert.equal(tvPriceId('setup_custom_member', {}), 'price_1UsN1EQ4WJOENoxrp0bIBN4m')
+  assert.equal(tvPriceId('setup_custom_nonmember', {}), 'price_1UsN1FQ4WJOENoxrDe6H124t')
+  assert.equal(tvPriceId('setup_extra_screen', {}), 'price_1UsN1HQ4WJOENoxrjW43Kpab')
+  assert.equal(TV_LOOKUP_KEYS.setup_branded_member, 'nctv_basic_setup_member_v2')
+  assert.equal(TV_LOOKUP_KEYS.setup_extra_screen, 'nctv_extra_screen_setup')
+  assert.notEqual(tvPriceId('setup_branded_member', {}), 'price_1UkZDkQ4WJOENoxrXTyMBHaV')
 })
 
 test('the four non-member founding prices are recorded with their lookup keys', () => {
