@@ -421,5 +421,63 @@ export const ARTICLES: Article[] = [
       { label: "Chiropractors in Raleigh, NC", href: "/chiropractor/raleigh-nc" },
       { label: "Watch the Spotlight interviews", href: "/spotlight" }
     ]
+  },
+  {
+    slug: "chiropractor-for-headaches-and-migraines",
+    title: "What a Chiropractor Does for Headaches and Migraines",
+    category: "Basics",
+    readTime: "8 min",
+    img: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?auto=format&fit=crop&q=80&w=800",
+    intro: "A plain guide for patients: when a headache needs medical care first, what a nervous system chiropractor looks at, and how a visit sits next to the care you already have.",
+    sections: [
+      {
+        heading: "Headaches are not all the same problem",
+        body: "Patients often search for a chiropractor after weeks of headaches, a stiff neck, or a migraine diagnosis they already have. Those are different situations. A tension-type headache often feels like a band of pressure. A migraine is a neurological condition that a medical clinician diagnoses. Some headaches start in the neck and travel into the head. Others come from the sinuses, the jaw, an illness, a medication effect, or a problem that needs urgent care.\n\nA chiropractor does not diagnose migraine, and a chiropractic visit is not a substitute for that medical workup. What a careful office can do is take a history, look at the neck, posture, and nervous system findings that fall inside chiropractic care, and tell you when the headache belongs with a physician, neurologist, or emergency department."
+      },
+      {
+        heading: "See a medical provider first for warning signs",
+        body: "Some headaches need medical care before any chiropractic visit. Get emergency care for a sudden, severe headache that peaks in seconds or minutes, a headache with weakness, numbness, trouble speaking, confusion, fainting, a seizure, or a stiff neck with fever. Also get urgent medical care after a head injury, or when a headache comes with vision loss, a new rash, or a headache that is the worst you have ever had.\n\nA new headache during pregnancy, a new headache after age 50, a headache that wakes you from sleep, or a headache that keeps changing also belongs with your medical provider. Call that office, or emergency services, rather than booking a chiropractic visit first.\n\nIf you already have a migraine diagnosis, keep that plan with the clinician who made it. Bring the diagnosis, your medication list, and any recent imaging to a chiropractic visit if you later decide to go."
+      },
+      {
+        heading: "Why patients ask a chiropractor about headaches",
+        body: "Many patients book because the headache shows up with a stiff neck, long hours at a screen, jaw clenching, poor sleep, or a sense that the nervous system is stuck on high alert. Some have already tried rest, hydration, and over-the-counter pain relievers and want another set of eyes on posture, neck motion, and muscle tension.\n\nPatients often look for this kind of care when headaches or migraines are the reason they search. Doctor profiles can list Headaches and Migraines under conditions the office sees. That listing means the office is willing to see patients with that concern. It is not a promise of a result, and it is not a diagnosis.\n\nA nervous system chiropractor starts from how the brain and body are communicating, not only from the sore spot. That is a different conversation from a visit that only chases the headache for that day."
+      },
+      {
+        heading: "What a visit looks at",
+        body: "Expect the first part of the visit to be a conversation. The doctor should ask when the headaches started, how often they come, what they feel like, what makes them better or worse, and whether you have warning signs such as visual changes, nausea, or light sensitivity. They should ask about injuries, sleep, stress, jaw tension, screen time, and medications. Bring that list, plus any notes from your medical provider.\n\nThe exam usually looks at posture, neck and upper back motion, muscle tone, and how you move. Some offices also take non-invasive readings such as heart rate variability, thermal, or surface muscle activity. Those readings are a baseline. They are not a diagnosis of migraine or of any other headache type.\n\nIf the findings fit chiropractic care, the doctor may recommend a gentle, specific adjustment. Nervous system focused work is often light. Some doctors use their hands, some use a small instrument, and some use very light contact at the top of the neck. You can ask them to explain each step, and you can ask them to stop. You do not need to hear a popping sound for the visit to count.\n\nA responsible office then explains what they found, what they recommend, how they would measure change, and what it would cost. You can take time to decide. If the headache looks medical, they should say so and send you back to your medical provider."
+      },
+      {
+        heading: "What chiropractic care does not do",
+        body: "Chiropractic care does not cure headaches or migraines. It does not replace a neurological exam, imaging ordered by a physician, or a migraine treatment plan. An office that promises to cure, reverse, or permanently end migraines is making a claim it should not make.\n\nScans used in some chiropractic offices do not diagnose the cause of a headache. A change in a reading is not proof that the headache is gone for good. Progress, if it happens, is something you and the doctor track over time with your own notes, the exam, and the medical plan you already have.\n\nResults vary. Some patients notice a change in neck comfort or headache pattern. Others do not. A good doctor will say that plainly and will not keep you on a schedule that is not helping."
+      },
+      {
+        heading: "Work alongside your medical providers",
+        body: "Keep primary care, neurology, and any migraine medicines with the clinicians who prescribed them. Tell the chiropractor what you take, including preventive migraine medicine, rescue medicine, blood pressure medicine, and blood thinners. Tell your medical provider if you start chiropractic visits.\n\nNever stop, skip, reduce, or change a prescribed medication because of a chiropractic visit, a scan, or a conversation about the nervous system. Medication decisions stay with the clinician who prescribed them.\n\nIf a headache suddenly changes, or if warning signs appear during a course of visits, pause chiropractic care and contact your medical provider or emergency services. Chiropractic care can sit beside medical care. It does not take its place."
+      },
+      {
+        heading: "Questions to ask before you book",
+        body: "Ask how the doctor screens for headache warning signs, and when they refer patients out. Ask what they look at in the neck and posture, which techniques they use, and whether those methods involve forceful twisting. Ask how they measure change: your headache diary, exam findings, scans, or a mix. Ask what the first visit costs, what later visits cost, and whether they suggest a care plan before you have seen the findings.\n\nAlso ask whether they will talk with your medical provider if you want that, and what they do when a finding is outside chiropractic care. Read the doctor's profile for training, techniques, listed conditions, and any listed price. If the price is blank, ask the office. NeuroChiro does not set visit prices, and it does not charge patients to search the directory or to request an appointment."
+      },
+      {
+        heading: "How to find a doctor",
+        body: "Start with the NeuroChiro directory and open a few profiles. Look for offices that list headaches, migraines, or neck care, and read how they describe a first visit. City pages for New York, Nashville, Austin, San Diego, Dallas, and Tampa list nervous system chiropractors in those areas. Each profile is the place to check who the doctor sees, which techniques they use, and whether they are accepting new patients before you request a visit."
+      }
+    ],
+    takeaways: [
+      "Headaches have different causes. A chiropractor does not diagnose migraine, and warning signs need medical care first.",
+      "A visit starts with history, medications, and a neck and posture exam. Office scans are a baseline, not a diagnosis.",
+      "Chiropractic care does not cure headaches or migraines, and it does not replace your medical plan.",
+      "Never stop or change a prescribed medication without the clinician who prescribed it.",
+      "Ask about screening, techniques, how progress is measured, and visit pricing before you book."
+    ],
+    links: [
+      { label: "Search the NeuroChiro directory", href: "/directory" },
+      { label: "Chiropractors in New York, NY", href: "/chiropractor/new-york-ny" },
+      { label: "Chiropractors in Nashville, TN", href: "/chiropractor/nashville-tn" },
+      { label: "Chiropractors in Austin, TX", href: "/chiropractor/austin-tx" },
+      { label: "Chiropractors in San Diego, CA", href: "/chiropractor/san-diego-ca" },
+      { label: "Chiropractors in Dallas, TX", href: "/chiropractor/dallas-tx" },
+      { label: "Chiropractors in Tampa, FL", href: "/chiropractor/tampa-fl" }
+    ]
   }
 ];
