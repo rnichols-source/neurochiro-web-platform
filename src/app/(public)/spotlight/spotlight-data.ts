@@ -611,6 +611,21 @@ export const spotlightEpisodes: SpotlightEpisode[] = [
     episodeNumber: 38,
     publishedAt: "2026-12-03T12:00:00Z",
   },
+  {
+    id: "ep-039",
+    doctorName: "Dr. Rachel Babbitt & Dr. Annie Bishop",
+    doctorSlug: "rise-wellness-chiropractic",
+    clinicName: "Rise Wellness Chiropractic",
+    city: "Grand Rapids",
+    state: "MI",
+    videoUrl: "https://www.youtube.com/embed/apOsH0Wp_KM",
+    thumbnail: "https://img.youtube.com/vi/apOsH0Wp_KM/hqdefault.jpg",
+    quote: "Taking care of you is taking care of your kids.",
+    description:
+      "Dr. Rachel Babbitt and Dr. Annie Bishop of Rise Wellness Chiropractic in Grand Rapids, Michigan talk about how a childhood chiropractor and a best friend's big sister led Dr. Annie to Life University, how being pregnant with twins pushed Dr. Rachel to build a resource network for expecting moms, why they started doing home visits, opening Rise when the twins were six months old, an office built for families, co-regulation between mom and baby, the gas pedal and brake pedal of the nervous system, and why one adjustment is like one workout.",
+    episodeNumber: 39,
+    publishedAt: "2026-12-04T12:00:00Z",
+  },
 ];
 
 /** Patient-facing episodes first. Falls back to the newest episodes. */
