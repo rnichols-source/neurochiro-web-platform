@@ -56,7 +56,7 @@ export const moreNav: AdminNavItem[] = [
 ]
 
 const contentPrefixes = ['/admin/content', '/admin/clips', '/admin/spotlight', '/admin/announcements', '/admin/content-tracker']
-const leadPrefixes = ['/admin/leads', '/admin/contact-requests', '/admin/list', '/admin/referrals', '/admin/match', '/admin/stats/recommendations']
+const leadPrefixes = ['/admin/leads', '/admin/lead-tracker', '/admin/contact-requests', '/admin/list', '/admin/referrals', '/admin/match', '/admin/stats/recommendations']
 const replyPrefixes = ['/admin/coverage/work', '/admin/coverage/reply', '/admin/coverage/mentions', '/admin/coverage/templates']
 
 export function navIsActive(pathname: string, href: string): boolean {
