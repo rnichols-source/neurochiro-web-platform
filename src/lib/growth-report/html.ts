@@ -32,6 +32,8 @@ export function growthReportBody(input: {
   monthFunnel: RequestFunnel
   allTimeFunnel: RequestFunnel
   clicks: ClickCounts
+  monthReported?: number
+  allTimeReported?: number
   city?: string | null
   state?: string | null
   cityRank?: number
@@ -71,6 +73,13 @@ export function growthReportBody(input: {
       ${line('Contacted', input.allTimeFunnel.contacted)}
       ${line('Booked', input.allTimeFunnel.booked)}
       ${line('Started care', input.allTimeFunnel.startedCare)}
+    </div>
+
+    <div style="background:#F5F3EF;border-radius:12px;padding:16px;margin-bottom:20px;">
+      <div style="font-size:10px;font-weight:700;color:#D66829;text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;">Patients you told us found you through NeuroChiro</div>
+      ${line(`Reported in ${input.monthLabel}`, input.monthReported || 0)}
+      ${line('Reported, all time', input.allTimeReported || 0)}
+      <p style="font-size:13px;color:#4B5563;margin:8px 0 0;">If a patient found you through NeuroChiro and contacted your office directly, <a href="https://neurochiro.co/doctor#report-referral" style="color:#D66829;">tell us on your dashboard</a>.</p>
     </div>
 
     <div style="background:#F5F3EF;border-radius:12px;padding:16px;margin-bottom:20px;">

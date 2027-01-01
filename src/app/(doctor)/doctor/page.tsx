@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { TodayView } from '@/components/doctor/today-view'
 import { AlertPhonePrompt } from '@/components/doctor/alert-phone-prompt'
+import { ReportedReferralForm } from '@/components/doctor/reported-referral-form'
 import { GettingStarted } from '@/components/doctor/getting-started'
 import { MemberReferralBanner } from '@/components/portal/MemberReferralInvite'
 import { loadMemberInvite } from '@/lib/member-referrals/invite'
@@ -41,8 +42,9 @@ export default async function DoctorHomePage() {
       <Suspense fallback={null}>
         <ReferralBanner invite={invite} />
       </Suspense>
-      <div className="px-4 pt-4 lg:px-10">
+      <div className="grid gap-4 px-4 pt-4 lg:px-10">
         <AlertPhonePrompt doctorId={ctx.doctor.id} />
+        <ReportedReferralForm />
       </div>
       <TodayView
         data={data}

@@ -62,6 +62,8 @@ test('report copy labels monthly and all-time numbers separately and has no em d
     monthFunnel: { requests: 2, contacted: 1, booked: 1, startedCare: 1 },
     allTimeFunnel: { requests: 9, contacted: 6, booked: 3, startedCare: 2 },
     clicks: { phone: 0, website: 0, booking: 0, contact: 0 },
+    monthReported: 2,
+    allTimeReported: 2,
     totalDoctors: 10,
     slug: 'ada',
   })
@@ -70,6 +72,8 @@ test('report copy labels monthly and all-time numbers separately and has no em d
   assert.match(html, /Patient requests in November 2026/)
   assert.match(html, /Patient requests, all time/)
   assert.match(html, /Profile clicks in November 2026/)
+  assert.match(html, /Patients you told us found you through NeuroChiro/)
+  assert.match(html, /tell us on your dashboard/)
   assert.equal(html.includes('—'), false)
   assert.equal(growthReportSubject('November 2026').includes('—'), false)
 })

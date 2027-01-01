@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react'
 import { doctorsCsv, type DoctorLeadRow } from '@/lib/lead-tracker/compute'
-import { lookupLeadDemand } from './actions'
+import { lookupLeadDemand, saveAdminReportedReferral } from './actions'
+import type { ReportedReferral } from '@/lib/lead-tracker/compute'
+import { CHANNEL_LABELS, REFERRAL_CHANNELS, REFERRAL_STATUSES, STATUS_LABELS } from '@/lib/doctor-reported/referrals'
 
 type LookupResult = {
   label: string
@@ -12,7 +14,8 @@ type LookupResult = {
   recruitingLine: string
 }
 
-export function LeadTrackerClient({ rows }: { rows: DoctorLeadRow[] }) {
+export function LeadTrackerClient({ rows, reported }: { rows: DoctorLeadRow[]; reported: ReportedReferral[] }) {
+  const [adminMessage, setAdminMessage] = useState('')
   const [state, setState] = useState('')
   const [city, setCity] = useState('')
   const [tier, setTier] = useState('')
@@ -122,7 +125,9 @@ export function LeadTrackerClient({ rows }: { rows: DoctorLeadRow[] }) {
                 <th className="py-2 pr-3">Month</th>
                 <th className="py-2 pr-3">Last month</th>
                 <th className="py-2 pr-3">90 days</th>
-                <th className="py-2 pr-3">All time</th>
+                <th className="py-2 pr-3">Requests</th>
+                <th className="py-2 pr-3">Doctor-reported</th>
+                <th className="py-2 pr-3">Total from NeuroChiro</th>
                 <th className="py-2 pr-3">Delivered</th>
                 <th className="py-2 pr-3">Ack</th>
                 <th className="py-2 pr-3">Contacted</th>
@@ -143,6 +148,8 @@ export function LeadTrackerClient({ rows }: { rows: DoctorLeadRow[] }) {
                   <td className="py-2 pr-3">{row.lastMonth}</td>
                   <td className="py-2 pr-3">{row.last90}</td>
                   <td className="py-2 pr-3">{row.allTime}</td>
+                  <td className="py-2 pr-3">{row.doctorReported}</td>
+                  <td className="py-2 pr-3">{row.totalFromNeuroChiro}</td>
                   <td className="py-2 pr-3">{row.delivered}</td>
                   <td className="py-2 pr-3">{row.acknowledged}</td>
                   <td className="py-2 pr-3">{row.contacted}</td>
@@ -156,6 +163,71 @@ export function LeadTrackerClient({ rows }: { rows: DoctorLeadRow[] }) {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-black/10 bg-white p-4">
+        <h2 className="text-lg font-bold text-neuro-navy">Doctor-reported patients</h2>
+        <p className="mt-1 text-sm text-neuro-gray">Patients who found a doctor through NeuroChiro and contacted the office directly. These are separate from NeuroChiro request-form leads.</p>
+        <form
+          className="mt-3 grid gap-2 sm:grid-cols-2"
+          action={async (formData) => {
+            const result = await saveAdminReportedReferral({
+              id: String(formData.get('id') || '') || undefined,
+              doctorId: String(formData.get('doctorId') || ''),
+              patientLabel: String(formData.get('patientLabel') || ''),
+              channel: String(formData.get('channel') || ''),
+              status: String(formData.get('status') || ''),
+              note: String(formData.get('note') || ''),
+            })
+            setAdminMessage('error' in result && result.error ? result.error : 'Saved.')
+          }}
+        >
+          <select name="doctorId" required className="min-h-11 rounded-xl border border-black/10 px-3">
+            <option value="">Choose doctor</option>
+            {rows.map((row) => <option key={row.doctorId} value={row.doctorId}>{row.name}</option>)}
+          </select>
+          <input name="patientLabel" placeholder="First name or initial, optional" className="min-h-11 rounded-xl border border-black/10 px-3" />
+          <select name="channel" className="min-h-11 rounded-xl border border-black/10 px-3">
+            {REFERRAL_CHANNELS.map((channel) => <option key={channel} value={channel}>{CHANNEL_LABELS[channel]}</option>)}
+          </select>
+          <select name="status" className="min-h-11 rounded-xl border border-black/10 px-3">
+            {REFERRAL_STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
+          </select>
+          <input name="note" placeholder="Note" className="min-h-11 rounded-xl border border-black/10 px-3 sm:col-span-2" />
+          <input type="hidden" name="id" value="" />
+          <button type="submit" className="min-h-11 rounded-xl bg-neuro-orange px-4 font-bold text-white">Add report</button>
+        </form>
+        {adminMessage ? <p className="mt-2 text-sm">{adminMessage}</p> : null}
+        <ul className="mt-3 space-y-2 text-sm">
+          {reported.map((row) => (
+            <li key={row.id} className="rounded-xl border border-black/5 p-3">
+              <strong>{row.doctorName}</strong> · {CHANNEL_LABELS[row.channel as keyof typeof CHANNEL_LABELS] || row.channel} · {STATUS_LABELS[row.status as keyof typeof STATUS_LABELS] || row.status} · {row.reported_by} · {row.reported_at.slice(0, 10)}
+              {row.note ? <span className="block text-neuro-gray">{row.note}</span> : null}
+              <form
+                className="mt-2 flex flex-wrap gap-2"
+                action={async (formData) => {
+                  const result = await saveAdminReportedReferral({
+                    id: row.id,
+                    doctorId: row.doctor_id,
+                    patientLabel: row.patient_label || '',
+                    channel: String(formData.get('channel') || row.channel),
+                    status: String(formData.get('status') || row.status),
+                    note: String(formData.get('note') || row.note || ''),
+                    reportedAt: row.reported_at,
+                  })
+                  setAdminMessage('error' in result && result.error ? result.error : 'Updated.')
+                }}
+              >
+                <select name="status" defaultValue={row.status} className="min-h-11 rounded-xl border border-black/10 px-3">
+                  {REFERRAL_STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
+                </select>
+                <input type="hidden" name="channel" value={row.channel} />
+                <input name="note" defaultValue={row.note || ''} className="min-h-11 rounded-xl border border-black/10 px-3" />
+                <button type="submit" className="min-h-11 rounded-xl border border-black/10 px-3 font-bold">Update</button>
+              </form>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   )

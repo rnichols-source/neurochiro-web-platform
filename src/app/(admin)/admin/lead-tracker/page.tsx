@@ -28,6 +28,8 @@ export default async function LeadTrackerPage() {
         <Stat label="Contacted" value={totals.contacted} />
         <Stat label="Booked" value={totals.booked} />
         <Stat label="Started care" value={totals.startedCare} />
+        <Stat label="Doctor-reported patients" value={totals.doctorReported} />
+        <Stat label="Total patients from NeuroChiro" value={totals.totalFromNeuroChiro} />
       </div>
       <section className="rounded-2xl border border-black/10 bg-white p-4">
         <h2 className="text-lg font-bold text-neuro-navy">Sources</h2>
@@ -71,7 +73,7 @@ export default async function LeadTrackerPage() {
           {data.topUnmatched.map((row) => <li key={row.area}>{row.area}: {row.count}</li>)}
         </ul>
       </section>
-      <LeadTrackerClient rows={data.doctors} />
+      <LeadTrackerClient rows={data.doctors} reported={data.reported} />
     </div>
   )
 }

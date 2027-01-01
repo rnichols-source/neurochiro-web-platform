@@ -44,6 +44,7 @@ async function weeklyLeadsHtml(now: Date): Promise<string> {
       ${table(['Doctor', 'Area', 'All time'], data.doctors.filter((row) => row.tier === 'pro' && (!row.lastLeadAt || new Date(row.lastLeadAt).getTime() < now.getTime() - 30 * 24 * 60 * 60 * 1000)).slice(0, 12).map((row) => [row.name, [row.city, row.state].filter(Boolean).join(', '), String(row.allTime)]))}
       <h3>Top unmatched demand areas</h3>
       ${table(['Area', 'Count'], data.topUnmatched.map((row) => [row.area, String(row.count)]))}
+      <p>Doctor-reported patients: ${data.totals.doctorReported}. These found the office through NeuroChiro and contacted the doctor directly.</p>
     `
   } catch (err) {
     console.error('[LEADS] weekly leads section failed:', err instanceof Error ? err.message : err)
@@ -62,6 +63,7 @@ async function weeklyLeadsText(now: Date): Promise<string> {
       ...top.map((row) => `${row.name}: ${row.last90} in 90 days`),
       `Zero leads in 30 days: ${zero.length}`,
       ...data.topUnmatched.slice(0, 5).map((row) => `${row.area}: ${row.count}`),
+      `Doctor-reported patients: ${data.totals.doctorReported}`,
     ].join('\n')
   } catch {
     return ''

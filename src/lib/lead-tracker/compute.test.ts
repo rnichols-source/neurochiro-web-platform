@@ -86,8 +86,26 @@ test('csv export has a header and no raw patient contact details', () => {
     doctorId: 'd1', name: 'Dr. Ada', city: 'Greer', state: 'SC', tier: 'pro',
     thisMonth: 1, lastMonth: 0, last90: 1, allTime: 1, delivered: 1, acknowledged: 1,
     contacted: 1, booked: 0, startedCare: 0, lastLeadAt: '2027-01-10T15:00:00.000Z',
-    medianResponseHours: 2, openStalled: 0,
+    medianResponseHours: 2, openStalled: 0, doctorReported: 2, totalFromNeuroChiro: 3,
   }])
-  assert.match(csv, /Doctor,City,State/)
+  assert.match(csv, /Doctor-reported patients/)
+  assert.match(csv, /Total patients from NeuroChiro/)
   assert.equal(csv.includes('patient@'), false)
+})
+
+test('doctor-reported patients stay separate from request counts and add into the combined total', () => {
+  const rows = buildDoctorLeadRows({
+    doctors,
+    requests: [
+      { id: 'a', doctor_id: 'd1', created_at: '2027-01-10T15:00:00.000Z', status: 'new' },
+    ],
+    pipeline: [],
+    notifications: [],
+    texts: [],
+    reported: [{ doctor_id: 'd1' }, { doctor_id: 'd1' }],
+    now,
+  })
+  assert.equal(rows[0].allTime, 1)
+  assert.equal(rows[0].doctorReported, 2)
+  assert.equal(rows[0].totalFromNeuroChiro, 3)
 })
