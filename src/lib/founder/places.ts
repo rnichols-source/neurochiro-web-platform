@@ -30,7 +30,7 @@ export const MORE = [
 ] as const
 
 const GROWTH = ['/admin/growth', '/admin/coverage', '/admin/doctor-referrals', '/admin/referrals', '/admin/match', '/admin/stats/recommendations']
-const PEOPLE = ['/admin/people', '/admin/members', '/admin/applications', '/admin/leads', '/admin/contact-requests', '/admin/students', '/admin/invisible-doctors', '/admin/list', '/admin/profile-builds', '/admin/go-live']
+const PEOPLE = ['/admin/people', '/admin/members', '/admin/applications', '/admin/leads', '/admin/lead-tracker', '/admin/contact-requests', '/admin/students', '/admin/invisible-doctors', '/admin/list', '/admin/profile-builds', '/admin/go-live']
 const MONEY = ['/admin/money', '/admin/revenue']
 const BROADCAST = ['/admin/broadcast', '/admin/outreach', '/admin/announcements', '/admin/notifications', '/admin/inbox']
 
@@ -60,6 +60,7 @@ export const GROWTH_TOOLS = [
 export const PEOPLE_TOOLS = [
   { label: 'Applications', href: '/admin/applications' },
   { label: 'Leads', href: '/admin/leads?tab=requests' },
+  { label: 'Lead Tracker', href: '/admin/lead-tracker' },
 ]
 
 export const MONEY_TOOLS = [

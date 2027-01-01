@@ -30,6 +30,44 @@ function requestRows(rows: DigestRequest[]): string[][] {
   ])
 }
 
+async function weeklyLeadsHtml(now: Date): Promise<string> {
+  try {
+    const { loadLeadTracker } = await import('@/lib/lead-tracker/load')
+    const data = await loadLeadTracker(now)
+    const top = [...data.doctors].sort((a, b) => b.last90 - a.last90 || b.allTime - a.allTime).slice(0, 8)
+    return `
+      <h2>Leads</h2>
+      <p>Patient requests only. Instagram waitlist and demand mentions are listed under unmatched demand.</p>
+      <h3>Top doctors by leads in the last 90 days</h3>
+      ${table(['Doctor', 'Area', 'Last 90 days', 'All time'], top.map((row) => [row.name, [row.city, row.state].filter(Boolean).join(', '), String(row.last90), String(row.allTime)]))}
+      <h3>Pro doctors with zero leads in 30 days</h3>
+      ${table(['Doctor', 'Area', 'All time'], data.doctors.filter((row) => row.tier === 'pro' && (!row.lastLeadAt || new Date(row.lastLeadAt).getTime() < now.getTime() - 30 * 24 * 60 * 60 * 1000)).slice(0, 12).map((row) => [row.name, [row.city, row.state].filter(Boolean).join(', '), String(row.allTime)]))}
+      <h3>Top unmatched demand areas</h3>
+      ${table(['Area', 'Count'], data.topUnmatched.map((row) => [row.area, String(row.count)]))}
+    `
+  } catch (err) {
+    console.error('[LEADS] weekly leads section failed:', err instanceof Error ? err.message : err)
+    return ''
+  }
+}
+
+async function weeklyLeadsText(now: Date): Promise<string> {
+  try {
+    const { loadLeadTracker } = await import('@/lib/lead-tracker/load')
+    const data = await loadLeadTracker(now)
+    const top = [...data.doctors].sort((a, b) => b.last90 - a.last90).slice(0, 8)
+    const zero = data.doctors.filter((row) => row.tier === 'pro' && (!row.lastLeadAt || new Date(row.lastLeadAt).getTime() < now.getTime() - 30 * 24 * 60 * 60 * 1000)).slice(0, 12)
+    return [
+      'Leads',
+      ...top.map((row) => `${row.name}: ${row.last90} in 90 days`),
+      `Zero leads in 30 days: ${zero.length}`,
+      ...data.topUnmatched.slice(0, 5).map((row) => `${row.area}: ${row.count}`),
+    ].join('\n')
+  } catch {
+    return ''
+  }
+}
+
 async function logDigest(db: any, row: Record<string, unknown>): Promise<void> {
   const inserted = await db.from('lead_digest_log').insert(row)
   if (inserted.error && !isMissingTable(inserted.error)) {
@@ -129,6 +167,7 @@ export async function runLeadAdminDigest(db: any, now = new Date()): Promise<{
     ${table(['Patient', 'Phone', 'Doctor', 'Age', 'Link'], requestRows(buckets.unreachableDoctors))}
     <h2>Failed or bounced in the last 24 hours (${failedRows.length})</h2>
     ${table(['Kind', 'Status', 'Recipient', 'Error'], failedRows.map((row: any) => [row.kind || '', row.status || '', row.recipient || '', row.error || '']))}
+    ${weekly ? await weeklyLeadsHtml(now) : ''}
   `
   const text = [
     weekly ? 'Weekly lead summary' : 'Daily stalled requests',
@@ -138,7 +177,8 @@ export async function runLeadAdminDigest(db: any, now = new Date()): Promise<{
     `Patient not yet: ${buckets.patientNotYet.length}`,
     `Doctors missing email or alert phone: ${buckets.unreachableDoctors.length}`,
     `Failed or bounced: ${failedRows.length}`,
-  ].join('\n')
+    weekly ? await weeklyLeadsText(now) : '',
+  ].filter(Boolean).join('\n')
 
   const sent = await sendTracked({
     requestId: null,
