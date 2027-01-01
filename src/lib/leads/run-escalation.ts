@@ -1,4 +1,5 @@
 import { explainDoctorTimezone, getLocalHour, isQuietHours } from '@/lib/doctor-timezone'
+import { sendFollowupTexts } from '@/lib/sms/send-lead-texts'
 import {
   DEFAULT_LEAD_FOLLOWUP,
   overlayLegacyConfig,
@@ -10,6 +11,8 @@ import {
   sendAdminAlert,
   sendAdminCopy,
   sendAdminEscalation,
+  sendAdminNoEmail,
+  sendAdminUnresolved,
   sendDoctorInitial,
   sendDoctorReminder,
   sendPatientCheckin,
@@ -27,9 +30,10 @@ const PAGE = 200
 const EXTENDED = [
   'id', 'name', 'phone', 'note', 'email', 'preferred_time', 'message', 'doctor_id', 'created_at',
   'acknowledge_token', 'withdrawal_token', 'status', 'contact_outcome', 'acknowledged_at',
-  'will_call_deadline', 'withdrawn_at', 'reminder_count', 'escalated_to_admin_at',
+  'will_call_deadline', 'withdrawn_at', 'reminder_count', 'last_reminder_at', 'escalated_to_admin_at',
   'patient_checkin_sent_at', 'patient_checkin_response', 'patient_checkin_token',
   'outcome_detail', 'source', 'attention_reason', 'doctor_first_notified_at',
+  'sms_consent', 'sms_phone',
 ].join(', ')
 
 const BASE = [
@@ -37,7 +41,19 @@ const BASE = [
   'status', 'contact_outcome', 'acknowledged_at', 'will_call_deadline', 'withdrawn_at', 'source',
 ].join(', ')
 
-type SendKind = 'doctor_initial' | 'doctor_reminder_1' | 'doctor_reminder_2' | 'admin_copy' | 'admin_escalation' | 'admin_alert' | 'patient_checkin'
+type SendKind =
+  | 'doctor_initial'
+  | 'doctor_reminder_1'
+  | 'doctor_reminder_2'
+  | 'doctor_reminder_daily'
+  | 'doctor_voicemail_nudge'
+  | 'doctor_patient_not_yet'
+  | 'admin_copy'
+  | 'admin_escalation'
+  | 'admin_unresolved'
+  | 'admin_alert'
+  | 'admin_no_email'
+  | 'patient_checkin'
 
 const STEP: Record<SendKind, number> = {
   doctor_initial: 1,
@@ -47,7 +63,21 @@ const STEP: Record<SendKind, number> = {
   patient_checkin: 5,
   admin_copy: 6,
   admin_alert: 7,
+  doctor_reminder_daily: 8,
+  doctor_voicemail_nudge: 9,
+  doctor_patient_not_yet: 10,
+  admin_unresolved: 11,
+  admin_no_email: 12,
 }
+
+const DOCTOR_SEND = new Set<SendKind>([
+  'doctor_initial',
+  'doctor_reminder_1',
+  'doctor_reminder_2',
+  'doctor_reminder_daily',
+  'doctor_voicemail_nudge',
+  'doctor_patient_not_yet',
+])
 
 export type EscalationRunResult = {
   processed: number
@@ -96,7 +126,13 @@ async function loadNotifications(db: any, requestId: string): Promise<any[]> {
 }
 
 function snapshots(rows: any[]): LeadNotificationSnapshot[] {
-  return rows.map((row) => ({ id: row.id, kind: row.kind, status: row.status, attempt: row.attempt || 1 }))
+  return rows.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    status: row.status,
+    attempt: row.attempt || 1,
+    created_at: row.created_at || null,
+  }))
 }
 
 async function logRun(db: any, row: Record<string, unknown>): Promise<void> {
@@ -109,7 +145,7 @@ function hoursWaiting(createdAt: string, now: Date): number {
 }
 
 async function loadDoctor(db: any, doctorId: string): Promise<any | null> {
-  const full = await db.from('doctors').select('id, first_name, last_name, clinic_name, email, phone, city, state, country, user_id, lead_notification_emails').eq('id', doctorId).maybeSingle()
+  const full = await db.from('doctors').select('id, first_name, last_name, clinic_name, email, phone, city, state, country, user_id, lead_notification_emails, lead_alert_phones, sms_alerts_enabled, sms_alerts_consent_at').eq('id', doctorId).maybeSingle()
   if (!full.error) return full.data
   if (!isMissingColumn(full.error)) throw new Error(full.error.message)
   const base = await db.from('doctors').select('id, first_name, last_name, clinic_name, email, phone, city, state, country, user_id').eq('id', doctorId).maybeSingle()
@@ -118,15 +154,22 @@ async function loadDoctor(db: any, doctorId: string): Promise<any | null> {
 }
 
 function actionKind(action: NextLeadAction, rows: any[]): SendKind | null {
-  if (action.type === 'doctor_reminder_1' || action.type === 'doctor_reminder_2' || action.type === 'admin_escalation' || action.type === 'patient_checkin') {
+  if (
+    action.type === 'doctor_reminder_1'
+    || action.type === 'doctor_reminder_2'
+    || action.type === 'doctor_reminder_daily'
+    || action.type === 'doctor_voicemail_nudge'
+    || action.type === 'doctor_patient_not_yet'
+    || action.type === 'admin_escalation'
+    || action.type === 'admin_unresolved'
+    || action.type === 'patient_checkin'
+  ) {
     return action.type
   }
   if (action.type !== 'retry') return null
   const row = rows.find((item) => item.id === action.notificationId)
   const kind = row?.kind
-  if (kind === 'doctor_initial' || kind === 'doctor_reminder_1' || kind === 'doctor_reminder_2' || kind === 'admin_copy' || kind === 'admin_escalation' || kind === 'admin_alert' || kind === 'patient_checkin') {
-    return kind
-  }
+  if (kind && kind in STEP) return kind as SendKind
   return null
 }
 
@@ -134,8 +177,13 @@ async function sendKind(mail: LeadMail, kind: SendKind): Promise<{ ok: boolean; 
   if (kind === 'doctor_initial') return sendDoctorInitial(mail)
   if (kind === 'doctor_reminder_1') return sendDoctorReminder(mail, 1)
   if (kind === 'doctor_reminder_2') return sendDoctorReminder(mail, 2)
+  if (kind === 'doctor_reminder_daily') return sendDoctorReminder(mail, 'daily')
+  if (kind === 'doctor_voicemail_nudge') return sendDoctorReminder(mail, 'voicemail')
+  if (kind === 'doctor_patient_not_yet') return sendDoctorReminder(mail, 'not_yet')
   if (kind === 'admin_copy') return sendAdminCopy(mail)
   if (kind === 'admin_escalation') return sendAdminEscalation(mail)
+  if (kind === 'admin_unresolved') return sendAdminUnresolved(mail)
+  if (kind === 'admin_no_email') return sendAdminNoEmail(mail)
   if (kind === 'admin_alert') return sendAdminAlert(mail, mail.reason || 'failed send retry')
   return sendPatientCheckin(mail)
 }
@@ -150,19 +198,19 @@ async function afterSuccess(db: any, request: any, mail: LeadMail, kind: SendKin
       if (inserted.error) console.error('[LEADS] step-1 log failed:', inserted.error.message)
     }
   }
-  if (kind === 'doctor_reminder_1' || kind === 'doctor_reminder_2') {
+  if (kind === 'doctor_reminder_1' || kind === 'doctor_reminder_2' || kind === 'doctor_reminder_daily' || kind === 'doctor_voicemail_nudge' || kind === 'doctor_patient_not_yet') {
     const current = request.reminder_count || 0
-    const count = kind === 'doctor_reminder_1' ? Math.max(current, 0) + 1 : Math.max(current, 1) + 1
+    const count = kind === 'doctor_reminder_1' ? Math.max(current, 0) + 1 : kind === 'doctor_reminder_2' ? Math.max(current, 1) + 1 : current + 1
     await updateContactRequest(db, request.id, { reminder_count: count, last_reminder_at: stamp })
   }
-  if (kind === 'admin_escalation') {
+  if (kind === 'admin_escalation' || kind === 'admin_unresolved') {
     await updateContactRequest(db, request.id, {
-      escalated_to_admin_at: stamp,
+      escalated_to_admin_at: request.escalated_to_admin_at || stamp,
       needs_admin_attention: true,
-      attention_reason: request.attention_reason || 'no doctor response',
+      attention_reason: request.attention_reason || (kind === 'admin_unresolved' ? 'voicemail follow-up still unresolved' : 'no doctor response'),
     })
     await postDiscord(
-      `🚨 **Lead escalation**\n**Patient:** ${mail.patientName}\n**Phone:** ${mail.patientPhone || 'none'}\n**Doctor:** ${mail.doctorName} (${mail.doctorPhone || 'no phone'}, ${mail.doctorEmail || 'no email'})\n**Waiting:** ${mail.hoursWaiting}h\n→ ${siteUrl()}/admin/contact-requests?focus=${request.id}`,
+      `Lead escalation\nPatient: ${mail.patientName}\nPhone: ${mail.patientPhone || 'none'}\nDoctor: ${mail.doctorName} (${mail.doctorPhone || 'no phone'}, ${mail.doctorEmail || 'no email'})\nWaiting: ${mail.hoursWaiting}h\n${siteUrl()}/admin/contact-requests?focus=${request.id}`,
     )
   }
   if (kind === 'patient_checkin') {
@@ -182,10 +230,47 @@ function snapshotOf(request: any, legacyEmail: string) {
     outcome_detail: request.outcome_detail || null,
     escalated_to_admin_at: request.escalated_to_admin_at || null,
     reminder_count: request.reminder_count ?? 0,
+    last_reminder_at: request.last_reminder_at || null,
     patient_email: request.email || legacyEmail || null,
+    patient_phone: request.sms_phone || request.phone || null,
+    patient_sms_consent: request.sms_consent === true,
     patient_checkin_sent_at: request.patient_checkin_sent_at || null,
     patient_checkin_response: request.patient_checkin_response || null,
   }
+}
+
+async function sendDoctorSms(doctor: any, request: any, kind: SendKind, hours: number): Promise<void> {
+  if (!DOCTOR_SEND.has(kind) || kind === 'doctor_initial') return
+  const smsKind = kind === 'doctor_voicemail_nudge'
+    ? 'doctor_voicemail_nudge'
+    : kind === 'doctor_patient_not_yet'
+      ? 'doctor_patient_not_yet'
+      : 'doctor_lead_reminder'
+  await sendFollowupTexts({
+    requestId: request.id,
+    kind: smsKind,
+    dedupeSuffix: `${kind}:${request.reminder_count || 0}:${request.last_reminder_at || 'first'}`,
+    acknowledgeToken: request.acknowledge_token || '',
+    hoursWaiting: hours,
+    doctor: {
+      id: String(doctor.id),
+      state: doctor.state ?? null,
+      country: doctor.country ?? null,
+      lastName: doctor.last_name || '',
+      practice: doctor.clinic_name || '',
+      leadAlertPhones: Array.isArray(doctor.lead_alert_phones) ? doctor.lead_alert_phones : [],
+      smsAlertsEnabled: doctor.sms_alerts_enabled === true,
+      smsAlertsConsentAt: doctor.sms_alerts_consent_at || null,
+    },
+    patient: {
+      name: request.name || '',
+      phone: request.phone || '',
+      email: request.email || '',
+      smsPhone: request.sms_phone || null,
+      bestTime: request.preferred_time || '',
+      message: request.message || '',
+    },
+  })
 }
 
 async function handleRequest(db: any, request: any, config: LeadFollowupConfig, now: Date, dryRun: boolean): Promise<Record<string, unknown>> {
@@ -220,18 +305,21 @@ async function handleRequest(db: any, request: any, config: LeadFollowupConfig, 
   if (!kind) return { ...base, action: 'error', reason: 'Unknown action' }
 
   const recipients = await getDoctorRecipients(doctor)
-  const doctorSend = kind === 'doctor_initial' || kind === 'doctor_reminder_1' || kind === 'doctor_reminder_2'
+  const doctorSend = DOCTOR_SEND.has(kind)
   if (doctorSend && recipients.length === 0) {
     await updateContactRequest(db, request.id, { needs_admin_attention: true, attention_reason: 'doctor has no email' })
-    if (!dryRun) {
+    const already = rows.some((row) => row.kind === 'admin_no_email' && DONE.has(row.status))
+      || rows.some((row) => row.kind === 'admin_alert' && DONE.has(row.status))
+    if (!already && !dryRun) {
       const mail = await mailFor(db, request, doctor, recipients, rows, now)
-      await sendAdminAlert(mail, 'doctor has no email')
+      await sendAdminNoEmail(mail)
     }
-    await logRun(db, { contact_request_id: request.id, step: STEP[kind], action: 'error', reason: `doctor has no email${tz.usedFallback ? ' tz_fallback' : ''}`, doctor_timezone: timezone, doctor_local_hour: getLocalHour(timezone, now), dry_run: dryRun })
-    return { ...base, action: 'error', reason: 'doctor has no email' }
+    await logRun(db, { contact_request_id: request.id, step: STEP.admin_no_email, action: already ? 'none' : 'error', reason: `doctor has no email${tz.usedFallback ? ' tz_fallback' : ''}`, doctor_timezone: timezone, doctor_local_hour: getLocalHour(timezone, now), dry_run: dryRun })
+    return { ...base, action: already ? 'none' : 'error', reason: already ? 'doctor has no email already alerted' : 'doctor has no email' }
   }
 
-  if (rows.some((row) => row.kind === kind && DONE.has(row.status)) && action.type !== 'retry') {
+  const repeatable = kind === 'doctor_reminder_daily' || kind === 'doctor_voicemail_nudge'
+  if (!repeatable && rows.some((row) => row.kind === kind && DONE.has(row.status)) && action.type !== 'retry') {
     return { ...base, action: 'none', reason: 'already_sent' }
   }
 
@@ -252,6 +340,7 @@ async function handleRequest(db: any, request: any, config: LeadFollowupConfig, 
         return { ...base, action: 'error', reason: 'check-in token unavailable' }
       }
       mail.checkinToken = token
+      request.patient_checkin_token = token
     }
   }
 
@@ -263,10 +352,45 @@ async function handleRequest(db: any, request: any, config: LeadFollowupConfig, 
     mail.attempt = (prior.attempt || 1) + 1
   }
 
-  const sent = await sendKind(mail, kind)
+  let sent: { ok: boolean; error?: string } = { ok: true }
+  if (kind === 'patient_checkin' && !mail.patientEmail) {
+    sent = { ok: true }
+  } else {
+    sent = await sendKind(mail, kind)
+  }
   if (!sent.ok) {
     await logRun(db, { contact_request_id: request.id, step: STEP[kind], action: 'error', reason: `${kind} failed: ${sent.error || 'unknown'}${fallbackNote}`.slice(0, 500), doctor_timezone: timezone, doctor_local_hour: getLocalHour(timezone, now), dry_run: false })
     return { ...base, action: 'error', reason: sent.error || 'send failed' }
+  }
+
+  if (kind === 'patient_checkin' && request.sms_consent === true) {
+    await sendFollowupTexts({
+      requestId: request.id,
+      kind: 'patient_checkin',
+      dedupeSuffix: 'checkin',
+      checkinToken: mail.checkinToken,
+      smsConsentSaved: true,
+      doctor: {
+        id: String(doctor.id),
+        state: doctor.state ?? null,
+        country: doctor.country ?? null,
+        lastName: doctor.last_name || '',
+        practice: doctor.clinic_name || '',
+        leadAlertPhones: [],
+        smsAlertsEnabled: false,
+        smsAlertsConsentAt: null,
+      },
+      patient: {
+        name: request.name || '',
+        phone: request.phone || '',
+        email: request.email || '',
+        smsPhone: request.sms_phone || request.phone || null,
+        bestTime: request.preferred_time || '',
+        message: request.message || '',
+      },
+    })
+  } else if (doctorSend) {
+    await sendDoctorSms(doctor, request, kind, mail.hoursWaiting || 1)
   }
 
   await afterSuccess(db, request, mail, kind, now)

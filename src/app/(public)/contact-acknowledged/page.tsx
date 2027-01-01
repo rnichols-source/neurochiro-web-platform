@@ -3,13 +3,14 @@
 import { useSearchParams } from 'next/navigation'
 import { useState, useEffect, Suspense } from 'react'
 
-type Action = 'called' | 'voicemail' | 'booked' | 'unreachable' | 'will_call'
+type Action = 'called' | 'voicemail' | 'booked' | 'unreachable' | 'will_call' | 'not_a_fit'
 type Patient = { name: string; phone: string; note: string; email: string; preferredTime: string; message: string }
 
 function AcknowledgeContent() {
   const searchParams = useSearchParams()
   const status = searchParams.get('status')
   const token = searchParams.get('token')
+  const pick = searchParams.get('pick')
 
   const [patient, setPatient] = useState<Patient | null>(null)
   const [loading, setLoading] = useState(false)
@@ -91,22 +92,23 @@ function AcknowledgeContent() {
               </div>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <ActionButton label="I called them" onClick={() => handleAction('called')} loading={loading} primary />
-              <ActionButton label="I left a voicemail" onClick={() => handleAction('voicemail')} loading={loading} />
-              <ActionButton label="They're booked" onClick={() => handleAction('booked')} loading={loading} />
+              <ActionButton label="I called them" onClick={() => handleAction('called')} loading={loading} primary={pick !== 'booked' && pick !== 'voicemail' && pick !== 'not_a_fit'} />
+              <ActionButton label="I left a voicemail" onClick={() => handleAction('voicemail')} loading={loading} primary={pick === 'voicemail'} />
+              <ActionButton label="They're booked" onClick={() => handleAction('booked')} loading={loading} primary={pick === 'booked'} />
               <ActionButton label="I'll call them today" onClick={() => handleAction('will_call')} loading={loading} />
+              <ActionButton label="Not a fit" onClick={() => handleAction('not_a_fit')} loading={loading} primary={pick === 'not_a_fit'} />
               <ActionButton label="I couldn't reach them" onClick={() => handleAction('unreachable')} loading={loading} />
             </div>
             {error ? <p style={{ color: '#fca5a5', fontSize: '14px', marginTop: '16px' }}>{error}</p> : null}
           </>
         )}
 
-        {done === 'called' || done === 'booked' ? (
+        {done === 'called' || done === 'booked' || done === 'not_a_fit' ? (
           <>
             <div style={{ fontSize: '48px', marginBottom: '16px' }}>&#10003;</div>
             <h1 style={{ color: 'white', fontSize: '24px', fontWeight: 800, marginBottom: '8px' }}>Thank you</h1>
             <p style={{ color: '#9CA3AF', fontSize: '16px' }}>
-              {done === 'booked' ? 'We recorded that this patient is booked. Reminders will stop.' : 'We recorded that you contacted this patient. Reminders will stop.'}
+              {done === 'booked' ? 'We recorded that this patient is booked. Reminders will stop.' : done === 'not_a_fit' ? 'We recorded that this patient is not a fit. Reminders will stop.' : 'We recorded that you contacted this patient. Reminders will stop.'}
             </p>
           </>
         ) : null}
@@ -116,7 +118,7 @@ function AcknowledgeContent() {
             <div style={{ fontSize: '48px', marginBottom: '16px' }}>&#128221;</div>
             <h1 style={{ color: 'white', fontSize: '24px', fontWeight: 800, marginBottom: '8px' }}>Got it</h1>
             <p style={{ color: '#9CA3AF', fontSize: '16px', marginBottom: '16px' }}>
-              {done === 'voicemail' ? 'We noted the voicemail. We will check back in 24 hours if we do not hear that you reached them.' : 'We noted that you will call today. We will check back in 24 hours.'}
+              {done === 'voicemail' ? 'We noted the voicemail. This is not finished yet. We will check back each day for up to 5 days until you log a real outcome.' : 'We noted that you will call today. We will check back if we do not hear that you reached them.'}
             </p>
             {patient ? <PatientCard patient={patient} cardStyle={cardStyle} /> : null}
           </>

@@ -213,6 +213,11 @@ export async function markLeadContacted(requestId: string, note?: string) {
   }
   const updated = await updateContactRequest(db, requestId, patch)
   if (!updated.ok) return { error: updated.error || 'Request was not updated' }
+  const owned = await db.from('contact_requests').select('doctor_id').eq('id', requestId).maybeSingle()
+  if (owned.data?.doctor_id) {
+    const { syncPipelineFromOutcome } = await import('@/lib/leads/pipeline-sync')
+    await syncPipelineFromOutcome(db, owned.data.doctor_id, requestId, 'called')
+  }
   await logPortalEvent({ requestId, kind: 'doctor_ack', recipient: 'admin' })
   revalidatePath('/admin/contact-requests')
   return { success: true }
@@ -230,6 +235,11 @@ export async function markLeadUnreachable(requestId: string, note?: string) {
   }
   const updated = await updateContactRequest(db, requestId, patch)
   if (!updated.ok) return { error: updated.error || 'Request was not updated' }
+  const owned = await db.from('contact_requests').select('doctor_id').eq('id', requestId).maybeSingle()
+  if (owned.data?.doctor_id) {
+    const { syncPipelineFromOutcome } = await import('@/lib/leads/pipeline-sync')
+    await syncPipelineFromOutcome(db, owned.data.doctor_id, requestId, 'unreachable')
+  }
   revalidatePath('/admin/contact-requests')
   return { success: true }
 }

@@ -80,7 +80,7 @@ export function stageWritePlan(input: {
   pipelineReady: boolean
 }): { ok: true; mirror: StageMirror; message: string } | { ok: false; error: string; mirror: 'none' } {
   const leadStage = input.source === 'lead' ? legacyLeadStage(input.stage) : null
-  const contactOk = input.source === 'contact_request' && (input.stage === 'contacted' || input.stage === 'scheduled' || input.stage === 'started_care')
+  const contactOk = input.source === 'contact_request' && (input.stage === 'contacted' || input.stage === 'scheduled' || input.stage === 'started_care' || input.stage === 'not_a_fit' || input.stage === 'no_answer')
   const visitClose = input.source === 'visit' && (input.stage === 'not_a_fit' || input.stage === 'no_answer' || input.stage === 'went_elsewhere')
   if (input.pipelineReady) {
     if (leadStage) return { ok: true, mirror: 'lead', message: 'Saved.' }

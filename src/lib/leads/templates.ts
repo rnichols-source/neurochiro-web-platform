@@ -20,11 +20,30 @@ export type LeadTemplateInput = {
   hoursWaiting?: number
   history?: Array<{ kind: string; channel?: string; status: string; recipient?: string | null; at?: string | null }>
   reason?: string
-  whichReminder?: 1 | 2
+  whichReminder?: 1 | 2 | 'daily' | 'voicemail' | 'not_yet'
 }
 
-function ackUrl(token: string | undefined): string {
-  return `${siteUrl()}/api/contact-request/acknowledge?token=${token || ''}`
+function ackUrl(token: string | undefined, pick?: string): string {
+  const base = `${siteUrl()}/api/contact-request/acknowledge?token=${token || ''}`
+  return pick ? `${base}&pick=${encodeURIComponent(pick)}` : base
+}
+
+function outcomeButtons(token: string | undefined): string {
+  return [
+    button(ackUrl(token, 'called'), 'I called them'),
+    button(ackUrl(token, 'booked'), "They're booked", '#1E2D3B'),
+    button(ackUrl(token, 'voicemail'), 'I left a voicemail', '#1E2D3B'),
+    button(ackUrl(token, 'not_a_fit'), 'Not a fit', '#1E2D3B'),
+  ].join('')
+}
+
+function outcomeText(token: string | undefined): string {
+  return [
+    `I called them: ${ackUrl(token, 'called')}`,
+    `They're booked: ${ackUrl(token, 'booked')}`,
+    `I left a voicemail: ${ackUrl(token, 'voicemail')}`,
+    `Not a fit: ${ackUrl(token, 'not_a_fit')}`,
+  ].join('\n')
 }
 
 function withdrawUrl(token: string | undefined): string {
@@ -89,46 +108,64 @@ function patientText(input: LeadTemplateInput): string {
 }
 
 export function doctorNewRequest(input: LeadTemplateInput): { subject: string; html: string; text: string } {
-  const url = ackUrl(input.acknowledgeToken)
   const where = sourceLabel(input.source)
   const inner = `
     <h1 style="font-size:22px;margin:0 0 12px;">New request</h1>
     <p><strong>${escapeHtml(input.patientName)}</strong> asked ${escapeHtml(input.practiceName)} to reach out, ${escapeHtml(where)}.</p>
     ${patientBlock(input)}
-    ${button(url, "I've contacted this patient")}
-    <p style="font-size:14px;">We'll remind you until you tap this.</p>
-    <p style="font-size:13px;color:#6b7280;">One tap lets us know you handled it. You can also confirm from the link in this email. No login is required.</p>
+    ${outcomeButtons(input.acknowledgeToken)}
+    <p style="font-size:14px;">We'll keep reminding you until you log a real outcome: called, booked, not a fit, or could not reach them.</p>
+    <p style="font-size:13px;color:#6b7280;">Each link opens a confirm page. No login is required. Voicemail is not treated as done.</p>
   `
   const text = [
     `New request for ${input.practiceName}.`,
     `${input.patientName} asked your office to reach out, ${where}.`,
     patientText(input),
-    `I've contacted this patient: ${url}`,
-    `We'll remind you until you tap this.`,
+    outcomeText(input.acknowledgeToken),
+    `We'll keep reminding you until you log a real outcome.`,
   ].join('\n\n')
-  return { subject: `Contact request from ${input.patientName} — wants your office to reach out`, html: wrapEmail(inner), text }
+  return { subject: `Contact request from ${input.patientName}: wants your office to reach out`, html: wrapEmail(inner), text }
 }
 
 export function doctorReminder(input: LeadTemplateInput): { subject: string; html: string; text: string } {
-  const which = input.whichReminder === 2 ? 2 : 1
-  const url = ackUrl(input.acknowledgeToken)
-  const hours = input.hoursWaiting ?? (which === 1 ? 2 : 24)
+  const which = input.whichReminder ?? 1
+  const hours = input.hoursWaiting ?? (which === 1 ? 1 : 24)
+  const heading = which === 'voicemail'
+    ? `${escapeHtml(input.patientName)} is still waiting after voicemail`
+    : which === 'not_yet'
+      ? `${escapeHtml(input.patientName)} says the office has not reached them`
+      : `${escapeHtml(input.patientName)} is still waiting`
+  const lead = which === 'voicemail'
+    ? 'Voicemail is not a finished outcome. Please try again, then log what happened.'
+    : which === 'not_yet'
+      ? 'The patient told us the office has not reached them yet. Please call or email them today.'
+      : `This request came in about ${hours} hours ago. Please call or email them, then log the outcome so we can stop reminding you.`
   const inner = `
-    <h1 style="font-size:22px;margin:0 0 12px;">${escapeHtml(input.patientName)} is still waiting</h1>
-    <p>This request came in about ${hours} hours ago. Please call or email them, then tap the button so we can stop reminding you.</p>
+    <h1 style="font-size:22px;margin:0 0 12px;">${heading}</h1>
+    <p>${lead}</p>
     ${patientBlock(input)}
-    ${button(url, "I've contacted this patient")}
-    <p style="font-size:14px;">We'll remind you until you tap this.${which === 2 ? ' Dr. Ray is copied on this reminder.' : ''}</p>
+    ${outcomeButtons(input.acknowledgeToken)}
+    <p style="font-size:14px;">We'll keep reminding you until you log a real outcome.${which === 2 ? ' Dr. Ray is copied on this reminder.' : ''}</p>
   `
   const text = [
-    `${input.patientName} is still waiting (about ${hours} hours).`,
+    which === 'voicemail'
+      ? `${input.patientName} is still waiting after voicemail.`
+      : which === 'not_yet'
+        ? `${input.patientName} says the office has not reached them yet.`
+        : `${input.patientName} is still waiting (about ${hours} hours).`,
     patientText(input),
-    `I've contacted this patient: ${url}`,
-    `We'll remind you until you tap this.`,
+    outcomeText(input.acknowledgeToken),
+    `We'll keep reminding you until you log a real outcome.`,
   ].join('\n\n')
   const subject = which === 1
     ? `${input.patientName} is still waiting to hear from your office`
-    : `Second reminder: ${input.patientName} is still waiting`
+    : which === 2
+      ? `Second reminder: ${input.patientName} is still waiting`
+      : which === 'voicemail'
+        ? `${input.patientName} is still waiting after voicemail`
+        : which === 'not_yet'
+          ? `${input.patientName} says your office has not reached them`
+          : `Daily reminder: ${input.patientName} is still waiting`
   return { subject, html: wrapEmail(inner), text }
 }
 

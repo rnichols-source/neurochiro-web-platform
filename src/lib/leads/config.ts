@@ -4,16 +4,22 @@ export type LeadFollowupConfig = {
   reminder_2_hours: number
   admin_escalation_hours: number
   patient_checkin_hours: number
+  daily_reminder_hours: number
+  reminder_cap_days: number
+  voicemail_nudge_days: number
   quiet_hours: { start: number; end: number }
   default_timezone: string
 }
 
 export const DEFAULT_LEAD_FOLLOWUP: LeadFollowupConfig = {
   enabled: true,
-  reminder_1_hours: 2,
+  reminder_1_hours: 1,
   reminder_2_hours: 24,
   admin_escalation_hours: 48,
-  patient_checkin_hours: 72,
+  patient_checkin_hours: 36,
+  daily_reminder_hours: 24,
+  reminder_cap_days: 14,
+  voicemail_nudge_days: 5,
   quiet_hours: { start: 20, end: 8 },
   default_timezone: 'America/New_York',
 }
@@ -60,6 +66,9 @@ export function parseLeadFollowupConfig(value: unknown): LeadFollowupConfig {
     reminder_2_hours: num(row.reminder_2_hours, DEFAULT_LEAD_FOLLOWUP.reminder_2_hours),
     admin_escalation_hours: num(row.admin_escalation_hours, DEFAULT_LEAD_FOLLOWUP.admin_escalation_hours),
     patient_checkin_hours: num(row.patient_checkin_hours, DEFAULT_LEAD_FOLLOWUP.patient_checkin_hours),
+    daily_reminder_hours: num(row.daily_reminder_hours, DEFAULT_LEAD_FOLLOWUP.daily_reminder_hours),
+    reminder_cap_days: num(row.reminder_cap_days, DEFAULT_LEAD_FOLLOWUP.reminder_cap_days),
+    voicemail_nudge_days: num(row.voicemail_nudge_days, DEFAULT_LEAD_FOLLOWUP.voicemail_nudge_days),
     quiet_hours: {
       start: num(quiet.start, DEFAULT_LEAD_FOLLOWUP.quiet_hours.start),
       end: num(quiet.end, DEFAULT_LEAD_FOLLOWUP.quiet_hours.end),
