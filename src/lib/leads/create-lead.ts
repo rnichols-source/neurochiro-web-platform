@@ -394,6 +394,7 @@ export async function createLead(input: CreateLeadInput): Promise<CreateLeadResu
         bestTime: preferredTime,
         message,
       },
+      acknowledgeToken,
     }).catch(() => {
       console.warn('[SMS] lead texts failed')
     }))

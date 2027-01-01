@@ -74,12 +74,18 @@ export function communityVisitOfficeText(input: {
   return parts.join(' ')
 }
 
+export function outcomeLinks(token: string | null | undefined): string {
+  const base = `${siteUrl()}/api/contact-request/acknowledge?token=${encodeURIComponent(token || '')}`
+  return `Called: ${base}&pick=called Booked: ${base}&pick=booked Voicemail: ${base}&pick=voicemail Not a fit: ${base}&pick=not_a_fit`
+}
+
 export function doctorNewLead(input: {
   patientName: string
   patientPhone: string
   patientEmail: string
   bestTime: string
   note: string
+  acknowledgeToken?: string | null
 }): string {
   const name = ascii(input.patientName)
   const contact = ascii(input.patientPhone) || ascii(input.patientEmail)
@@ -89,8 +95,45 @@ export function doctorNewLead(input: {
   if (when) parts.push(`Best time: ${when}.`)
   const note = noteLine(input.note)
   if (note) parts.push(`Note: ${note}.`)
-  parts.push(`Please reach out within 24 hrs. Details: ${siteUrl()}/doctor/leads Reply STOP to opt out.`)
+  parts.push('Please reach out today.')
+  if (input.acknowledgeToken) parts.push(outcomeLinks(input.acknowledgeToken))
+  else parts.push(`Details: ${siteUrl()}/doctor/leads`)
+  parts.push('Reply STOP to opt out.')
   return parts.join(' ')
+}
+
+export function doctorLeadReminder(input: {
+  patientName: string
+  patientPhone: string
+  hoursWaiting: number
+  acknowledgeToken?: string | null
+  kind?: 'reminder' | 'voicemail' | 'not_yet'
+}): string {
+  const name = ascii(input.patientName) || 'A patient'
+  const phone = ascii(input.patientPhone)
+  const who = phone ? `${name}, ${phone}` : name
+  const lead = input.kind === 'voicemail'
+    ? `NeuroChiro: ${who} is still waiting after voicemail.`
+    : input.kind === 'not_yet'
+      ? `NeuroChiro: ${who} says the office has not reached them yet.`
+      : `NeuroChiro: ${who} is still waiting (about ${Math.max(1, Math.round(input.hoursWaiting))} hours).`
+  const parts = [lead]
+  if (input.acknowledgeToken) parts.push(outcomeLinks(input.acknowledgeToken))
+  else parts.push(`Details: ${siteUrl()}/doctor/leads`)
+  parts.push('Reply STOP to opt out.')
+  return parts.join(' ')
+}
+
+export function patientCheckinText(input: {
+  patientFirst: string
+  practice: string
+  checkinToken: string
+}): string {
+  const first = clip(input.patientFirst, 20) || 'there'
+  const practice = clip(input.practice, 40) || 'the office'
+  const yes = `${siteUrl()}/api/contact-request/checkin?token=${encodeURIComponent(input.checkinToken)}&answer=reached`
+  const no = `${siteUrl()}/api/contact-request/checkin?token=${encodeURIComponent(input.checkinToken)}&answer=not_yet`
+  return `NeuroChiro: Hi ${first}, did ${practice} reach you? Yes: ${yes} Not yet: ${no} Reply STOP to opt out, HELP for help.`
 }
 
 /** Public request-form link for a directory profile. Falls back to the profile, then the site. */

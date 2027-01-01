@@ -1,6 +1,6 @@
 import { last4, toE164 } from './phone.ts'
 import { doctorQuietWindow } from './quiet.ts'
-import { doctorNewLead, patientRequestConfirm } from './templates.ts'
+import { doctorLeadReminder, doctorNewLead, patientCheckinText, patientRequestConfirm } from './templates.ts'
 import type { DoctorAlertTarget, PatientAlertTarget, PlannedText, SmsRuntime } from './types.ts'
 
 const MAX_DOCTOR_PHONES = 3
@@ -97,6 +97,7 @@ export function planLeadTexts(input: {
   runtime: Pick<SmsRuntime, 'enabled' | 'testPhone' | 'testRedirect'>
   /** When set, the office text uses this body and is not tied to a contact request. */
   officeBody?: string | null
+  acknowledgeToken?: string | null
 }): PlannedText[] {
   const now = input.now ?? new Date()
   const quiet = doctorQuietWindow(input.doctor, now)
@@ -145,10 +146,81 @@ export function planLeadTexts(input: {
           patientEmail: input.patient.email || '',
           bestTime: input.patient.bestTime || '',
           note: input.patient.message || '',
+          acknowledgeToken: input.acknowledgeToken,
         }),
       })
     })
   }
 
+  return drafts.map((draft) => finish(draft, shared))
+}
+
+export function planFollowupTexts(input: {
+  requestId: string
+  doctor: DoctorAlertTarget
+  patient: PatientAlertTarget
+  now?: Date
+  runtime: Pick<SmsRuntime, 'enabled' | 'testPhone' | 'testRedirect'>
+  kind: 'doctor_lead_reminder' | 'doctor_voicemail_nudge' | 'doctor_patient_not_yet' | 'patient_checkin'
+  dedupeSuffix: string
+  acknowledgeToken?: string | null
+  checkinToken?: string | null
+  hoursWaiting?: number
+  smsConsentSaved?: boolean
+}): PlannedText[] {
+  const now = input.now ?? new Date()
+  const quiet = doctorQuietWindow(input.doctor, now)
+  const shared = {
+    requestId: input.requestId,
+    contactRequestId: input.requestId,
+    doctorId: input.doctor.id,
+    now,
+    quietSendAfter: quiet.sendAfter.toISOString(),
+    doctorQuiet: input.kind !== 'patient_checkin' && quiet.quiet,
+    runtime: input.runtime,
+  }
+  const drafts: Draft[] = []
+
+  if (input.kind === 'patient_checkin') {
+    if (input.smsConsentSaved && input.checkinToken) {
+      drafts.push({
+        dedupeKey: `lead:${input.requestId}:patient_checkin`,
+        kind: 'patient_checkin',
+        audience: 'patient',
+        e164: toE164(input.patient.smsPhone),
+        body: patientCheckinText({
+          patientFirst: firstName(input.patient.name),
+          practice: input.doctor.patientFacingName || input.doctor.practice || `Dr. ${input.doctor.lastName}`,
+          checkinToken: input.checkinToken,
+        }),
+      })
+    }
+    return drafts.map((draft) => finish(draft, shared))
+  }
+
+  const doctorReady = input.doctor.smsAlertsEnabled === true && Boolean(input.doctor.smsAlertsConsentAt)
+  if (!doctorReady) return []
+  const reminderKind = input.kind === 'doctor_voicemail_nudge'
+    ? 'voicemail'
+    : input.kind === 'doctor_patient_not_yet'
+      ? 'not_yet'
+      : 'reminder'
+  alertPhones(input.doctor.leadAlertPhones || []).forEach((phone, index) => {
+    drafts.push({
+      dedupeKey: phone.e164
+        ? `lead:${input.requestId}:${input.kind}:${input.dedupeSuffix}:${phone.e164}`
+        : `lead:${input.requestId}:${input.kind}:${input.dedupeSuffix}:invalid:${index}`,
+      kind: input.kind,
+      audience: 'doctor',
+      e164: phone.e164,
+      body: doctorLeadReminder({
+        patientName: input.patient.name,
+        patientPhone: input.patient.phone || '',
+        hoursWaiting: input.hoursWaiting || 1,
+        acknowledgeToken: input.acknowledgeToken,
+        kind: reminderKind,
+      }),
+    })
+  })
   return drafts.map((draft) => finish(draft, shared))
 }

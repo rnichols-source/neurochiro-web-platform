@@ -1,4 +1,4 @@
-import { planLeadTexts } from './plan.ts'
+import { planFollowupTexts, planLeadTexts } from './plan.ts'
 import { last4 } from './phone.ts'
 import { quoSend, type QuoResult } from './quo-client.ts'
 import type { DoctorAlertTarget, PatientAlertTarget, PlannedText, SmsRuntime, SmsStore } from './types.ts'
@@ -133,6 +133,7 @@ export async function sendLeadTexts(input: {
   sleep?: (ms: number) => Promise<void>
   timeoutMs?: number
   officeBody?: string | null
+  acknowledgeToken?: string | null
 }): Promise<void> {
   try {
     const now = input.now ?? new Date()
@@ -144,6 +145,7 @@ export async function sendLeadTexts(input: {
       now,
       runtime: input.runtime,
       officeBody: input.officeBody,
+      acknowledgeToken: input.acknowledgeToken,
     })
     await deliverPlanned({
       plans,
@@ -156,6 +158,52 @@ export async function sendLeadTexts(input: {
     })
   } catch {
     console.warn('[SMS] lead texts stopped')
+  }
+}
+
+export async function sendFollowupTexts(input: {
+  requestId: string
+  doctor: DoctorAlertTarget
+  patient: PatientAlertTarget
+  store: SmsStore
+  runtime: SmsRuntime
+  kind: 'doctor_lead_reminder' | 'doctor_voicemail_nudge' | 'doctor_patient_not_yet' | 'patient_checkin'
+  dedupeSuffix: string
+  acknowledgeToken?: string | null
+  checkinToken?: string | null
+  hoursWaiting?: number
+  smsConsentSaved?: boolean
+  now?: Date
+  fetchImpl?: FetchLike
+  sleep?: (ms: number) => Promise<void>
+  timeoutMs?: number
+}): Promise<void> {
+  try {
+    const now = input.now ?? new Date()
+    const plans = planFollowupTexts({
+      requestId: input.requestId,
+      doctor: input.doctor,
+      patient: input.patient,
+      now,
+      runtime: input.runtime,
+      kind: input.kind,
+      dedupeSuffix: input.dedupeSuffix,
+      acknowledgeToken: input.acknowledgeToken,
+      checkinToken: input.checkinToken,
+      hoursWaiting: input.hoursWaiting,
+      smsConsentSaved: input.smsConsentSaved,
+    })
+    await deliverPlanned({
+      plans,
+      store: input.store,
+      runtime: input.runtime,
+      now,
+      fetchImpl: input.fetchImpl,
+      sleep: input.sleep ?? defaultSleep,
+      timeoutMs: input.timeoutMs,
+    })
+  } catch {
+    console.warn('[SMS] follow-up texts stopped')
   }
 }
 
@@ -185,7 +233,7 @@ export async function releaseHeld(input: {
       const tooOld = Number.isFinite(created) && now.getTime() - created > HOLD_MS
       const plan: PlannedText = {
         dedupeKey: row.dedupe_key,
-        kind: row.kind === 'doctor_new_lead' ? 'doctor_new_lead' : 'patient_request_confirm',
+        kind: (row.kind as PlannedText['kind']) || 'patient_request_confirm',
         audience: row.audience === 'doctor' ? 'doctor' : 'patient',
         requestId: row.contact_request_id || '',
         contactRequestId: row.contact_request_id,

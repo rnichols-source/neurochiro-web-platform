@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { doctorNewLead, patientRequestConfirm, waitlistDoctorJoinedText } from './templates.ts'
+import { doctorLeadReminder, doctorNewLead, patientCheckinText, patientRequestConfirm, waitlistDoctorJoinedText } from './templates.ts'
 
 const patient = patientRequestConfirm({
   patientFirst: 'Jamie',
@@ -44,7 +44,7 @@ test('patient and doctor texts use the exact wording', () => {
   )
   assert.equal(
     doctor,
-    'NeuroChiro: New request. Jamie Lee, +18645550100. Best time: Mornings. Note: Please call after 9. Please reach out within 24 hrs. Details: https://neurochiro.co/doctor/leads Reply STOP to opt out.',
+    'NeuroChiro: New request. Jamie Lee, +18645550100. Best time: Mornings. Note: Please call after 9. Please reach out today. Details: https://neurochiro.co/doctor/leads Reply STOP to opt out.',
   )
 })
 
@@ -81,7 +81,7 @@ test('empty practice, empty details, health words, and long fields are cleaned u
   assert.equal(bare.includes('Note:'), false)
   assert.equal(
     bare,
-    'NeuroChiro: New request. Jamie Lee, +18645550100. Please reach out within 24 hrs. Details: https://neurochiro.co/doctor/leads Reply STOP to opt out.',
+    'NeuroChiro: New request. Jamie Lee, +18645550100. Please reach out today. Details: https://neurochiro.co/doctor/leads Reply STOP to opt out.',
   )
 
   const emailOnly = doctorNewLead({
@@ -123,6 +123,33 @@ test('empty practice, empty details, health words, and long fields are cleaned u
   })
   assert.ok(longNote.includes('Note: Please call the front desk after lunch and ask for the ne...'))
   assert.equal(longNote.includes('coordinator'), false)
+})
+
+test('doctor texts with a token include one-tap outcome links', () => {
+  const body = doctorNewLead({
+    patientName: 'Jamie Lee',
+    patientPhone: '+18645550100',
+    patientEmail: '',
+    bestTime: '',
+    note: '',
+    acknowledgeToken: 'abc123',
+  })
+  assert.ok(body.includes('pick=called'))
+  assert.ok(body.includes('pick=booked'))
+  assert.ok(body.includes('pick=voicemail'))
+  assert.ok(body.includes('pick=not_a_fit'))
+  assert.equal(body.includes('—'), false)
+  const reminder = doctorLeadReminder({
+    patientName: 'Jamie Lee',
+    patientPhone: '+18645550100',
+    hoursWaiting: 2,
+    acknowledgeToken: 'abc123',
+  })
+  assert.ok(reminder.includes('pick=called'))
+  const checkin = patientCheckinText({ patientFirst: 'Jamie', practice: 'Harbor Family', checkinToken: 'tok' })
+  assert.ok(checkin.includes('answer=reached'))
+  assert.ok(checkin.includes('answer=not_yet'))
+  assert.ok(checkin.includes('Reply STOP'))
 })
 
 test('waitlist doctor-joined text points at neurochiro.co and includes STOP', () => {

@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { siteUrl } from '@/lib/leads/config'
-import { sendAdminEscalation, type LeadMail } from '@/lib/leads/deliver'
+import { sendAdminEscalation, sendDoctorReminder, type LeadMail } from '@/lib/leads/deliver'
+import { getDoctorRecipients } from '@/lib/leads/recipients'
+import { sendFollowupTexts } from '@/lib/sms/send-lead-texts'
 import { isMissingColumn, updateContactRequest } from '@/lib/leads/schema'
 import { parseLegacyNote } from '@/lib/leads/validate'
 
 export const maxDuration = 30
 
-const SELECT = 'id, name, phone, note, email, preferred_time, message, source, doctor_id, status, created_at, patient_checkin_response, patient_checkin_token'
+const SELECT = 'id, name, phone, note, email, preferred_time, message, source, doctor_id, status, created_at, patient_checkin_response, patient_checkin_token, acknowledge_token, sms_consent, sms_phone, contact_outcome, outcome_detail'
 
 /**
  * GET /api/contact-request/checkin?token=&answer=
@@ -60,10 +62,11 @@ export async function POST(req: NextRequest) {
   if (!updated.ok) return NextResponse.json({ error: 'Could not save your answer.' }, { status: 500 })
 
   if (response === 'not_yet') {
-    const { data: doctor } = await db.from('doctors').select('first_name, last_name, clinic_name, email, phone').eq('id', request.doctor_id).maybeSingle()
+    const { data: doctor } = await db.from('doctors').select('id, first_name, last_name, clinic_name, email, phone, user_id, lead_notification_emails, lead_alert_phones, sms_alerts_enabled, sms_alerts_consent_at, state, country').eq('id', request.doctor_id).maybeSingle()
     const legacy = parseLegacyNote(request.note)
     const doctorName = doctor ? `Dr. ${doctor.first_name || ''} ${doctor.last_name || ''}`.trim() : 'Unknown doctor'
     const hours = Math.max(0, Math.round((Date.now() - new Date(request.created_at).getTime()) / 3_600_000))
+    const recipients = doctor ? await getDoctorRecipients(doctor) : []
     const mail: LeadMail = {
       requestId: request.id,
       patientName: request.name || '',
@@ -75,13 +78,44 @@ export async function POST(req: NextRequest) {
       doctorName,
       practiceName: doctor?.clinic_name || doctorName,
       doctorPhone: doctor?.phone || '',
-      doctorEmail: doctor?.email || '',
-      doctorRecipients: doctor?.email ? [doctor.email] : [],
-      acknowledgeToken: '',
+      doctorEmail: recipients[0] || doctor?.email || '',
+      doctorRecipients: recipients,
+      acknowledgeToken: request.acknowledge_token || '',
       withdrawalToken: '',
       checkinToken: token,
       hoursWaiting: hours,
       reason: 'patient says not contacted',
+    }
+    if (recipients.length) {
+      const nudged = await sendDoctorReminder(mail, 'not_yet')
+      if (!nudged.ok) console.error('[LEADS] patient not-yet doctor nudge failed:', nudged.error)
+    }
+    if (doctor) {
+      await sendFollowupTexts({
+        requestId: request.id,
+        kind: 'doctor_patient_not_yet',
+        dedupeSuffix: 'not_yet',
+        acknowledgeToken: request.acknowledge_token || '',
+        hoursWaiting: hours,
+        doctor: {
+          id: String(doctor.id),
+          state: doctor.state ?? null,
+          country: doctor.country ?? null,
+          lastName: doctor.last_name || '',
+          practice: doctor.clinic_name || '',
+          leadAlertPhones: Array.isArray(doctor.lead_alert_phones) ? doctor.lead_alert_phones : [],
+          smsAlertsEnabled: doctor.sms_alerts_enabled === true,
+          smsAlertsConsentAt: doctor.sms_alerts_consent_at || null,
+        },
+        patient: {
+          name: request.name || '',
+          phone: request.phone || '',
+          email: request.email || '',
+          smsPhone: request.sms_phone || null,
+          bestTime: request.preferred_time || '',
+          message: request.message || '',
+        },
+      })
     }
     const sent = await sendAdminEscalation(mail)
     if (!sent.ok) console.error('[LEADS] patient not-yet escalation failed:', sent.error)

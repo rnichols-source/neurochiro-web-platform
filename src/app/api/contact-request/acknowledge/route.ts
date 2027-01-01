@@ -3,7 +3,8 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { siteUrl } from '@/lib/leads/config'
 import { sendAdminAlert, type LeadMail } from '@/lib/leads/deliver'
 import { logPortalEvent } from '@/lib/leads/send'
-import { isAckAction, outcomePatch } from '@/lib/leads/outcomes'
+import { isAckAction, isClosedOutcome, outcomePatch } from '@/lib/leads/outcomes'
+import { syncPipelineFromOutcome } from '@/lib/leads/pipeline-sync'
 import { isMissingColumn, updateContactRequest } from '@/lib/leads/schema'
 import { parseLegacyNote } from '@/lib/leads/validate'
 
@@ -15,20 +16,21 @@ export const maxDuration = 30
  */
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token')
+  const pick = req.nextUrl.searchParams.get('pick')
   if (!token || token.length < 32) return redirect('invalid')
 
   const db = createAdminClient() as any
   const { data: request } = await db
     .from('contact_requests')
-    .select('id, status, acknowledged_at, acknowledge_token_expires, contact_outcome')
+    .select('id, status, acknowledged_at, acknowledge_token_expires, contact_outcome, outcome_detail')
     .eq('acknowledge_token', token)
     .maybeSingle()
 
   if (!request) return redirect('invalid')
-  if (request.contact_outcome === 'patient_contacted_confirmed') return redirect('already', token)
+  if (isClosedOutcome(request)) return redirect('already', token)
   if (request.acknowledge_token_expires && new Date(request.acknowledge_token_expires) < new Date()) return redirect('expired')
   if (request.status === 'withdrawn') return redirect('withdrawn')
-  return redirect('confirm', token)
+  return redirect('confirm', token, pick)
 }
 
 /**
@@ -67,7 +69,7 @@ export async function POST(req: NextRequest) {
   if (request.acknowledge_token_expires && new Date(request.acknowledge_token_expires) < new Date()) {
     return NextResponse.json({ error: 'Token expired' }, { status: 410 })
   }
-  if (request.contact_outcome === 'patient_contacted_confirmed') {
+  if (isClosedOutcome(request)) {
     return NextResponse.json({ ok: true, already: true })
   }
 
@@ -76,6 +78,7 @@ export async function POST(req: NextRequest) {
   const updated = await updateContactRequest(db, row.id, patch)
   if (!updated.ok) return NextResponse.json({ error: 'Could not save your response. Please try again.' }, { status: 500 })
 
+  await syncPipelineFromOutcome(db, row.doctor_id, row.id, action)
   await logPortalEvent({ requestId: row.id, kind: 'doctor_ack', recipient: action })
 
   if (action === 'unreachable') {
@@ -106,9 +109,10 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ ok: true })
 }
 
-function redirect(status: string, token?: string) {
+function redirect(status: string, token?: string, pick?: string | null) {
   const url = new URL(`${siteUrl()}/contact-acknowledged`)
   url.searchParams.set('status', status)
   if (token) url.searchParams.set('token', token)
+  if (pick && isAckAction(pick)) url.searchParams.set('pick', pick)
   return NextResponse.redirect(url.toString())
 }

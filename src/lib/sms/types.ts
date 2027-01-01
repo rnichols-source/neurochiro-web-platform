@@ -1,4 +1,10 @@
-export type SmsKind = 'patient_request_confirm' | 'doctor_new_lead'
+export type SmsKind =
+  | 'patient_request_confirm'
+  | 'doctor_new_lead'
+  | 'doctor_lead_reminder'
+  | 'doctor_voicemail_nudge'
+  | 'doctor_patient_not_yet'
+  | 'patient_checkin'
 export type SmsAudience = 'patient' | 'doctor'
 
 export type SmsStatus =
