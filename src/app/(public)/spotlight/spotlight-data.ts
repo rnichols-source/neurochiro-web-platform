@@ -626,6 +626,21 @@ export const spotlightEpisodes: SpotlightEpisode[] = [
     episodeNumber: 39,
     publishedAt: "2026-12-04T12:00:00Z",
   },
+  {
+    id: "ep-040",
+    doctorName: "Dr. Jacob Shively",
+    doctorSlug: "dr-jacob-shively",
+    clinicName: "Restoration Chiropractic",
+    city: "Inman",
+    state: "SC",
+    videoUrl: "https://www.youtube.com/embed/7YNPA2Jo4qk",
+    thumbnail: "https://img.youtube.com/vi/7YNPA2Jo4qk/hqdefault.jpg",
+    quote: "Just trust the gut feeling.",
+    description:
+      "Dr. Jacob Shively of Restoration Chiropractic in Inman, South Carolina talks about growing up in a small town in Idaho, the hometown chiropractor his family went to, why he loves seeing families and kids, meeting people where they are, the moonwalking bear, insight scans, the nervous system as the foundation, function versus feeling, the messy middle, and trusting a parent's gut feeling.",
+    episodeNumber: 40,
+    publishedAt: "2026-12-05T12:00:00Z",
+  },
 ];
 
 /** Patient-facing episodes first. Falls back to the newest episodes. */
