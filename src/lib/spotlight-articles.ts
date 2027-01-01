@@ -847,6 +847,71 @@ export const spotlightArticles: SpotlightArticle[] = [
       image: 'https://www.neurochiro.co/api/og/profile?slug=dr-nichole-lykens&format=landscape',
     },
   },
+  {
+    slug: 'rachel-babbitt-annie-bishop-grand-rapids-mi',
+    episodeId: 'ep-039',
+    citySlug: 'grand-rapids-mi',
+    cityLabel: 'Grand Rapids, MI',
+    profileLabel: "View Rise Wellness Chiropractic's profile",
+    title: 'Dr. Rachel Babbitt and Dr. Annie Bishop: Grand Rapids, MI',
+    description:
+      'NeuroChiro Spotlight interview with Dr. Rachel Babbitt and Dr. Annie Bishop of Rise Wellness Chiropractic in Grand Rapids, MI on family care, pregnancy, and home visits.',
+    date: '2027-01-01',
+    videoUrl: 'https://www.youtube.com/embed/apOsH0Wp_KM',
+    publishedAt: '2026-12-04T12:00:00Z',
+    episodeNumber: 39,
+    duration: 'PT32M2S',
+    guest: {
+      doctorName: 'Dr. Rachel Babbitt & Dr. Annie Bishop',
+      doctorSlug: 'rise-wellness-chiropractic',
+      clinicName: 'Rise Wellness Chiropractic',
+      city: 'Grand Rapids',
+      state: 'MI',
+      image:
+        'https://gddapefwrmucimpdhjrz.supabase.co/storage/v1/object/public/clinic-photos/5146136d-ab67-47d1-9359-d22f972b65c8/1793899094308.jpg',
+    },
+    intro: [
+      'Dr. Rachel Babbitt and Dr. Annie Bishop run Rise Wellness Chiropractic in Grand Rapids, Michigan, an office built around families, pregnancy, and kids.',
+      'In this NeuroChiro Spotlight interview they share how they each found chiropractic, why Rise offers home visits after a baby arrives, and what a visit to their office looks like.',
+    ],
+    covers: [
+      "How a childhood chiropractor and a friendship with Dr. Rachel's younger sister led Dr. Annie to Life University",
+      'How being pregnant with twins led Dr. Rachel to build a local resource network for expecting moms',
+      'Why they make home visits for new moms and babies',
+      'An open adjusting office with a kids table in the toy area',
+      'Why they compare care to a workout routine',
+    ],
+    takeaways: [
+      {
+        heading: 'Why chiropractic clicked',
+        quote: 'the vitalistic philosophy really landed with me',
+      },
+      {
+        heading: 'A resource network for expecting moms',
+        quote: 'we grew like a resource network',
+      },
+      {
+        heading: 'Why they make home visits',
+        quote: 'We care about these moms.',
+      },
+      {
+        heading: 'An office built for families',
+        quote: 'we set our office up for families',
+      },
+      {
+        heading: 'How they adjust',
+        quote: "it's all really gentle and specific",
+      },
+      {
+        heading: 'Why care is a routine, not a one-time visit',
+        quote: "one adjustment is pretty incredible but it's like doing one workout",
+      },
+    ],
+    about: [
+      "Dr. Rachel was running an office in Grand Rapids when Dr. Annie came to intern with her. They opened Rise Wellness Chiropractic together when Dr. Rachel's twins were six months old, to focus on families, pregnancy, and kids.",
+      'The office uses open adjusting with a kids adjusting table in the toy area, and starts with a nervous system scan before care begins. If you live in or near Grand Rapids, start with their profile and watch the full interview.',
+    ],
+  },
 ]
 
 export function getSpotlightArticle(slug: string): SpotlightArticle | undefined {
