@@ -69,6 +69,20 @@ export type DoctorLeadRow = {
   lastLeadAt: string | null
   medianResponseHours: number | null
   openStalled: number
+  doctorReported: number
+  totalFromNeuroChiro: number
+}
+
+export type ReportedReferral = {
+  id: string
+  doctor_id: string
+  doctorName: string
+  patient_label: string | null
+  channel: string
+  status: string
+  reported_at: string
+  reported_by: string
+  note: string | null
 }
 
 export type MonthTrend = {
@@ -140,6 +154,7 @@ export function buildDoctorLeadRows(input: {
   pipeline: TrackerPipeline[]
   notifications: DeliveryRow[]
   texts: DeliveryRow[]
+  reported?: { doctor_id: string }[]
   now?: Date
 }): DoctorLeadRow[] {
   const now = input.now || new Date()
@@ -149,6 +164,10 @@ export function buildDoctorLeadRows(input: {
   const testIds = new Set(input.doctors.filter((doctor) => doctor.isTest).map((doctor) => doctor.id))
   const pipeline = new Map(input.pipeline.map((row) => [row.source_id, row.stage || 'requested']))
   const delivered = deliveredIds(input.notifications, input.texts)
+  const reportedByDoctor = new Map<string, number>()
+  for (const row of input.reported || []) {
+    reportedByDoctor.set(row.doctor_id, (reportedByDoctor.get(row.doctor_id) || 0) + 1)
+  }
   const byDoctor = new Map<string, TrackerRequest[]>()
   for (const row of input.requests) {
     if (!isRealPatientRequest(row, testIds)) continue
@@ -208,6 +227,8 @@ export function buildDoctorLeadRows(input: {
         lastLeadAt,
         medianResponseHours: median(responseHours),
         openStalled,
+        doctorReported: reportedByDoctor.get(doctor.id) || 0,
+        totalFromNeuroChiro: rows.length + (reportedByDoctor.get(doctor.id) || 0),
       }
     })
     .sort((a, b) => b.allTime - a.allTime || a.name.localeCompare(b.name))
@@ -228,8 +249,10 @@ export function networkTotals(rows: DoctorLeadRow[]) {
       booked: sum.booked + row.booked,
       startedCare: sum.startedCare + row.startedCare,
       openStalled: sum.openStalled + row.openStalled,
+      doctorReported: sum.doctorReported + row.doctorReported,
+      totalFromNeuroChiro: sum.totalFromNeuroChiro + row.totalFromNeuroChiro,
     }),
-    { doctors: 0, doctorsWithLeads: 0, thisMonth: 0, lastMonth: 0, last90: 0, allTime: 0, delivered: 0, acknowledged: 0, contacted: 0, booked: 0, startedCare: 0, openStalled: 0 },
+    { doctors: 0, doctorsWithLeads: 0, thisMonth: 0, lastMonth: 0, last90: 0, allTime: 0, delivered: 0, acknowledged: 0, contacted: 0, booked: 0, startedCare: 0, openStalled: 0, doctorReported: 0, totalFromNeuroChiro: 0 },
   )
 }
 
@@ -287,11 +310,12 @@ export function topUnmatchedAreas(points: DemandPoint[], since: Date, limit = 8)
 }
 
 export function doctorsCsv(rows: DoctorLeadRow[]): string {
-  const header = ['Doctor', 'City', 'State', 'Plan', 'This month', 'Last month', 'Last 90 days', 'All time', 'Delivered', 'Acknowledged', 'Contacted', 'Booked', 'Started care', 'Last lead', 'Median response hours', 'Open or stalled']
+  const header = ['Doctor', 'City', 'State', 'Plan', 'This month', 'Last month', 'Last 90 days', 'NeuroChiro requests', 'Doctor-reported patients', 'Total patients from NeuroChiro', 'Delivered', 'Acknowledged', 'Contacted', 'Booked', 'Started care', 'Last lead', 'Median response hours', 'Open or stalled']
   const lines = [header.join(',')]
   for (const row of rows) {
     lines.push([
       row.name, row.city, row.state, row.tier, row.thisMonth, row.lastMonth, row.last90, row.allTime,
+      row.doctorReported, row.totalFromNeuroChiro,
       row.delivered, row.acknowledged, row.contacted, row.booked, row.startedCare,
       row.lastLeadAt || '', row.medianResponseHours ?? '', row.openStalled,
     ].map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))

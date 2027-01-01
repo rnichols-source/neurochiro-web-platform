@@ -81,6 +81,15 @@ export async function GET(req: Request) {
       .select('doctor_id, source_id, stage')
       .eq('source', 'contact_request'))
 
+    let reported: { doctor_id: string; reported_at: string }[] = []
+    try {
+      reported = await fetchAll<{ doctor_id: string; reported_at: string }>(() => supabase
+        .from('doctor_reported_referrals')
+        .select('doctor_id, reported_at'))
+    } catch (err) {
+      console.error('[GROWTH REPORT] doctor-reported referrals unavailable:', err)
+    }
+
     const contactsByDoctor = new Map<string, ContactRow[]>()
     for (const row of contacts) {
       const list = contactsByDoctor.get(row.doctor_id) || []
@@ -117,6 +126,9 @@ export async function GET(req: Request) {
       const clicks = monthClicks(events, doc.id, month)
       const views = monthViews(events, doc.id, month)
       const allTimeViews = doc.profile_views || 0
+      const doctorReported = reported.filter((row) => row.doctor_id === doc.id)
+      const monthReported = doctorReported.filter((row) => row.reported_at >= month.start.toISOString() && row.reported_at < month.end.toISOString()).length
+      const allTimeReported = doctorReported.length
 
       const cityKey = `${doc.city}-${doc.state}`.toLowerCase();
       const cityDocs = cityMap.get(cityKey) || [];
@@ -131,6 +143,8 @@ export async function GET(req: Request) {
         monthFunnel,
         allTimeFunnel,
         clicks,
+        monthReported,
+        allTimeReported,
         city: doc.city,
         state: doc.state,
         cityRank,

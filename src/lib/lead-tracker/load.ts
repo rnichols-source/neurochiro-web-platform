@@ -10,6 +10,7 @@ import {
   type DemandPoint,
   type DoctorLeadRow,
   type MonthTrend,
+  type ReportedReferral,
   type TrackerDoctor,
 } from './compute'
 
@@ -20,6 +21,7 @@ export type LeadTrackerData = {
   demandPoints: DemandPoint[]
   topUnmatched: { area: string; count: number }[]
   sources: { label: string; count: number; note: string }[]
+  reported: ReportedReferral[]
 }
 
 function doctorName(row: { first_name?: string | null; last_name?: string | null; clinic_name?: string | null }): string {
@@ -29,7 +31,7 @@ function doctorName(row: { first_name?: string | null; last_name?: string | null
 
 export async function loadLeadTracker(now = new Date()): Promise<LeadTrackerData> {
   const admin = createAdminClient()
-  const [doctorRows, requestRows, pipelineRows, notificationRows, textRows, waitlistRows, mentionRows] = await Promise.all([
+  const [doctorRows, requestRows, pipelineRows, notificationRows, textRows, waitlistRows, mentionRows, reportedRows] = await Promise.all([
     fetchAllRows(admin, 'doctors', 'id, first_name, last_name, clinic_name, city, state, membership_tier, is_test, latitude, longitude, user_id, verification_status'),
     fetchAllRows(admin, 'contact_requests', 'id, doctor_id, created_at, status, admin_note, acknowledged_at, contact_outcome, outcome_detail, email, phone'),
     fetchAllRows(admin, 'doctor_request_pipeline', 'source_id, stage', (q) => q.eq('source', 'contact_request'), 'updated_at'),
@@ -37,6 +39,7 @@ export async function loadLeadTracker(now = new Date()): Promise<LeadTrackerData
     fetchAllRows(admin, 'sms_log', 'contact_request_id, kind, status'),
     fetchAllRows(admin, 'ig_waitlist', 'id, city, state, zip, latitude, longitude, requested_at, created_at, status, flagged_business'),
     fetchAllRows(admin, 'demand_mentions', 'id, city, state, lat, lng, created_at, mentioned_on, nearest_doctor_id, nearest_distance_mi'),
+    fetchAllRows(admin, 'doctor_reported_referrals', 'id, doctor_id, patient_label, channel, status, reported_at, reported_by, note', undefined, 'reported_at').catch(() => []),
   ])
 
   const doctors: TrackerDoctor[] = (doctorRows || [])
@@ -59,6 +62,7 @@ export async function loadLeadTracker(now = new Date()): Promise<LeadTrackerData
     pipeline: pipelineRows || [],
     notifications: notificationRows || [],
     texts: (textRows || []).map((row: any) => ({ ...row, channel: 'sms' })),
+    reported: reportedRows || [],
     now,
   })
 
@@ -103,7 +107,19 @@ export async function loadLeadTracker(now = new Date()): Promise<LeadTrackerData
       { label: 'Patient requests', count: leadRows.reduce((sum, row) => sum + row.allTime, 0), note: 'Real contact requests. Spam, withdrawn, and test doctors are left out.' },
       { label: 'Instagram waitlist', count: demandPoints.filter((point) => point.source === 'instagram_waitlist').length, note: 'People who asked for a chiropractor on Instagram and are still waiting.' },
       { label: 'Demand mentions', count: demandPoints.filter((point) => point.source === 'demand_mention').length, note: 'Instagram and DM mentions with a city. Unmatched means no member doctor within 30 miles.' },
+      { label: 'Doctor-reported patients', count: (reportedRows || []).length, note: 'Patients doctors told us found them through NeuroChiro but contacted the office directly. These are not NeuroChiro request-form leads.' },
     ],
+    reported: (reportedRows || []).map((row: any) => ({
+      id: row.id,
+      doctor_id: row.doctor_id,
+      doctorName: doctors.find((doctor) => doctor.id === row.doctor_id)?.name || 'Doctor',
+      patient_label: row.patient_label || null,
+      channel: row.channel,
+      status: row.status,
+      reported_at: row.reported_at,
+      reported_by: row.reported_by,
+      note: row.note || null,
+    })),
   }
 }
 
