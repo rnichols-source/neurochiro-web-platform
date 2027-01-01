@@ -35,10 +35,17 @@ function allCopy(): string[] {
 test('every article points at a real Spotlight episode with a profile', () => {
   for (const article of spotlightArticles) {
     const episode = episodeForArticle(article)
-    assert.ok(episode, `${article.slug} has a published episode`)
+    const subject = subjectForArticle(article)
+    if (!episode) {
+      assert.ok(article.guest, `${article.slug} needs a guest when the video is unpublished`)
+      assert.ok(subject.doctorSlug, `${article.slug} has a doctor slug`)
+      assert.ok(subject.doctorName, `${article.slug} has a doctor name`)
+      assert.equal(getSpotlightArticle(article.slug), article)
+      assert.equal(spotlightArticleUrl(article.slug), `https://www.neurochiro.co/spotlight/${article.slug}`)
+      continue
+    }
     assert.ok(episode.doctorSlug, `${article.slug} has a doctor slug`)
     assert.match(youTubeId(episode.videoUrl), /^[A-Za-z0-9_-]{11}$/)
-    const subject = subjectForArticle(article)
     assert.equal(subject.videoUrl, episode.videoUrl)
     assert.ok(subject.publishedAt)
     assert.equal(getSpotlightArticle(article.slug), article)
@@ -71,6 +78,7 @@ test('find-a-doctor links stay on site routes', () => {
   assert.equal(spotlightFindPath(getSpotlightArticle('hannah-emmett-kingston')!), '/directory/locations/uk')
   assert.equal(spotlightFindPath(getSpotlightArticle('kirsten-jared-spitz-bothell')!), '/chiropractor/bothell-wa')
   assert.equal(spotlightFindPath(getSpotlightArticle('vivek-soham-san-diego')!), '/chiropractor/san-diego-ca')
+  assert.equal(spotlightFindPath(getSpotlightArticle('kace-kaylee-groff-tampa-fl')!), '/chiropractor/tampa-fl')
 })
 
 test('article dates stay put unless an article sets its own day', () => {
@@ -87,6 +95,7 @@ test('article dates stay put unless an article sets its own day', () => {
   ]) {
     assert.equal(spotlightArticleDate(getSpotlightArticle(slug)!), '2026-12-18')
   }
+  assert.equal(spotlightArticleDate(getSpotlightArticle('kace-kaylee-groff-tampa-fl')!), '2026-12-25')
 })
 
 test('DeBoer, Lykens, Rouskas, and Kramer use the published episode videos', () => {
